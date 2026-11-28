@@ -57,7 +57,7 @@ jobs:
           verify-file: ${{ matrix.verify || 'true' }}
           extended: ${{ contains(matrix.edition, 'extended') }}
           with-deploy: ${{ contains(matrix.edition, 'deploy') }}
-          downloader: ${{ matrix.downloader || 'aria2' }}
+          downloader: ${{ matrix.downloader || 'auto' }}
           github-token: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Verify Hugo
@@ -125,37 +125,34 @@ jobs:
           github-token: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Verify Hugo
-        shell: bash
+        shell: pwsh
         run: |
-          set -euo pipefail
-          echo "output hugo-version: ${{ steps.hugo.outputs.hugo-version }}"
-          echo "output hugo-path:    ${{ steps.hugo.outputs.hugo-path }}"
-          test -f "${{ steps.hugo.outputs.hugo-path }}"
+          $ErrorActionPreference = 'Stop'
+          $PSNativeCommandUseErrorActionPreference = $false
+          $hugoPath = '${{ steps.hugo.outputs.hugo-path }}'
+          Write-Host "output hugo-version: ${{ steps.hugo.outputs.hugo-version }}"
+          Write-Host "output hugo-path:    $hugoPath"
+          if (-not (Test-Path -LiteralPath $hugoPath)) { throw "hugo-path does not exist: $hugoPath" }
           # Default install-dir on Windows is C:\Program Files\Hugo (the
           # GitHub-hosted runner is elevated, so the primary is writable).
-          echo "${{ steps.hugo.outputs.hugo-path }}" | grep -qF '\Program Files\Hugo\hugo.exe'
+          if ($hugoPath -notlike '*\Program Files\Hugo\hugo.exe') { throw "unexpected install dir: $hugoPath" }
           # v0.7/v0.8 print help with a non-zero exit code even though the
           # binary works; it was already smoke tested by the action.
-          HUGO_VERSION_LINE="$(hugo version 2>/dev/null || true)"
-          if [ -z "${HUGO_VERSION_LINE}" ]; then
-            HUGO_VERSION_LINE="$(hugo -h 2>&1 | head -n 1 || true)"
-          fi
-          printf '%s\n' "${HUGO_VERSION_LINE}"
+          $line = (& hugo version 2>$null | Out-String).Trim()
+          if (-not $line) { $line = (& hugo -h 2>&1 | Select-Object -First 1 | Out-String).Trim() }
+          Write-Host $line
           # Edition assertions ("expect"/"reject") pin the Hugo v0.170.0
           # edition change: Extended is gone, Deploy lives in the standard
           # "withdeploy" build, and the hugo_extended_* aliases are never used.
-          if [ -n "${{ matrix.expect || '' }}" ]; then
-            if ! printf '%s\n' "${HUGO_VERSION_LINE}" | grep -qF "${{ matrix.expect }}"; then
-              echo "::error::Expected '${{ matrix.expect }}' in 'hugo version' for v${{ matrix.version }} / ${{ matrix.edition }}; got: ${HUGO_VERSION_LINE}"
-              exit 1
-            fi
-          fi
-          if [ -n "${{ matrix.reject || '' }}" ]; then
-            if printf '%s\n' "${HUGO_VERSION_LINE}" | grep -qF "${{ matrix.reject }}"; then
-              echo "::error::Did not expect '${{ matrix.reject }}' in 'hugo version' for v${{ matrix.version }} / ${{ matrix.edition }}; got: ${HUGO_VERSION_LINE}"
-              exit 1
-            fi
-          fi
+          $expect = '${{ matrix.expect }}'
+          if ($expect -and -not $line.Contains($expect)) {
+            throw "Expected '$expect' in 'hugo version' for v${{ matrix.version }} / ${{ matrix.edition }}; got: $line"
+          }
+          $reject = '${{ matrix.reject }}'
+          if ($reject -and $line.Contains($reject)) {
+            throw "Did not expect '$reject' in 'hugo version' for v${{ matrix.version }} / ${{ matrix.edition }}; got: $line"
+          }
+          exit 0
 
   hugo-macos-arm64:
     name: Hugo / macOS ARM64 / ${{ matrix.version }} / ${{ matrix.edition }}
@@ -453,45 +450,40 @@ jobs:
           github-token: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Verify Hugo
-        shell: bash
+        shell: pwsh
         run: |
-          set -euo pipefail
-          echo "output hugo-version: ${{ steps.hugo.outputs.hugo-version }}"
-          echo "output hugo-path:    ${{ steps.hugo.outputs.hugo-path }}"
-          test -f "${{ steps.hugo.outputs.hugo-path }}"
+          $ErrorActionPreference = 'Stop'
+          $PSNativeCommandUseErrorActionPreference = $false
+          $hugoPath = '${{ steps.hugo.outputs.hugo-path }}'
+          Write-Host "output hugo-version: ${{ steps.hugo.outputs.hugo-version }}"
+          Write-Host "output hugo-path:    $hugoPath"
+          if (-not (Test-Path -LiteralPath $hugoPath)) { throw "hugo-path does not exist: $hugoPath" }
           # Default install-dir on Windows is C:\Program Files\Hugo (the
           # GitHub-hosted runner is elevated, so the primary is writable).
-          echo "${{ steps.hugo.outputs.hugo-path }}" | grep -qF '\Program Files\Hugo\hugo.exe'
+          if ($hugoPath -notlike '*\Program Files\Hugo\hugo.exe') { throw "unexpected install dir: $hugoPath" }
           # v0.7/v0.8 print help with a non-zero exit code even though the
           # binary works; it was already smoke tested by the action.
-          HUGO_VERSION_LINE="$(hugo version 2>/dev/null || true)"
-          if [ -z "${HUGO_VERSION_LINE}" ]; then
-            HUGO_VERSION_LINE="$(hugo -h 2>&1 | head -n 1 || true)"
-          fi
-          printf '%s\n' "${HUGO_VERSION_LINE}"
+          $line = (& hugo version 2>$null | Out-String).Trim()
+          if (-not $line) { $line = (& hugo -h 2>&1 | Select-Object -First 1 | Out-String).Trim() }
+          Write-Host $line
           # Edition assertions ("expect"/"reject") pin the Hugo v0.170.0
           # edition change: Extended is gone, Deploy lives in the standard
           # "withdeploy" build, and the hugo_extended_* aliases are never used.
-          if [ -n "${{ matrix.expect || '' }}" ]; then
-            if ! printf '%s\n' "${HUGO_VERSION_LINE}" | grep -qF "${{ matrix.expect }}"; then
-              echo "::error::Expected '${{ matrix.expect }}' in 'hugo version' for v${{ matrix.version }} / ${{ matrix.edition }}; got: ${HUGO_VERSION_LINE}"
-              exit 1
-            fi
-          fi
-          if [ -n "${{ matrix.reject || '' }}" ]; then
-            if printf '%s\n' "${HUGO_VERSION_LINE}" | grep -qF "${{ matrix.reject }}"; then
-              echo "::error::Did not expect '${{ matrix.reject }}' in 'hugo version' for v${{ matrix.version }} / ${{ matrix.edition }}; got: ${HUGO_VERSION_LINE}"
-              exit 1
-            fi
-          fi
+          $expect = '${{ matrix.expect }}'
+          if ($expect -and -not $line.Contains($expect)) {
+            throw "Expected '$expect' in 'hugo version' for v${{ matrix.version }} / ${{ matrix.edition }}; got: $line"
+          }
+          $reject = '${{ matrix.reject }}'
+          if ($reject -and $line.Contains($reject)) {
+            throw "Did not expect '$reject' in 'hugo version' for v${{ matrix.version }} / ${{ matrix.edition }}; got: $line"
+          }
           # Windows ARM64 rows assert whether a native windows/arm64 build or
           # the AMD64 emulation fallback was installed.
-          if [ -n "${{ matrix.expect_platform || '' }}" ]; then
-            if ! printf '%s\n' "${HUGO_VERSION_LINE}" | grep -qF "${{ matrix.expect_platform }}"; then
-              echo "::error::Expected platform '${{ matrix.expect_platform }}' in 'hugo version' for v${{ matrix.version }} / ${{ matrix.edition }}; got: ${HUGO_VERSION_LINE}"
-              exit 1
-            fi
-          fi
+          $expectPlatform = '${{ matrix.expect_platform }}'
+          if ($expectPlatform -and -not $line.Contains($expectPlatform)) {
+            throw "Expected platform '$expectPlatform' in 'hugo version' for v${{ matrix.version }} / ${{ matrix.edition }}; got: $line"
+          }
+          exit 0
 
   hugo-linux-arm64-expected-gap:
     name: Hugo / Ubuntu ARM64 / v0.19 / expected gap
@@ -519,7 +511,7 @@ jobs:
           echo "Action failed as expected for v0.19 on Linux ARM64."
 
   dart-sass-linux:
-    name: Dart Sass / Ubuntu / ${{ matrix.version }} / ${{ matrix.downloader || 'aria2' }}
+    name: Dart Sass / Ubuntu / ${{ matrix.version }} / ${{ matrix.downloader || 'auto' }}
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
@@ -539,7 +531,7 @@ jobs:
         with:
           dart-sass-version: ${{ matrix.version }}
           verify-file: ${{ matrix.verify || 'true' }}
-          downloader: ${{ matrix.downloader || 'aria2' }}
+          downloader: ${{ matrix.downloader || 'auto' }}
           github-token: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Verify Dart Sass
@@ -590,27 +582,31 @@ jobs:
           github-token: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Verify Dart Sass
-        shell: bash
+        shell: pwsh
         run: |
-          set -euo pipefail
-          echo "output dart-sass-version: ${{ steps.sass.outputs.dart-sass-version }}"
-          echo "output dart-sass-path:    ${{ steps.sass.outputs.dart-sass-path }}"
-          sass_path='${{ steps.sass.outputs.dart-sass-path }}'
-          test -f "${sass_path}"
+          $ErrorActionPreference = 'Stop'
+          $PSNativeCommandUseErrorActionPreference = $false
+          $sassPath = '${{ steps.sass.outputs.dart-sass-path }}'
+          Write-Host "output dart-sass-version: ${{ steps.sass.outputs.dart-sass-version }}"
+          Write-Host "output dart-sass-path:    $sassPath"
+          if (-not (Test-Path -LiteralPath $sassPath)) { throw "dart-sass-path does not exist: $sassPath" }
           # Default install-dir on Windows is C:\Program Files\Dart Sass (the
           # GitHub-hosted runner is elevated, so the primary is writable).
-          # The archive is extracted directly into install-dir; a bash wrapper
+          # The archive is extracted directly into install-dir; a POSIX wrapper
           # sits beside the upstream sass.bat.
-          echo "${sass_path}" | grep -qF '\Program Files\Dart Sass\sass.bat'
-          install_dir="$(dirname "$(cygpath -u "${sass_path}")")"
-          test -f "${install_dir}/sass.bat"
-          test -f "${install_dir}/sass"
-          test -f "${install_dir}/src/dart.exe"
-          test -f "${install_dir}/src/sass.snapshot"
-          test -f "${install_dir}/src/LICENSE"
-          test ! -e "${install_dir}/dart-sass"
-          test ! -e "${install_dir}/LICENSE"
-          sass --version
+          if ($sassPath -notlike '*\Program Files\Dart Sass\sass.bat') { throw "unexpected install dir: $sassPath" }
+          $installDir = Split-Path -Parent $sassPath
+          foreach ($name in @('sass.bat', 'sass', 'src\dart.exe', 'src\sass.snapshot', 'src\LICENSE')) {
+            $path = Join-Path $installDir $name
+            if (-not (Test-Path -LiteralPath $path)) { throw "missing $path" }
+          }
+          foreach ($name in @('dart-sass', 'LICENSE')) {
+            $path = Join-Path $installDir $name
+            if (Test-Path -LiteralPath $path) { throw "unexpected $path" }
+          }
+          & sass --version
+          if ($LASTEXITCODE -ne 0) { throw "sass --version failed with exit code $LASTEXITCODE" }
+          exit 0
 
   dart-sass-macos-arm64:
     name: Dart Sass / macOS ARM64
@@ -687,27 +683,31 @@ jobs:
           github-token: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Verify Dart Sass
-        shell: bash
+        shell: pwsh
         run: |
-          set -euo pipefail
-          echo "output dart-sass-version: ${{ steps.sass.outputs.dart-sass-version }}"
-          echo "output dart-sass-path:    ${{ steps.sass.outputs.dart-sass-path }}"
-          sass_path='${{ steps.sass.outputs.dart-sass-path }}'
-          test -f "${sass_path}"
+          $ErrorActionPreference = 'Stop'
+          $PSNativeCommandUseErrorActionPreference = $false
+          $sassPath = '${{ steps.sass.outputs.dart-sass-path }}'
+          Write-Host "output dart-sass-version: ${{ steps.sass.outputs.dart-sass-version }}"
+          Write-Host "output dart-sass-path:    $sassPath"
+          if (-not (Test-Path -LiteralPath $sassPath)) { throw "dart-sass-path does not exist: $sassPath" }
           # Default install-dir on Windows is C:\Program Files\Dart Sass (the
           # GitHub-hosted runner is elevated, so the primary is writable).
-          # The archive is extracted directly into install-dir; a bash wrapper
+          # The archive is extracted directly into install-dir; a POSIX wrapper
           # sits beside the upstream sass.bat.
-          echo "${sass_path}" | grep -qF '\Program Files\Dart Sass\sass.bat'
-          install_dir="$(dirname "$(cygpath -u "${sass_path}")")"
-          test -f "${install_dir}/sass.bat"
-          test -f "${install_dir}/sass"
-          test -f "${install_dir}/src/dart.exe"
-          test -f "${install_dir}/src/sass.snapshot"
-          test -f "${install_dir}/src/LICENSE"
-          test ! -e "${install_dir}/dart-sass"
-          test ! -e "${install_dir}/LICENSE"
-          sass --version
+          if ($sassPath -notlike '*\Program Files\Dart Sass\sass.bat') { throw "unexpected install dir: $sassPath" }
+          $installDir = Split-Path -Parent $sassPath
+          foreach ($name in @('sass.bat', 'sass', 'src\dart.exe', 'src\sass.snapshot', 'src\LICENSE')) {
+            $path = Join-Path $installDir $name
+            if (-not (Test-Path -LiteralPath $path)) { throw "missing $path" }
+          }
+          foreach ($name in @('dart-sass', 'LICENSE')) {
+            $path = Join-Path $installDir $name
+            if (Test-Path -LiteralPath $path) { throw "unexpected $path" }
+          }
+          & sass --version
+          if ($LASTEXITCODE -ne 0) { throw "sass --version failed with exit code $LASTEXITCODE" }
+          exit 0
 
   dart-sass-musl:
     name: Dart Sass / Alpine (musl)
@@ -1022,6 +1022,135 @@ jobs:
 
       - name: Run the Hugo and Dart Sass PowerShell suites
         run: ./scripts/tests/run-installer-tests.ps1
+
+  hugo-windows-powershell:
+    name: Hugo installer / Windows / PowerShell ${{ matrix.powershell }} / ${{ matrix.version }} / ${{ matrix.edition }}
+    runs-on: windows-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { powershell: '7',   shell: 'pwsh',       version: '0.7',     edition: 'standard' }
+          - { powershell: '5.1', shell: 'powershell', version: '0.7',     edition: 'standard' }
+          - { powershell: '7',   shell: 'pwsh',       version: '0.20.3',  edition: 'standard' }
+          - { powershell: '5.1', shell: 'powershell', version: '0.20.3',  edition: 'standard' }
+          - { powershell: '7',   shell: 'pwsh',       version: '0.103.0', edition: 'standard' }
+          - { powershell: '5.1', shell: 'powershell', version: '0.103.0', edition: 'standard' }
+          - { powershell: '7',   shell: 'pwsh',       version: '0.137.0', edition: 'extended-with-deploy', expect: '+extended+withdeploy' }
+          - { powershell: '5.1', shell: 'powershell', version: '0.137.0', edition: 'extended-with-deploy', expect: '+extended+withdeploy' }
+          - { powershell: '7',   shell: 'pwsh',       version: '0.170.0', edition: 'with-deploy', expect: '+withdeploy', reject: '+extended' }
+          - { powershell: '5.1', shell: 'powershell', version: '0.170.0', edition: 'with-deploy', expect: '+withdeploy', reject: '+extended' }
+          - { powershell: '7',   shell: 'pwsh',       version: 'latest',  edition: 'extended', reject: '+extended' }
+          - { powershell: '5.1', shell: 'powershell', version: 'latest',  edition: 'extended', reject: '+extended' }
+    defaults:
+      run:
+        shell: ${{ matrix.shell }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Install Hugo with scripts/install-hugo.ps1
+        id: install
+        env:
+          HUGO_VERSION: ${{ matrix.version }}
+          HUGO_EXTENDED: ${{ contains(matrix.edition, 'extended') }}
+          HUGO_WITHDEPLOY: ${{ contains(matrix.edition, 'deploy') }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          $ErrorActionPreference = 'Continue'
+          ./scripts/install-hugo.ps1 -Yes
+          exit $LASTEXITCODE
+
+      - name: Verify Hugo
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $PSNativeCommandUseErrorActionPreference = $false
+          $hugoPath = '${{ steps.install.outputs.hugo-path }}'
+          $installedVersion = '${{ steps.install.outputs.hugo-version }}'
+          Write-Host "output hugo-version: $installedVersion"
+          Write-Host "output hugo-path:    $hugoPath"
+          if (-not (Test-Path -LiteralPath $hugoPath)) { throw "hugo-path does not exist: $hugoPath" }
+          # The runner is elevated, so the primary Program Files location is
+          # expected; a user-local fallback here would mean elevation planning
+          # regressed.
+          if ($hugoPath -notlike '*\Program Files\Hugo\hugo.exe') { throw "unexpected install dir: $hugoPath" }
+          $command = Get-Command hugo -ErrorAction SilentlyContinue
+          if (-not $command) { throw 'hugo is not on PATH after the install' }
+          if ($command.Source -ne $hugoPath) { throw "PATH resolves hugo to $($command.Source), expected $hugoPath" }
+          $line = (& hugo version 2>$null | Out-String).Trim()
+          if (-not $line) { $line = (& hugo -h 2>&1 | Select-Object -First 1 | Out-String).Trim() }
+          Write-Host $line
+          # Hugo v0.7/v0.8 have no "version" subcommand: they try to build the
+          # site and print config warnings instead, so only assert the reported
+          # version when the output actually contains one.
+          if ($installedVersion -and $line -match '\d+\.\d+' -and -not $line.Contains($installedVersion)) {
+            throw "hugo version reported '$line', expected $installedVersion"
+          }
+          $expect = '${{ matrix.expect }}'
+          if ($expect -and -not $line.Contains($expect)) { throw "Expected '$expect' in 'hugo version'; got: $line" }
+          $reject = '${{ matrix.reject }}'
+          if ($reject -and $line.Contains($reject)) { throw "Did not expect '$reject' in 'hugo version'; got: $line" }
+          exit 0
+
+  dart-sass-windows-powershell:
+    name: Dart Sass installer / Windows / PowerShell ${{ matrix.powershell }} / ${{ matrix.version }}
+    runs-on: windows-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { powershell: '7',   shell: 'pwsh',       version: '1.63.0' }
+          - { powershell: '5.1', shell: 'powershell', version: '1.63.0' }
+          - { powershell: '7',   shell: 'pwsh',       version: '1.105.2' }
+          - { powershell: '5.1', shell: 'powershell', version: '1.105.2' }
+          - { powershell: '7',   shell: 'pwsh',       version: 'latest' }
+          - { powershell: '5.1', shell: 'powershell', version: 'latest' }
+    defaults:
+      run:
+        shell: ${{ matrix.shell }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Install Dart Sass with scripts/install-dart-sass.ps1
+        id: install
+        env:
+          DART_SASS_VERSION: ${{ matrix.version }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          $ErrorActionPreference = 'Continue'
+          ./scripts/install-dart-sass.ps1 -Yes
+          exit $LASTEXITCODE
+
+      - name: Verify Dart Sass
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $PSNativeCommandUseErrorActionPreference = $false
+          $sassPath = '${{ steps.install.outputs.dart-sass-path }}'
+          $installedVersion = '${{ steps.install.outputs.dart-sass-version }}'
+          Write-Host "output dart-sass-version: $installedVersion"
+          Write-Host "output dart-sass-path:    $sassPath"
+          if (-not (Test-Path -LiteralPath $sassPath)) { throw "dart-sass-path does not exist: $sassPath" }
+          # The runner is elevated, so the primary Program Files location is
+          # expected; a user-local fallback here would mean elevation planning
+          # regressed.
+          if ($sassPath -notlike '*\Program Files\Dart Sass\sass.bat') { throw "unexpected install dir: $sassPath" }
+          $installDir = Split-Path -Parent $sassPath
+          foreach ($name in @('sass.bat', 'sass', 'src\dart.exe', 'src\sass.snapshot', 'src\LICENSE')) {
+            $path = Join-Path $installDir $name
+            if (-not (Test-Path -LiteralPath $path)) { throw "missing $path" }
+          }
+          foreach ($name in @('dart-sass', 'LICENSE')) {
+            $path = Join-Path $installDir $name
+            if (Test-Path -LiteralPath $path) { throw "unexpected $path" }
+          }
+          $command = Get-Command sass -ErrorAction SilentlyContinue
+          if (-not $command) { throw 'sass is not on PATH after the install' }
+          if ($command.Source -ne $sassPath) { throw "PATH resolves sass to $($command.Source), expected $sassPath" }
+          $line = (& sass --version | Out-String).Trim()
+          Write-Host $line
+          if ($line -ne $installedVersion) { throw "sass --version reported '$line', expected $installedVersion" }
+          exit 0
 
   hugo-no-gzip:
     name: Hugo installer / no gzip

@@ -1,5 +1,5 @@
 name: 'Setup Dart Sass'
-description: 'Download and install the Dart Sass CLI on Linux, macOS, Windows and Termux/Android through scripts/install-dart-sass.sh, verifying each archive against the SHA-256 digest published in the GitHub release when available, and put "sass" on PATH. BSD and Solaris/illumos have no official Dart Sass binary; use npm, bun, pnpm, or the OS package manager there.'
+description: 'Download and install the Dart Sass CLI on Linux, macOS and Termux/Android through scripts/install-dart-sass.sh, and on Windows through scripts/install-dart-sass.ps1 under PowerShell, verifying each archive against the SHA-256 digest published in the GitHub release when available, and put "sass" on PATH. BSD and Solaris/illumos have no official Dart Sass binary; use npm, bun, pnpm, or the OS package manager there.'
 inputs:
   dart-sass-version:
     description: 'Dart Sass version to install, with or without the "v" prefix (e.g. "1.105.2"). "latest" resolves the newest release.'
@@ -20,7 +20,7 @@ inputs:
   downloader:
     description: 'Downloader to use for fetching the Dart Sass binary (auto, curl, wget, aria2/2c or axel). "auto" prefers aria2c, then curl, then wget.'
     required: false
-    default: 'aria2'
+    default: 'auto'
   downloader-args:
     description: 'Arguments to pass to the downloader (word-split, so avoid embedded spaces)'
     required: false
@@ -32,15 +32,34 @@ inputs:
 outputs:
   dart-sass-version:
     description: 'The Dart Sass version that was actually installed (without the "v" prefix)'
-    value: ${{ steps.install-dart-sass.outputs.dart-sass-version }}
+    value: ${{ steps.install-dart-sass.outputs.dart-sass-version || steps.install-dart-sass-windows.outputs.dart-sass-version }}
   dart-sass-path:
     description: 'Path to the installed Dart Sass executable (on Windows, the "sass.bat" launcher)'
-    value: ${{ steps.install-dart-sass.outputs.dart-sass-path }}
+    value: ${{ steps.install-dart-sass.outputs.dart-sass-path || steps.install-dart-sass-windows.outputs.dart-sass-path }}
 runs:
   using: 'composite'
   steps:
+    - name: Install Dart Sass (Windows, PowerShell)
+      id: install-dart-sass-windows
+      if: runner.os == 'Windows'
+      shell: pwsh
+      env:
+        DART_SASS_VERSION: ${{ inputs.dart-sass-version }}
+        DART_SASS_VERIFY: ${{ inputs.verify-file }}
+        DART_SASS_LIBC: ${{ inputs.is-musl == 'true' && 'musl' || 'auto' }}
+        DART_SASS_INSTALL_DIR: ${{ inputs.install-dir }}
+        GITHUB_TOKEN: ${{ inputs.github-token }}
+        DOWNLOADER: ${{ inputs.downloader }}
+        DOWNLOADER_ARGS: ${{ inputs.downloader-args }}
+      run: |
+        $ErrorActionPreference = 'Continue'
+        $script = Join-Path $env:GITHUB_ACTION_PATH '../../../scripts/install-dart-sass.ps1'
+        & $script -Yes
+        exit $LASTEXITCODE
+
     - name: Install Dart Sass
       id: install-dart-sass
+      if: runner.os != 'Windows'
       shell: bash
       env:
         DART_SASS_VERSION: ${{ inputs.dart-sass-version }}
@@ -51,8 +70,4 @@ runs:
         DOWNLOADER: ${{ inputs.downloader }}
         DOWNLOADER_ARGS: ${{ inputs.downloader-args }}
       run: |
-        script="${GITHUB_ACTION_PATH}/../../../scripts/install-dart-sass.sh"
-        case "$(uname -s)" in
-          MINGW* | MSYS* | CYGWIN*) script="$(cygpath -u "${script}")" ;;
-        esac
-        sh "${script}" --yes
+        sh "${GITHUB_ACTION_PATH}/../../../scripts/install-dart-sass.sh" --yes

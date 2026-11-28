@@ -1,5 +1,5 @@
 name: 'Setup Hugo'
-description: 'Download and install any official Hugo release (v0.7.0 through the latest; standard, Deploy or the historical Extended editions) on Linux, macOS, Windows, Termux/Android, FreeBSD, OpenBSD, NetBSD, DragonFly BSD and Solaris/illumos through scripts/install-hugo.sh, verified against the official checksum files, falling back to the SHA-256 digest published in the GitHub release'
+description: 'Download and install any official Hugo release (v0.7.0 through the latest; standard, Deploy or the historical Extended editions) on Linux, macOS, Windows, Termux/Android, FreeBSD, OpenBSD, NetBSD, DragonFly BSD and Solaris/illumos through scripts/install-hugo.sh, and on Windows through scripts/install-hugo.ps1 under PowerShell, verified against the official checksum files, falling back to the SHA-256 digest published in the GitHub release'
 inputs:
   hugo-version:
     description: 'Hugo version to install, with or without the "v" prefix (e.g. "0.168.0" or "v0.168.0"). Any official release from v0.7.0 to the latest is supported, except on macOS 15+ runners, where releases before v0.48.0 are refused (their Go 1.10-and-older runtime cannot execute there). "latest" resolves the newest release.'
@@ -40,7 +40,7 @@ inputs:
   downloader:
     description: 'Downloader to use for Hugo (auto, curl, wget, aria2/2c or axel). "auto" prefers aria2c, then curl, then wget.'
     required: false
-    default: 'aria2'
+    default: 'auto'
   downloader-args:
     description: 'Arguments to pass to the downloader (word-split, so avoid embedded spaces)'
     required: false
@@ -48,15 +48,38 @@ inputs:
 outputs:
   hugo-version:
     description: 'The Hugo version that was actually installed (without the "v" prefix)'
-    value: ${{ steps.install-hugo.outputs.hugo-version }}
+    value: ${{ steps.install-hugo.outputs.hugo-version || steps.install-hugo-windows.outputs.hugo-version }}
   hugo-path:
     description: 'Path to the installed Hugo binary'
-    value: ${{ steps.install-hugo.outputs.hugo-path }}
+    value: ${{ steps.install-hugo.outputs.hugo-path || steps.install-hugo-windows.outputs.hugo-path }}
 runs:
   using: 'composite'
   steps:
+    - name: Install Hugo (Windows, PowerShell)
+      id: install-hugo-windows
+      if: runner.os == 'Windows'
+      shell: pwsh
+      env:
+        HUGO_VERSION: ${{ inputs.hugo-version }}
+        HUGO_VERIFY: ${{ inputs.verify-file }}
+        HUGO_EXTENDED: ${{ inputs.extended }}
+        HUGO_WITHDEPLOY: ${{ inputs.with-deploy }}
+        GITHUB_TOKEN: ${{ inputs.github-token }}
+        HUGO_INSTALL_DIR: ${{ inputs.install-dir }}
+        HUGO_MANPAGES: ${{ inputs.manpages }}
+        HUGO_COMPLETIONS: ${{ inputs.completions }}
+        HUGO_SHARE_DIR: ${{ inputs.share-dir }}
+        DOWNLOADER: ${{ inputs.downloader }}
+        DOWNLOADER_ARGS: ${{ inputs.downloader-args }}
+      run: |
+        $ErrorActionPreference = 'Continue'
+        $script = Join-Path $env:GITHUB_ACTION_PATH '../../../scripts/install-hugo.ps1'
+        & $script -Yes
+        exit $LASTEXITCODE
+
     - name: Install Hugo
       id: install-hugo
+      if: runner.os != 'Windows'
       shell: bash
       env:
         HUGO_VERSION: ${{ inputs.hugo-version }}
@@ -71,8 +94,4 @@ runs:
         DOWNLOADER: ${{ inputs.downloader }}
         DOWNLOADER_ARGS: ${{ inputs.downloader-args }}
       run: |
-        script="${GITHUB_ACTION_PATH}/../../../scripts/install-hugo.sh"
-        case "$(uname -s)" in
-          MINGW* | MSYS* | CYGWIN*) script="$(cygpath -u "${script}")" ;;
-        esac
-        sh "${script}" --yes
+        sh "${GITHUB_ACTION_PATH}/../../../scripts/install-hugo.sh" --yes
