@@ -239,7 +239,7 @@ function New-ZipSlipFixture {
 }
 
 function New-FakeHugoExe {
-  param([string]$Path, [string]$Version)
+  param([string]$Path, [string]$Version, [switch]$LegacyHelp)
 
   $csc = Join-Path $env:WINDIR 'Microsoft.NET\Framework64\v4.0.30319\csc.exe'
   if (-not (Test-Path -LiteralPath $csc)) {
@@ -247,6 +247,18 @@ function New-FakeHugoExe {
   }
   if (-not (Test-Path -LiteralPath $csc)) {
     throw 'csc.exe was not found; the fake Hugo binary cannot be compiled.'
+  }
+
+  # LegacyHelp mimics Hugo v0.7/v0.8: no "version" subcommand (it builds the
+  # site and fails), and the help banner goes to stderr. Windows PowerShell
+  # 5.1 turns redirected native stderr into a terminating error while
+  # $ErrorActionPreference is 'Stop', so this fixture guards the smoke test.
+  if ($LegacyHelp) {
+    $versionCode = 'Console.WriteLine("config file not found at: C:/temp/config.json using defaults instead"); return 1;'
+    $helpCode = 'Console.Error.WriteLine("usage: hugo [flags]"); return 0;'
+  } else {
+    $versionCode = "Console.WriteLine(`"hugo v$Version windows/amd64`"); return 0;"
+    $helpCode = 'Console.WriteLine("usage: hugo"); return 0;'
   }
 
   $sourcePath = "$Path.cs"
@@ -260,13 +272,11 @@ class Program
     {
         if (args.Length > 0 && args[0] == "version")
         {
-            Console.WriteLine("hugo v$Version windows/amd64");
-            return 0;
+$versionCode
         }
         if (args.Length > 0 && (args[0] == "-h" || args[0] == "--help"))
         {
-            Console.WriteLine("usage: hugo");
-            return 0;
+$helpCode
         }
         if (args.Length > 2 && args[0] == "gen" && args[1] == "man")
         {

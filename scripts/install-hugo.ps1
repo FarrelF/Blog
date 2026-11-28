@@ -1907,11 +1907,18 @@ function Get-InstalledHugoVersion {
   param([string]$Directory)
   $bin = Join-Path $Directory 'hugo.exe'
   if (-not (Test-Path -LiteralPath $bin)) { return '' }
+  # Windows PowerShell 5.1 turns redirected native stderr into a terminating
+  # NativeCommandError while the preference is 'Stop' (the script default), and
+  # Hugo v0.7/v0.8 write their help banner to stderr. Probe with 'Continue'.
+  $previous = $ErrorActionPreference
+  $ErrorActionPreference = 'Continue'
   try {
     $output = & $bin version 2>&1 | Out-String -Width 4096
     $match = [regex]::Match($output, 'v([0-9][0-9.]*)')
     if ($match.Success) { return $match.Groups[1].Value.TrimEnd('.') }
-  } catch { }
+  } catch { } finally {
+    $ErrorActionPreference = $previous
+  }
   return ''
 }
 
@@ -1923,41 +1930,51 @@ function Test-HugoLayout {
 function Invoke-HugoSmokeTest {
   param([string]$Binary)
 
-  $output = ''
-  $code = 0
+  # Windows PowerShell 5.1 turns redirected native stderr into a terminating
+  # NativeCommandError while the preference is 'Stop' (the script default).
+  # Hugo v0.7/v0.8 have no "version" subcommand and write the help banner to
+  # stderr, so capture the probes with 'Continue' and restore afterwards.
+  $previous = $ErrorActionPreference
+  $ErrorActionPreference = 'Continue'
   try {
-    $output = (& $Binary version 2>&1 | Out-String -Width 4096).Trim()
-    $code = $LASTEXITCODE
-    if ($null -eq $code) { $code = 0 }
-  } catch {
-    $code = 1
-    $output = $_.Exception.Message
-  }
-
-  if ($code -eq 0 -and $output -match '(?i)hugo') {
-    $match = [regex]::Match($output, 'v([0-9][0-9.]*)')
-    $version = ''
-    if ($match.Success) { $version = $match.Groups[1].Value.TrimEnd('.') }
-    return @{ Success = $true; Output = ($output -split "`r?`n")[0]; Version = $version; Detail = '' }
-  }
-
-  $detail = "'hugo version' exited with code $code"
-  if (-not [string]::IsNullOrEmpty($output)) {
-    $detail = "$detail and printed: $(($output -split "`r?`n")[0])"
-  }
-
-  try {
-    $help = (& $Binary -h 2>&1 | Out-String -Width 4096)
-    if ($help -match '(?i)usage: hugo') {
-      return @{
-        Success = $true
-        Output = "hugo (this release has no 'version' subcommand)"
-        Version = ''
-        Detail = ''
-      }
+    $output = ''
+    $code = 0
+    try {
+      $output = (& $Binary version 2>&1 | Out-String -Width 4096).Trim()
+      $code = $LASTEXITCODE
+      if ($null -eq $code) { $code = 0 }
+    } catch {
+      $code = 1
+      $output = $_.Exception.Message
     }
-  } catch { }
-  return @{ Success = $false; Output = ''; Version = ''; Detail = "$detail; 'hugo -h' did not print 'usage: hugo'" }
+
+    if ($code -eq 0 -and $output -match '(?i)hugo') {
+      $match = [regex]::Match($output, 'v([0-9][0-9.]*)')
+      $version = ''
+      if ($match.Success) { $version = $match.Groups[1].Value.TrimEnd('.') }
+      return @{ Success = $true; Output = ($output -split "`r?`n")[0]; Version = $version; Detail = '' }
+    }
+
+    $detail = "'hugo version' exited with code $code"
+    if (-not [string]::IsNullOrEmpty($output)) {
+      $detail = "$detail and printed: $(($output -split "`r?`n")[0])"
+    }
+
+    try {
+      $help = (& $Binary -h 2>&1 | Out-String -Width 4096)
+      if ($help -match '(?i)usage: hugo') {
+        return @{
+          Success = $true
+          Output = "hugo (this release has no 'version' subcommand)"
+          Version = ''
+          Detail = ''
+        }
+      }
+    } catch { }
+    return @{ Success = $false; Output = ''; Version = ''; Detail = "$detail; 'hugo -h' did not print 'usage: hugo'" }
+  } finally {
+    $ErrorActionPreference = $previous
+  }
 }
 
 # ---------------------------------------------------------------------------

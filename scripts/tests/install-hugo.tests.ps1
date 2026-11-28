@@ -194,7 +194,10 @@ $asset102 = New-ReleaseAsset 'v0.102.3' 'hugo_0.102.3_Windows-64bit.zip' $bin152
 Add-ChecksumFile 'v0.102.3' @($asset102)
 
 $null = New-ReleaseAsset 'v0.16' 'hugo_0.16_windows-64bit.zip' $bin152
-$null = New-ReleaseAsset 'v0.8' 'hugo-windows-amd64' $bin152 -Raw
+# v0.8 behaves like v0.7: no "version" subcommand and help on stderr.
+$bin08 = Join-Path $work 'fake-hugo-0.8.exe'
+New-FakeHugoExe $bin08 '0.8' -LegacyHelp
+$null = New-ReleaseAsset 'v0.8' 'hugo-windows-amd64' $bin08 -Raw
 
 $asset40 = New-ReleaseAsset 'v0.40' 'hugo_0.40_Windows-64bit.zip' $bin152
 Add-ChecksumFile 'v0.40' @($asset40)
@@ -469,6 +472,13 @@ try {
     Assert-ExitCode $result
     Assert-Contains $result.Output 'downloading'
     Assert-Contains $result.Output 'smoke test passed'
+  }
+
+  Case 'smoke tests a legacy binary whose help goes to stderr' {
+    $legacyDir = New-InstallDir 'install-legacy-help'
+    $result = Invoke-Hugo @('-Version', '0.8', '-InstallDir', $legacyDir, '-Yes', '-NoVerify', '-NoMan', '-NoCompletions')
+    Assert-ExitCode $result
+    Assert-Contains $result.Output "smoke test passed: hugo (this release has no 'version' subcommand)"
   }
 
   Case 'requires -Yes to replace another version' {

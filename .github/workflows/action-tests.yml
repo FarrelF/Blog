@@ -1077,8 +1077,17 @@ jobs:
           $command = Get-Command hugo -ErrorAction SilentlyContinue
           if (-not $command) { throw 'hugo is not on PATH after the install' }
           if ($command.Source -ne $hugoPath) { throw "PATH resolves hugo to $($command.Source), expected $hugoPath" }
-          $line = (& hugo version 2>$null | Out-String).Trim()
-          if (-not $line) { $line = (& hugo -h 2>&1 | Select-Object -First 1 | Out-String).Trim() }
+          # Windows PowerShell 5.1 turns redirected native stderr into a
+          # terminating error while the preference is 'Stop'; Hugo v0.7/v0.8
+          # write their help banner to stderr, so probe with 'Continue'.
+          $previous = $ErrorActionPreference
+          $ErrorActionPreference = 'Continue'
+          try {
+            $line = (& hugo version 2>$null | Out-String).Trim()
+            if (-not $line) { $line = (& hugo -h 2>&1 | Select-Object -First 1 | Out-String).Trim() }
+          } finally {
+            $ErrorActionPreference = $previous
+          }
           Write-Host $line
           # Hugo v0.7/v0.8 have no "version" subcommand: they try to build the
           # site and print config warnings instead, so only assert the reported
