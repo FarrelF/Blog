@@ -1834,7 +1834,7 @@ function Write-ManualPathGuidance {
 }
 
 function Write-PathGuidance {
-  param([string]$Directory)
+  param([string]$Directory, [bool]$ExistedBefore = $false)
   if ($script:PrintEnvMode -or $script:PrintPathMode) { return }
   if ($script:NoPathMode) {
     if (-not (Test-PathEntry $Directory 'Process')) { Write-ManualPathGuidance $Directory }
@@ -1863,10 +1863,10 @@ function Write-PathGuidance {
   }
 
   if (Test-PathEntry $Directory $scope) {
-    if ($added) {
-      Write-Note "added $Directory to the $scope PATH; open a new terminal to use it."
-    } else {
+    if ($ExistedBefore -and -not $added) {
       Write-Note "$Directory is already on the $scope PATH."
+    } else {
+      Write-Note "added $Directory to the $scope PATH; open a new terminal to use it."
     }
   } else {
     Write-Warn "could not add $Directory to the PATH."
@@ -1876,14 +1876,14 @@ function Write-PathGuidance {
 }
 
 function Complete-HugoInstall {
-  param([string]$InstalledVersion, [bool]$SkipExtras = $false)
+  param([string]$InstalledVersion, [bool]$SkipExtras = $false, [bool]$PathExistedBefore = $false)
   if (-not $SkipExtras) {
     $bin = Join-Path $script:InstallDir 'hugo.exe'
     if (Test-Path -LiteralPath $bin) {
       Install-HugoExtras $bin
     }
   }
-  Write-PathGuidance $script:InstallDir
+  Write-PathGuidance $script:InstallDir $PathExistedBefore
   $binPath = Join-Path $script:InstallDir 'hugo.exe'
   Write-GitHubOutput 'hugo-version' $InstalledVersion
   Write-GitHubOutput 'hugo-path' $binPath
@@ -2165,6 +2165,13 @@ function Invoke-HugoUninstall {
     throw "cannot remove Hugo while '$inUse' is running from $script:InstallDir; close it and retry."
   }
 
+  $pathScope = ''
+  $pathExisted = $false
+  if (-not (Test-PathUpdateDisabled)) {
+    $pathScope = Get-PathScope $script:InstallDir
+    try { $pathExisted = Test-PathEntry $script:InstallDir $pathScope } catch { }
+  }
+
   $operations = @()
   foreach ($target in $targets) {
     $operations += @{ op = 'remove'; path = $target }
@@ -2172,7 +2179,7 @@ function Invoke-HugoUninstall {
   if (-not (Test-PathUpdateDisabled)) {
     $operations += @{
       op = 'path-remove'
-      scope = (Get-PathScope $script:InstallDir)
+      scope = $pathScope
       value = $script:InstallDir
       anchor = (Join-Path $script:InstallDir 'hugo.exe')
     }
@@ -2202,6 +2209,13 @@ function Invoke-HugoUninstall {
   }
 
   Write-Note "Hugo removed from $script:InstallDir."
+  if ($pathExisted) {
+    $pathRemains = $true
+    try { $pathRemains = Test-PathEntry $script:InstallDir $pathScope } catch { }
+    if (-not $pathRemains) {
+      Write-Note "removed $script:InstallDir from the $pathScope PATH."
+    }
+  }
   Write-Note "the manpages and completions under $shareDir were removed when present."
   return 0
 }
@@ -2223,7 +2237,7 @@ function Invoke-HugoInstall {
   $arch = Get-PlatformArch
 
   if ([string]::IsNullOrEmpty($script:Version) -or $script:Version -eq 'latest') {
-    Write-Note 'no Hugo version specified; resolving the latest release'
+    Write-Note 'resolving the latest Hugo release'
     $script:Version = Resolve-LatestTag
   }
 
@@ -2328,6 +2342,11 @@ function Invoke-HugoInstall {
 
   Write-Note "resolved Hugo v$($script:ResolvedVersion): $($script:ResolvedAsset)"
 
+  $pathExistedBefore = $false
+  if (-not (Test-PathUpdateDisabled)) {
+    try { $pathExistedBefore = Test-PathEntry $script:InstallDir (Get-PathScope $script:InstallDir) } catch { }
+  }
+
   $binPath = Join-Path $script:InstallDir 'hugo.exe'
 
   if (-not $script:ForceInstall) {
@@ -2336,7 +2355,7 @@ function Invoke-HugoInstall {
       if ($current -eq $script:ResolvedVersion) {
         if (Test-HugoLayout $script:InstallDir) {
           Write-Note "Hugo v$current is already installed in $script:InstallDir; nothing to do."
-          return (Complete-HugoInstall $current)
+          return (Complete-HugoInstall $current $false $pathExistedBefore)
         }
         Write-Note "repairing the Hugo v$current payload in $script:InstallDir."
       } else {
@@ -2446,6 +2465,10 @@ function Invoke-HugoInstall {
     $script:InstallDir = Join-Path (Get-UserProgramsDir) 'Hugo'
     $script:NeedsElevation = $false
     $script:EscalationLabel = 'none'
+    $pathExistedBefore = $false
+    if (-not (Test-PathUpdateDisabled)) {
+      try { $pathExistedBefore = Test-PathEntry $script:InstallDir 'User' } catch { }
+    }
     $shareDir = Get-ShareDir $script:InstallDir
     Write-Warn "$reason; falling back to $script:InstallDir."
 
@@ -2527,7 +2550,7 @@ function Invoke-HugoInstall {
     $installedVersion = $script:ResolvedVersion
   }
 
-  return (Complete-HugoInstall $installedVersion $true)
+  return (Complete-HugoInstall $installedVersion $true $pathExistedBefore)
 }
 
 # ---------------------------------------------------------------------------

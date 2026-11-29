@@ -481,12 +481,30 @@ try {
 
   Case 'install adds the PATH entry and uninstall removes it' {
     $dir = New-InstallDir 'install-path-entry'
-    $install = Invoke-Sass -Arguments @('-Version', '1.108.2', '-InstallDir', $dir, '-Yes', '-PathScope', 'Process') -Environment @{ DART_SASS_NO_PATH = '0' }
-    Assert-ExitCode $install
-    Assert-Contains $install.Output 'Process PATH'
-    $remove = Invoke-Sass -Arguments @('-Uninstall', '-InstallDir', $dir, '-Yes', '-PathScope', 'Process') -Environment @{ DART_SASS_NO_PATH = '0' }
-    Assert-ExitCode $remove
-    Assert-FileMissing (Join-Path $dir 'sass.bat')
+    $savedPath = [Environment]::GetEnvironmentVariable('Path', 'User')
+    try {
+      $install = Invoke-Sass -Arguments @('-Version', '1.108.2', '-InstallDir', $dir, '-Yes', '-PathScope', 'User') -Environment @{ DART_SASS_NO_PATH = '0' }
+      Assert-ExitCode $install
+      Assert-Contains $install.Output "added $dir to the User PATH"
+      Assert-True (Test-UserPathEntry $dir) "expected the User PATH to contain $dir"
+
+      $remove = Invoke-Sass -Arguments @('-Uninstall', '-InstallDir', $dir, '-Yes', '-PathScope', 'User') -Environment @{ DART_SASS_NO_PATH = '0' }
+      Assert-ExitCode $remove
+      Assert-Contains $remove.Output "removed $dir from the User PATH"
+      Assert-False (Test-UserPathEntry $dir) "expected the User PATH to not contain $dir"
+      Assert-FileMissing (Join-Path $dir 'sass.bat')
+
+      $reinstall = Invoke-Sass -Arguments @('-Version', '1.108.2', '-InstallDir', $dir, '-Yes', '-PathScope', 'User') -Environment @{ DART_SASS_NO_PATH = '0' }
+      Assert-ExitCode $reinstall
+      Assert-Contains $reinstall.Output "added $dir to the User PATH"
+      Assert-NotContains $reinstall.Output 'already on the User PATH'
+
+      $again = Invoke-Sass -Arguments @('-Version', '1.108.2', '-InstallDir', $dir, '-Yes', '-PathScope', 'User') -Environment @{ DART_SASS_NO_PATH = '0' }
+      Assert-ExitCode $again
+      Assert-Contains $again.Output "already on the User PATH"
+    } finally {
+      [Environment]::SetEnvironmentVariable('Path', $savedPath, 'User')
+    }
   }
 
   # -------------------------------------------------------------------------

@@ -645,12 +645,30 @@ try {
 
   Case 'install adds the PATH entry and uninstall removes it' {
     $dir = New-InstallDir 'install-path-entry'
-    $install = Invoke-Hugo -Arguments @('-Version', '0.152.2', '-InstallDir', $dir, '-Yes', '-NoMan', '-NoCompletions', '-PathScope', 'Process') -Environment @{ HUGO_NO_PATH = '0' }
-    Assert-ExitCode $install
-    Assert-Contains $install.Output 'Process PATH'
-    $remove = Invoke-Hugo -Arguments @('-Uninstall', '-InstallDir', $dir, '-Yes', '-NoCompletions', '-PathScope', 'Process') -Environment @{ HUGO_NO_PATH = '0' }
-    Assert-ExitCode $remove
-    Assert-FileMissing (Join-Path $dir 'hugo.exe')
+    $savedPath = [Environment]::GetEnvironmentVariable('Path', 'User')
+    try {
+      $install = Invoke-Hugo -Arguments @('-Version', '0.152.2', '-InstallDir', $dir, '-Yes', '-NoMan', '-NoCompletions', '-PathScope', 'User') -Environment @{ HUGO_NO_PATH = '0' }
+      Assert-ExitCode $install
+      Assert-Contains $install.Output "added $dir to the User PATH"
+      Assert-True (Test-UserPathEntry $dir) "expected the User PATH to contain $dir"
+
+      $remove = Invoke-Hugo -Arguments @('-Uninstall', '-InstallDir', $dir, '-Yes', '-NoCompletions', '-PathScope', 'User') -Environment @{ HUGO_NO_PATH = '0' }
+      Assert-ExitCode $remove
+      Assert-Contains $remove.Output "removed $dir from the User PATH"
+      Assert-False (Test-UserPathEntry $dir) "expected the User PATH to not contain $dir"
+      Assert-FileMissing (Join-Path $dir 'hugo.exe')
+
+      $reinstall = Invoke-Hugo -Arguments @('-Version', '0.152.2', '-InstallDir', $dir, '-Yes', '-NoMan', '-NoCompletions', '-PathScope', 'User') -Environment @{ HUGO_NO_PATH = '0' }
+      Assert-ExitCode $reinstall
+      Assert-Contains $reinstall.Output "added $dir to the User PATH"
+      Assert-NotContains $reinstall.Output 'already on the User PATH'
+
+      $again = Invoke-Hugo -Arguments @('-Version', '0.152.2', '-InstallDir', $dir, '-Yes', '-NoMan', '-NoCompletions', '-PathScope', 'User') -Environment @{ HUGO_NO_PATH = '0' }
+      Assert-ExitCode $again
+      Assert-Contains $again.Output "already on the User PATH"
+    } finally {
+      [Environment]::SetEnvironmentVariable('Path', $savedPath, 'User')
+    }
   }
 
   # -------------------------------------------------------------------------

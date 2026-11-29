@@ -1305,7 +1305,7 @@ function Write-ManualPathGuidance {
 }
 
 function Write-PathGuidance {
-  param([string]$Directory)
+  param([string]$Directory, [bool]$ExistedBefore = $false)
   if ($script:PrintEnvMode -or $script:PrintPathMode) { return }
   if ($script:NoPathMode) {
     if (-not (Test-PathEntry $Directory 'Process')) { Write-ManualPathGuidance $Directory }
@@ -1334,10 +1334,10 @@ function Write-PathGuidance {
   }
 
   if (Test-PathEntry $Directory $scope) {
-    if ($added) {
-      Write-Note "added $Directory to the $scope PATH; open a new terminal to use it."
-    } else {
+    if ($ExistedBefore -and -not $added) {
       Write-Note "$Directory is already on the $scope PATH."
+    } else {
+      Write-Note "added $Directory to the $scope PATH; open a new terminal to use it."
     }
   } else {
     Write-Warn "could not add $Directory to the PATH."
@@ -1347,8 +1347,8 @@ function Write-PathGuidance {
 }
 
 function Complete-SassInstall {
-  param([string]$InstalledVersion)
-  Write-PathGuidance $script:InstallDir
+  param([string]$InstalledVersion, [bool]$PathExistedBefore = $false)
+  Write-PathGuidance $script:InstallDir $PathExistedBefore
   $bin = Join-Path $script:InstallDir 'sass.bat'
   Write-GitHubOutput 'dart-sass-version' $InstalledVersion
   Write-GitHubOutput 'dart-sass-path' $bin
@@ -1406,6 +1406,13 @@ function Invoke-SassUninstall {
     throw "cannot remove Dart Sass while '$inUse' is running from $script:InstallDir; close it and retry."
   }
 
+  $pathScope = ''
+  $pathExisted = $false
+  if (-not (Test-PathUpdateDisabled)) {
+    $pathScope = Get-PathScope $script:InstallDir
+    try { $pathExisted = Test-PathEntry $script:InstallDir $pathScope } catch { }
+  }
+
   $operations = @()
   foreach ($target in $targets) {
     if ($target -eq (Join-Path $script:InstallDir 'src')) {
@@ -1419,7 +1426,7 @@ function Invoke-SassUninstall {
   if (-not (Test-PathUpdateDisabled)) {
     $operations += @{
       op = 'path-remove'
-      scope = (Get-PathScope $script:InstallDir)
+      scope = $pathScope
       value = $script:InstallDir
       anchor = (Join-Path $script:InstallDir 'sass.bat')
     }
@@ -1446,6 +1453,13 @@ function Invoke-SassUninstall {
   }
 
   Write-Note "Dart Sass removed from $script:InstallDir."
+  if ($pathExisted) {
+    $pathRemains = $true
+    try { $pathRemains = Test-PathEntry $script:InstallDir $pathScope } catch { }
+    if (-not $pathRemains) {
+      Write-Note "removed $script:InstallDir from the $pathScope PATH."
+    }
+  }
   if ($layout -eq 'package-manager') {
     Write-Note "the 'sass' package installed globally by bun, pnpm, or npm was left in place; remove it with that package manager if it is no longer needed."
   }
@@ -1518,13 +1532,18 @@ function Invoke-SassInstall {
 
   $sassBat = Join-Path $script:InstallDir 'sass.bat'
 
+  $pathExistedBefore = $false
+  if (-not (Test-PathUpdateDisabled)) {
+    try { $pathExistedBefore = Test-PathEntry $script:InstallDir (Get-PathScope $script:InstallDir) } catch { }
+  }
+
   if (-not $script:ForceInstall) {
     $current = Get-InstalledSassVersion $script:InstallDir
     if ($current) {
       if ($current -eq $script:ResolvedVersion) {
         if (Test-SassLayout $script:InstallDir) {
           Write-Note "Dart Sass $current is already installed in $script:InstallDir; nothing to do."
-          return (Complete-SassInstall $current)
+          return (Complete-SassInstall $current $pathExistedBefore)
         }
         Write-Note "repairing the Dart Sass $current payload in $script:InstallDir."
       } else {
@@ -1618,6 +1637,10 @@ function Invoke-SassInstall {
     if ($result.Cancelled) { $reason = 'UAC was cancelled' }
     $script:InstallDir = Join-Path (Get-UserProgramsDir) 'Dart Sass'
     $script:NeedsElevation = $false
+    $pathExistedBefore = $false
+    if (-not (Test-PathUpdateDisabled)) {
+      try { $pathExistedBefore = Test-PathEntry $script:InstallDir 'User' } catch { }
+    }
     Write-Warn "$reason; falling back to $script:InstallDir."
 
     $fallbackCurrent = Get-InstalledSassVersion $script:InstallDir
@@ -1702,7 +1725,7 @@ function Invoke-SassInstall {
     throw "installed version $installedVersion does not match the requested $($script:ResolvedVersion)."
   }
 
-  return (Complete-SassInstall $installedVersion)
+  return (Complete-SassInstall $installedVersion $pathExistedBefore)
 }
 
 # ---------------------------------------------------------------------------

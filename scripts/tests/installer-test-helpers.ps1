@@ -110,6 +110,17 @@ function Remove-TestWorkspace {
   }
 }
 
+function Test-UserPathEntry {
+  param([string]$Directory)
+  $value = [Environment]::GetEnvironmentVariable('Path', 'User')
+  if ([string]::IsNullOrEmpty($value)) { return $false }
+  $normalized = $Directory.TrimEnd('\', '/')
+  foreach ($entry in @($value -split ';')) {
+    if ($entry.TrimEnd('\', '/').Equals($normalized, [StringComparison]::OrdinalIgnoreCase)) { return $true }
+  }
+  return $false
+}
+
 function Get-TestPowerShell {
   $path = ''
   try { $path = (Get-Process -Id $PID).Path } catch { }
@@ -153,8 +164,8 @@ function Invoke-InstallerScript {
     $argumentLine = $argumentLine + ' ' + ($quoted -join ' ')
   }
 
-  # Keep the suites from touching the real persistent PATH. Tests that exercise
-  # PATH handling override these or pass the hidden -PathScope Process hook.
+  # Keep the suites from touching the real persistent PATH by default. The
+  # install/uninstall PATH test snapshots and restores the User PATH explicitly.
   $overrides = @{}
   foreach ($name in @('HUGO_NO_PATH', 'DART_SASS_NO_PATH')) {
     if ([string]::IsNullOrEmpty([Environment]::GetEnvironmentVariable($name))) {

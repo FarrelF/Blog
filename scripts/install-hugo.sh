@@ -2358,7 +2358,7 @@ fi
 # ---------------------------------------------------------------------------
 
 if [ -z "${HUGO_VERSION}" ] || [ "${HUGO_VERSION}" = 'latest' ]; then
-  note "no Hugo version specified; resolving the latest release"
+  note "resolving the latest Hugo release"
   HUGO_VERSION="$(resolve_latest "${HUGO_REPO}")" \
     || die "failed to resolve the latest Hugo version."
 fi
