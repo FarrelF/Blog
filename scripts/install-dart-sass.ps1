@@ -63,8 +63,9 @@
 
 .PARAMETER Uninstall
   Remove the Dart Sass files installed by this script (sass, sass.bat, src\,
-  .dart-sass, and the package-manager marker) and exit. Use -InstallDir or
-  -User to select the location; -DryRun lists the files without removing them.
+  .dart-sass, and the package-manager marker), then remove the install
+  directory when it becomes empty. Use -InstallDir or -User to select the
+  location; -DryRun lists the files without removing them.
 
 .PARAMETER DryRun
   Resolve and print what would be installed without downloading, writing, or
@@ -225,8 +226,9 @@ Options:
   -Yes                   Replace an installed version or remove it without
                          asking for confirmation. $env:DART_SASS_YES is the
                          environment equivalent.
-  -Uninstall             Remove the files installed by this script and exit.
-                         Use -InstallDir or -User to select the location;
+  -Uninstall             Remove the files installed by this script, then the
+                         install directory when it becomes empty. Use
+                         -InstallDir or -User to select the location;
                          -DryRun lists the files without removing them.
   -DryRun                Resolve and print what would be installed without
                          downloading, writing, or requesting UAC.
@@ -433,10 +435,16 @@ function Resolve-UserPath {
 function Test-CanWriteTo {
   param([string]$Directory)
   try {
-    if (-not (Test-Path -LiteralPath $Directory)) {
-      New-Item -ItemType Directory -Path $Directory -Force | Out-Null
+    # Probe the nearest existing parent so a failed or cancelled install does
+    # not leave an empty directory behind.
+    $probeDir = $Directory
+    while (-not (Test-Path -LiteralPath $probeDir)) {
+      $parent = [IO.Path]::GetDirectoryName($probeDir)
+      if ([string]::IsNullOrEmpty($parent) -or $parent -eq $probeDir) { return $false }
+      $probeDir = $parent
     }
-    $probe = Join-Path $Directory ('.install-dir-test.' + [Guid]::NewGuid().ToString('N'))
+    if (-not (Test-Path -LiteralPath $probeDir -PathType Container)) { return $false }
+    $probe = Join-Path $probeDir ('.install-dir-test.' + [Guid]::NewGuid().ToString('N'))
     [IO.File]::WriteAllText($probe, '')
     Remove-Item -LiteralPath $probe -Force
     return $true
@@ -916,6 +924,20 @@ function Invoke-ManifestOperations {
       }
       continue
     }
+    if ($op -eq 'removeEmpty') {
+      $target = [IO.Path]::GetFullPath([string]$operation.path).TrimEnd('\', '/')
+      $allowed = $false
+      foreach ($root in $roots) {
+        if (Test-PathUnder $target $root) { $allowed = $true; break }
+      }
+      if (-not $allowed) { throw "refusing to clean outside the declared roots: $target" }
+      if (Test-Path -LiteralPath $target -PathType Container) {
+        $children = @()
+        try { $children = @(Get-ChildItem -LiteralPath $target -Force -ErrorAction Stop) } catch { continue }
+        if ($children.Count -eq 0) { Remove-Item -LiteralPath $target -Force }
+      }
+      continue
+    }
     if ($op -eq 'path') {
       $scope = [string]$operation.scope
       if (@('Machine', 'User', 'Process') -notcontains $scope) { throw "unknown PATH scope: $scope" }
@@ -1131,6 +1153,30 @@ function Get-SassUninstallTargets {
     }
   }
   return $targets
+}
+
+function Test-EmptyDirectory {
+  param([string]$Path)
+  if (-not (Test-Path -LiteralPath $Path -PathType Container)) { return $false }
+  try {
+    return (@(Get-ChildItem -LiteralPath $Path -Force -ErrorAction Stop).Count -eq 0)
+  } catch {
+    return $false
+  }
+}
+
+function Get-SassUninstallDirectories {
+  param([string]$Directory, [string]$Layout)
+  # A package-manager layout lives in a shared bin directory; leave it alone.
+  if ($Layout -eq 'package-manager') { return @() }
+  $directories = @()
+  if ($Layout -eq 'windows' -or $Layout -eq 'binary' -or [string]::IsNullOrEmpty($Layout)) {
+    $directories += (Join-Path $Directory 'src')
+    $directories += (Join-Path $Directory '.dart-sass')
+  }
+  $directories += $Directory
+  # Deepest first so a parent becomes empty after its children are removed.
+  return @($directories | Sort-Object -Property @{ Expression = { ($_ -split '[\\/]').Count } } -Descending)
 }
 
 # ---------------------------------------------------------------------------
@@ -1372,17 +1418,49 @@ function Complete-SassInstall {
 function Invoke-SassUninstall {
   $layout = Get-SassUninstallLayout $script:InstallDir
   if ([string]::IsNullOrEmpty($layout)) {
-    Write-Note "Dart Sass is not installed by this script in $script:InstallDir; nothing to remove."
+    $directories = @(Get-SassUninstallDirectories $script:InstallDir '')
+    $emptyDirectories = @($directories | Where-Object { Test-EmptyDirectory $_ })
+    if ($emptyDirectories.Count -eq 0) {
+      Write-Note "Dart Sass is not installed by this script in $script:InstallDir; nothing to remove."
+      return 0
+    }
+
+    $operations = @()
+    foreach ($directory in $directories) {
+      $operations += @{ op = 'removeEmpty'; path = $directory }
+    }
+    $manifest = @{
+      version = 1
+      sourceRoot = ''
+      roots = @($script:InstallDir)
+      operations = $operations
+    }
+
+    $result = Invoke-WriteManifest $manifest
+    if (-not $result.Success) {
+      if ($result.Cancelled) {
+        Write-Note "uninstall cancelled; the empty installer directory remains."
+        return 0
+      }
+      $detail = ''
+      if ($result.Errors) { $detail = ' ' + ($result.Errors -join ' ') }
+      throw "cannot remove the empty installer directory.$detail"
+    }
+    Write-Note "Dart Sass is not installed by this script in $script:InstallDir; removed the empty installer directory."
     return 0
   }
 
   $targets = @(Get-SassUninstallTargets $script:InstallDir $layout)
+  $directories = @(Get-SassUninstallDirectories $script:InstallDir $layout)
 
   if ($script:DryRunMode) {
     Write-DryLine 'uninstall=1'
     Write-DryLine "method=$layout"
     Write-DryLine "install_dir=$script:InstallDir"
     foreach ($target in $targets) { Write-DryLine "remove=$target" }
+    foreach ($directory in $directories) {
+      if (Test-Path -LiteralPath $directory -PathType Container) { Write-DryLine "remove_empty=$directory" }
+    }
     if (-not (Test-PathUpdateDisabled)) {
       Write-DryLine "path_scope=$(Get-PathScope $script:InstallDir)"
     } else {
@@ -1431,6 +1509,9 @@ function Invoke-SassUninstall {
       anchor = (Join-Path $script:InstallDir 'sass.bat')
     }
   }
+  foreach ($directory in $directories) {
+    $operations += @{ op = 'removeEmpty'; path = $directory }
+  }
 
   $manifest = @{
     version = 1
@@ -1453,6 +1534,9 @@ function Invoke-SassUninstall {
   }
 
   Write-Note "Dart Sass removed from $script:InstallDir."
+  if (-not (Test-Path -LiteralPath $script:InstallDir)) {
+    Write-Note "removed the empty $script:InstallDir directory."
+  }
   if ($pathExisted) {
     $pathRemains = $true
     try { $pathRemains = Test-PathEntry $script:InstallDir $pathScope } catch { }

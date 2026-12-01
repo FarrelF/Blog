@@ -82,10 +82,11 @@
   $env:HUGO_YES is the environment equivalent.
 
 .PARAMETER Uninstall
-  Remove hugo.exe and the manpages and completions installed by this script,
-  then exit. Use -InstallDir or -User to select the binary location and
-  -ShareDir when the extras do not live under <InstallDir>\share. -DryRun lists
-  the files without removing them.
+  Remove the manpages and completions installed by this script first, then
+  hugo.exe, and finally any installer directories that become empty. Use
+  -InstallDir or -User to select the binary location and -ShareDir when the
+  extras do not live under <InstallDir>\share. -DryRun lists the files without
+  removing them.
 
 .PARAMETER DryRun
   Resolve and print what would be installed without downloading, writing, or
@@ -300,11 +301,13 @@ Options:
   -Yes                   Replace an installed version or remove it without
                          asking for confirmation. $env:HUGO_YES is the
                          environment equivalent.
-  -Uninstall             Remove hugo.exe and the manpages and completions
-                         installed by this script and exit. Use -InstallDir or
-                         -User to select the binary location and -ShareDir when
-                         the extras do not live under <InstallDir>\share.
-                         -DryRun lists the files without removing them.
+  -Uninstall             Remove the manpages and completions installed by
+                         this script, then hugo.exe, and finally any
+                         installer directories that become empty. Use
+                         -InstallDir or -User to select the binary location
+                         and -ShareDir when the extras do not live under
+                         <InstallDir>\share. -DryRun lists the files without
+                         removing them.
   -DryRun                Resolve and print what would be installed without
                          downloading, writing, or requesting UAC.
   -PrintEnv              Print HUGO_VERSION, HUGO_BIN, and HUGO_DIR.
@@ -569,10 +572,16 @@ function Resolve-UserPath {
 function Test-CanWriteTo {
   param([string]$Directory)
   try {
-    if (-not (Test-Path -LiteralPath $Directory)) {
-      New-Item -ItemType Directory -Path $Directory -Force | Out-Null
+    # Probe the nearest existing parent so a failed or cancelled install does
+    # not leave an empty directory behind.
+    $probeDir = $Directory
+    while (-not (Test-Path -LiteralPath $probeDir)) {
+      $parent = [IO.Path]::GetDirectoryName($probeDir)
+      if ([string]::IsNullOrEmpty($parent) -or $parent -eq $probeDir) { return $false }
+      $probeDir = $parent
     }
-    $probe = Join-Path $Directory ('.install-dir-test.' + [Guid]::NewGuid().ToString('N'))
+    if (-not (Test-Path -LiteralPath $probeDir -PathType Container)) { return $false }
+    $probe = Join-Path $probeDir ('.install-dir-test.' + [Guid]::NewGuid().ToString('N'))
     [IO.File]::WriteAllText($probe, '')
     Remove-Item -LiteralPath $probe -Force
     return $true
@@ -1073,6 +1082,20 @@ function Invoke-ManifestOperations {
         } else {
           Remove-Item -LiteralPath $target -Force
         }
+      }
+      continue
+    }
+    if ($op -eq 'removeEmpty') {
+      $target = [IO.Path]::GetFullPath([string]$operation.path).TrimEnd('\', '/')
+      $allowed = $false
+      foreach ($root in $roots) {
+        if (Test-PathUnder $target $root) { $allowed = $true; break }
+      }
+      if (-not $allowed) { throw "refusing to clean outside the declared roots: $target" }
+      if (Test-Path -LiteralPath $target -PathType Container) {
+        $children = @()
+        try { $children = @(Get-ChildItem -LiteralPath $target -Force -ErrorAction Stop) } catch { continue }
+        if ($children.Count -eq 0) { Remove-Item -LiteralPath $target -Force }
       }
       continue
     }
@@ -2104,8 +2127,6 @@ function Get-HugoUninstallTargets {
   param([string]$InstallDirectory, [string]$ShareDirectory)
 
   $targets = @()
-  $bin = Join-Path $InstallDirectory 'hugo.exe'
-  if (Test-Path -LiteralPath $bin) { $targets += $bin }
 
   if ($script:ManpagesArg -and (Test-Path -LiteralPath $ShareDirectory)) {
     $manDir = Join-Path $ShareDirectory 'man\man1'
@@ -2123,12 +2144,59 @@ function Get-HugoUninstallTargets {
     }
   }
 
+  # Remove the binary last: the extras are only useful while Hugo is still
+  # installed, and this keeps the removal order predictable.
+  $bin = Join-Path $InstallDirectory 'hugo.exe'
+  if (Test-Path -LiteralPath $bin) { $targets += $bin }
+
   return $targets
+}
+
+function Test-EmptyDirectory {
+  param([string]$Path)
+  if (-not (Test-Path -LiteralPath $Path -PathType Container)) { return $false }
+  try {
+    return (@(Get-ChildItem -LiteralPath $Path -Force -ErrorAction Stop).Count -eq 0)
+  } catch {
+    return $false
+  }
+}
+
+function Get-HugoUninstallDirectories {
+  param([string]$InstallDirectory, [string]$ShareDirectory)
+
+  $installRoot = [IO.Path]::GetFullPath($InstallDirectory).TrimEnd('\', '/')
+  $shareRoot = [IO.Path]::GetFullPath($ShareDirectory).TrimEnd('\', '/')
+  $seen = New-Object 'System.Collections.Generic.HashSet[string]' ([StringComparer]::OrdinalIgnoreCase)
+  $directories = @()
+
+  foreach ($relative in @(
+      'man\man1',
+      'man',
+      'bash-completion\completions',
+      'bash-completion',
+      'zsh\site-functions',
+      'zsh',
+      'fish\vendor_completions.d',
+      'fish',
+      'powershell\completions',
+      'powershell'
+    )) {
+    $path = Join-Path $shareRoot $relative
+    if ($seen.Add($path)) { $directories += $path }
+  }
+  foreach ($path in @($shareRoot, $installRoot)) {
+    if ($seen.Add($path)) { $directories += $path }
+  }
+
+  # Deepest first so a parent becomes empty after its children are removed.
+  return @($directories | Sort-Object -Property @{ Expression = { ($_ -split '[\\/]').Count } } -Descending)
 }
 
 function Invoke-HugoUninstall {
   $shareDir = Get-ShareDir $script:InstallDir
   $targets = @(Get-HugoUninstallTargets $script:InstallDir $shareDir)
+  $directories = @(Get-HugoUninstallDirectories $script:InstallDir $shareDir)
 
   if ($script:DryRunMode) {
     Write-DryLine 'uninstall=1'
@@ -2137,6 +2205,9 @@ function Invoke-HugoUninstall {
     Write-DryLine "share_dir=$shareDir"
     Write-DryLine "escalation=$script:EscalationLabel"
     foreach ($target in $targets) { Write-DryLine "remove=$target" }
+    foreach ($directory in $directories) {
+      if (Test-Path -LiteralPath $directory -PathType Container) { Write-DryLine "remove_empty=$directory" }
+    }
     if (-not (Test-PathUpdateDisabled)) {
       Write-DryLine "path_scope=$(Get-PathScope $script:InstallDir)"
     } else {
@@ -2146,7 +2217,37 @@ function Invoke-HugoUninstall {
   }
 
   if ($targets.Count -eq 0) {
-    Write-Note "Hugo is not installed by this script in $script:InstallDir; nothing to remove."
+    $emptyDirectories = @($directories | Where-Object { Test-EmptyDirectory $_ })
+    if ($emptyDirectories.Count -eq 0) {
+      Write-Note "Hugo is not installed by this script in $script:InstallDir; nothing to remove."
+      return 0
+    }
+
+    $operations = @()
+    foreach ($directory in $directories) {
+      $operations += @{ op = 'removeEmpty'; path = $directory }
+    }
+    $manifest = @{
+      version = 1
+      sourceRoot = ''
+      roots = @($script:InstallDir, $shareDir)
+      operations = $operations
+    }
+
+    $result = Invoke-WriteManifest $manifest
+    if (-not $result.Success) {
+      if ($result.Cancelled) {
+        Write-Note "uninstall cancelled; the empty installer directories remain."
+        return 0
+      }
+      $detail = ''
+      if ($result.Errors) {
+        $messages = @($result.Errors | Where-Object { -not [string]::IsNullOrEmpty($_) })
+        if ($messages.Count -gt 0) { $detail = ' ' + ($messages -join ' ') }
+      }
+      throw "cannot remove the empty installer directories.$detail"
+    }
+    Write-Note "Hugo is not installed by this script in $script:InstallDir; removed the empty installer directories."
     return 0
   }
 
@@ -2184,6 +2285,9 @@ function Invoke-HugoUninstall {
       anchor = (Join-Path $script:InstallDir 'hugo.exe')
     }
   }
+  foreach ($directory in $directories) {
+    $operations += @{ op = 'removeEmpty'; path = $directory }
+  }
 
   $manifest = @{
     version = 1
@@ -2209,6 +2313,9 @@ function Invoke-HugoUninstall {
   }
 
   Write-Note "Hugo removed from $script:InstallDir."
+  if (-not (Test-Path -LiteralPath $script:InstallDir)) {
+    Write-Note "removed the empty $script:InstallDir directory."
+  }
   if ($pathExisted) {
     $pathRemains = $true
     try { $pathRemains = Test-PathEntry $script:InstallDir $pathScope } catch { }

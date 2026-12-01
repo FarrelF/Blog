@@ -680,15 +680,24 @@ try {
     Assert-ExitCode $result
     Assert-Contains $result.Output 'uninstall=1'
     Assert-Contains $result.Output "remove=$(Join-Path $mainDir 'hugo.exe')"
+    $man = Join-Path $mainDir 'share\man\man1\hugo.1.gz'
+    $completion = Join-Path $mainDir 'share\bash-completion\completions\hugo'
+    Assert-Contains $result.Output "remove=$man"
+    Assert-Contains $result.Output "remove=$completion"
+    Assert-True ($result.Output.IndexOf("remove=$man") -lt $result.Output.IndexOf("remove=$(Join-Path $mainDir 'hugo.exe')")) 'expected the manpages before the binary'
+    Assert-True ($result.Output.IndexOf("remove=$completion") -lt $result.Output.IndexOf("remove=$(Join-Path $mainDir 'hugo.exe')")) 'expected the completions before the binary'
+    Assert-Contains $result.Output "remove_empty=$(Join-Path $mainDir 'share\man\man1')"
   }
 
-  Case 'uninstall removes the binary and extras' {
+  Case 'uninstall removes the binary, extras, and empty directories' {
     $result = Invoke-Hugo @('-Uninstall', '-InstallDir', $mainDir, '-Yes')
     Assert-ExitCode $result
     Assert-FileMissing (Join-Path $mainDir 'hugo.exe')
     Assert-FileMissing (Join-Path $mainDir 'share\man\man1\hugo.1.gz')
     Assert-FileMissing (Join-Path $mainDir 'share\bash-completion\completions\hugo')
+    Assert-FileMissing $mainDir
     Assert-Contains $result.Output 'Hugo removed from'
+    Assert-Contains $result.Output "removed the empty $mainDir directory"
   }
 
   Case 'uninstall is a no-op when nothing is installed' {
@@ -706,6 +715,27 @@ try {
     Assert-FileMissing (Join-Path $target 'hugo.exe')
     Assert-FileMissing (Join-Path $share 'man\man1\hugo.1.gz')
     Assert-FileMissing (Join-Path $share 'bash-completion\completions\hugo')
+    Assert-FileMissing $target
+    Assert-FileMissing $share
+  }
+
+  Case 'uninstall removes empty installer directories left behind' {
+    $leftover = New-InstallDir 'install-empty-leftover'
+    New-Item -ItemType Directory -Path (Join-Path $leftover 'share\man\man1') -Force | Out-Null
+    $result = Invoke-Hugo @('-Uninstall', '-InstallDir', $leftover, '-Yes')
+    Assert-ExitCode $result
+    Assert-FileMissing $leftover
+    Assert-Contains $result.Output 'removed the empty installer directories'
+  }
+
+  Case 'uninstall keeps directories that contain unrelated files' {
+    $keep = New-InstallDir 'install-unrelated'
+    New-Item -ItemType Directory -Path $keep -Force | Out-Null
+    Set-Content -LiteralPath (Join-Path $keep 'notes.txt') -Value 'keep'
+    $result = Invoke-Hugo @('-Uninstall', '-InstallDir', $keep, '-Yes')
+    Assert-ExitCode $result
+    Assert-FileExists (Join-Path $keep 'notes.txt')
+    Assert-Contains $result.Output 'nothing to remove'
   }
 
   Case 'uninstall with -NoCompletions keeps the completions' {

@@ -517,15 +517,37 @@ try {
     Assert-Contains $result.Output 'uninstall=1'
     Assert-Contains $result.Output 'method=windows'
     Assert-Contains $result.Output "remove=$(Join-Path $mainDir 'sass.bat')"
+    Assert-Contains $result.Output "remove_empty=$mainDir"
   }
 
-  Case 'uninstall removes the payload' {
+  Case 'uninstall removes the payload and the empty directory' {
     $result = Invoke-Sass @('-Uninstall', '-InstallDir', $mainDir, '-Yes')
     Assert-ExitCode $result
     Assert-FileMissing (Join-Path $mainDir 'sass.bat')
     Assert-FileMissing (Join-Path $mainDir 'sass')
     Assert-FileMissing (Join-Path $mainDir 'src')
+    Assert-FileMissing $mainDir
     Assert-Contains $result.Output 'Dart Sass removed from'
+    Assert-Contains $result.Output "removed the empty $mainDir directory"
+  }
+
+  Case 'uninstall removes an empty install directory left behind' {
+    $leftover = New-InstallDir 'install-empty-leftover'
+    New-Item -ItemType Directory -Path (Join-Path $leftover 'src') -Force | Out-Null
+    $result = Invoke-Sass @('-Uninstall', '-InstallDir', $leftover, '-Yes')
+    Assert-ExitCode $result
+    Assert-FileMissing $leftover
+    Assert-Contains $result.Output 'removed the empty installer directory'
+  }
+
+  Case 'uninstall keeps a directory that contains unrelated files' {
+    $keep = New-InstallDir 'install-unrelated'
+    New-Item -ItemType Directory -Path $keep -Force | Out-Null
+    Set-Content -LiteralPath (Join-Path $keep 'notes.txt') -Value 'keep'
+    $result = Invoke-Sass @('-Uninstall', '-InstallDir', $keep, '-Yes')
+    Assert-ExitCode $result
+    Assert-FileExists (Join-Path $keep 'notes.txt')
+    Assert-Contains $result.Output 'nothing to remove'
   }
 
   Case 'uninstall is a no-op when nothing is installed' {

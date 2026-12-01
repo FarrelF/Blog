@@ -60,12 +60,13 @@ The suites cover help and validation errors, dry-run asset naming for old Hugo
 releases, the Extended/Deploy edition chain, latest resolution, checksum and
 GitHub digest verification, checksum/digest mismatches, zip-slip rejection,
 transient HTTP retries, install/skip/force/update flows, extras under
-`<InstallDir>\share`, persistent PATH updates (via the hidden `-PathScope
-Process` hook), uninstall, `GITHUB_OUTPUT`/`GITHUB_PATH`, and the
+`<InstallDir>\share`, persistent PATH updates (the real `User` scope,
+snapshotted and restored), uninstall (including empty-directory cleanup),
+`GITHUB_OUTPUT`/`GITHUB_PATH`, and the
 `HUGO_*`/`DART_SASS_*` environment variables. The helpers default
 `HUGO_NO_PATH`/`DART_SASS_NO_PATH` to `1` and clear the inherited
-`GITHUB_PATH`/`GITHUB_OUTPUT`, so a test run never edits the real PATH or the
-runner's workflow files.
+`GITHUB_PATH`/`GITHUB_OUTPUT`, so a test run leaves the real PATH and the
+runner's workflow files unchanged.
 
 The helpers live in `scripts/tests/installer-test-helpers.ps1` and the fixture
 server in `scripts/tests/fixture-server.ps1`.
