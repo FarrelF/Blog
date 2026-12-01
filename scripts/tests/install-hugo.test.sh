@@ -319,6 +319,27 @@ run_hugo "$WORK/pkg.out" "$WORK/pkg.err" --method pkg --dry-run --version 0.170.
 t "--method pkg is rejected outside Termux" rc_is "$RH_RC" 1
 t "--method pkg explains Termux-only" has_text 'only available on Termux' "$WORK/pkg.err"
 
+# A transient GitHub failure must be distinguishable from a missing asset: a
+# failed probe reports the HTTP status in the error message.
+FAKE_CURL_404="$WORK/probe/curl-404"
+mkdir -p "$FAKE_CURL_404"
+cat > "$FAKE_CURL_404/curl" <<'EOF'
+#!/bin/sh
+case " $* " in
+  *"/releases/tag/"*) printf '200' ;;
+  *) printf '404' ;;
+esac
+EOF
+chmod +x "$FAKE_CURL_404/curl"
+
+run_cmd "$WORK/probe.out" "$WORK/probe.err" \
+  env RUNNER_ARCH= PATH="$FAKE_CURL_404:$PATH" sh "$HUGO_SCRIPT" \
+  --dry-run --version 0.170.1 --install-dir "$WORK/probe-bin" \
+  --no-man --no-completions
+t "failed asset probe exits 1" rc_is "$RC" 1
+t "failed asset probe reports the HTTP status" \
+  has_text 'Last asset probe returned HTTP 404' "$WORK/probe.err"
+
 # ---------------------------------------------------------------------------
 # BSD, Solaris, and privilege escalation
 # ---------------------------------------------------------------------------

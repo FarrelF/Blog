@@ -35,6 +35,22 @@ trap cleanup EXIT
 
 STATIC_FAIL=0
 
+# run_dry_run LABEL COMMAND... -- run a dry-run check and show its output when
+# it fails. The output is otherwise hidden, which made transient probe failures
+# impossible to diagnose from the CI log.
+run_dry_run() {
+  rd_label="$1"
+  shift
+  rd_log="$RUN_ROOT/dash-dry-run.log"
+  if "$@" >"$rd_log" 2>&1; then
+    printf 'PASS  %s\n' "$rd_label"
+  else
+    printf 'FAIL  %s\n' "$rd_label"
+    sed 's/^/      /' "$rd_log"
+    STATIC_FAIL=1
+  fi
+}
+
 printf '============================================================\n'
 printf 'Installer integration run\n'
 printf '  scripts: %s\n' "$SCRIPTS_DIR"
@@ -55,14 +71,12 @@ if command -v dash >/dev/null 2>&1; then
   dash -n "$SASS_SCRIPT" && printf 'PASS  dash -n install-dart-sass.sh\n' \
     || { printf 'FAIL  dash -n install-dart-sass.sh\n'; STATIC_FAIL=1; }
 
-  dash "$HUGO_SCRIPT" --dry-run --version 0.170.1 \
-    --install-dir "$RUN_ROOT/dash-hbin" --share-dir "$RUN_ROOT/dash-hshare" >/dev/null 2>&1 \
-    && printf 'PASS  dash dry-run install-hugo.sh\n' \
-    || { printf 'FAIL  dash dry-run install-hugo.sh\n'; STATIC_FAIL=1; }
-  dash "$SASS_SCRIPT" --dry-run --version 1.108.2 \
-    --install-dir "$RUN_ROOT/dash-sbin" >/dev/null 2>&1 \
-    && printf 'PASS  dash dry-run install-dart-sass.sh\n' \
-    || { printf 'FAIL  dash dry-run install-dart-sass.sh\n'; STATIC_FAIL=1; }
+  run_dry_run 'dash dry-run install-hugo.sh' \
+    dash "$HUGO_SCRIPT" --dry-run --version 0.170.1 \
+    --install-dir "$RUN_ROOT/dash-hbin" --share-dir "$RUN_ROOT/dash-hshare"
+  run_dry_run 'dash dry-run install-dart-sass.sh' \
+    dash "$SASS_SCRIPT" --dry-run --version 1.108.2 \
+    --install-dir "$RUN_ROOT/dash-sbin"
 else
   printf 'SKIP  dash is not installed\n'
 fi

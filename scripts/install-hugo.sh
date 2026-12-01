@@ -358,12 +358,16 @@ resolve_latest() {
   printf '%s\n' "${hugo_json}" | grep '"tag_name"' | head -n 1 | cut -d'"' -f4
 }
 
-# probe_url URL -- succeeds when the URL exists (final HTTP status 2xx/3xx)
+# probe_url URL -- succeeds when the URL exists (final HTTP status 2xx/3xx).
+# hugo_probe_status keeps the HTTP status of the last probe (curl only), so a
+# failed lookup can explain whether GitHub returned 404 or a transient error.
 probe_url() {
   hugo_probe_url="$1"
+  hugo_probe_status=''
   if command -v curl >/dev/null 2>&1; then
     hugo_code="$(curl -sIL --retry 2 --retry-connrefused --connect-timeout 10 \
       -o /dev/null -w '%{http_code}' "${hugo_probe_url}" 2>/dev/null || true)"
+    hugo_probe_status="${hugo_code}"
     case "${hugo_code}" in
       2?? | 3??) return 0 ;;
     esac
@@ -2506,6 +2510,7 @@ fi
 
 RESOLVED_VERSION=''
 RESOLVED_ASSET=''
+hugo_asset_probe_status=''
 
 for hugo_candidate in ${VERSION_CANDIDATES}; do
   for hugo_edition in ${EDITION_CHAIN}; do
@@ -2521,13 +2526,14 @@ for hugo_candidate in ${VERSION_CANDIDATES}; do
         RESOLVED_ASSET="${hugo_name}"
         break 3
       fi
+      hugo_asset_probe_status="${hugo_probe_status}"
     done
   done
 done
 
 if [ -z "${RESOLVED_ASSET}" ]; then
   if ! probe_url "${HUGO_REPO_URL}/releases/tag/v${VERSION_CANDIDATES%% *}"; then
-    die "Hugo v${VERSION_CANDIDATES%% *} does not exist. Check the version against ${HUGO_REPO_URL}/releases."
+    die "Hugo v${VERSION_CANDIDATES%% *} does not exist.${hugo_probe_status:+ Last probe returned HTTP ${hugo_probe_status}.} Check the version against ${HUGO_REPO_URL}/releases."
   fi
   case "${GO_OS}" in
     freebsd | openbsd | netbsd | dragonfly)
@@ -2549,7 +2555,7 @@ if [ -z "${RESOLVED_ASSET}" ]; then
     esac
   fi
   if [ "${HUGO_METHOD}" = 'deb' ]; then
-    die "Hugo v${VERSION_CANDIDATES%% *} publishes no matching .deb for ${GO_OS}/${GO_ARCH} (tried editions: ${EDITION_CHAIN}). Use --method binary instead."
+    die "Hugo v${VERSION_CANDIDATES%% *} publishes no matching .deb for ${GO_OS}/${GO_ARCH} (tried editions: ${EDITION_CHAIN}).${hugo_asset_probe_status:+ Last asset probe returned HTTP ${hugo_asset_probe_status}.} Use --method binary instead."
   fi
   if [ "${GO_OS}" = 'linux' ] && [ "${GO_ARCH}" = 'arm64' ] \
     && version_ge '0.20.2' "${VERSION_CANDIDATES%% *}" \
@@ -2557,7 +2563,7 @@ if [ -z "${RESOLVED_ASSET}" ]; then
     && [ "${VERSION_CANDIDATES%% *}" != '0.16.0' ]; then
     die "Hugo v${VERSION_CANDIDATES%% *} has no Linux ARM64 build (no ARM64 assets in v0.7.0-v0.15.x and v0.17.0-v0.20.2). Install v0.16.0 or v0.20.3 or later, or use an AMD64 runner."
   fi
-  die "no matching Hugo release asset was found for v${VERSION_CANDIDATES%% *} on ${GO_OS}/${GO_ARCH} (tried editions: ${EDITION_CHAIN}). Note that some releases publish no assets at all (for example, v0.139.5)."
+  die "no matching Hugo release asset was found for v${VERSION_CANDIDATES%% *} on ${GO_OS}/${GO_ARCH} (tried editions: ${EDITION_CHAIN}).${hugo_asset_probe_status:+ Last asset probe returned HTTP ${hugo_asset_probe_status}.} Note that some releases publish no assets at all (for example, v0.139.5)."
 fi
 
 if [ -n "${WINDOWS_DEPLOY_BUMP_FROM}" ]; then

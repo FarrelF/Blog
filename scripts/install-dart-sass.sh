@@ -241,12 +241,16 @@ resolve_latest() {
   printf '%s\n' "${ds_json}" | grep '"tag_name"' | head -n 1 | cut -d'"' -f4
 }
 
-# probe_url URL -- succeeds when the URL exists (final HTTP status 2xx/3xx)
+# probe_url URL -- succeeds when the URL exists (final HTTP status 2xx/3xx).
+# ds_probe_status keeps the HTTP status of the last probe (curl only), so a
+# failed lookup can explain whether GitHub returned 404 or a transient error.
 probe_url() {
   ds_probe_url="$1"
+  ds_probe_status=''
   if command -v curl >/dev/null 2>&1; then
     ds_code="$(curl -sIL --retry 2 --retry-connrefused --connect-timeout 10 \
       -o /dev/null -w '%{http_code}' "${ds_probe_url}" 2>/dev/null || true)"
+    ds_probe_status="${ds_code}"
     case "${ds_code}" in
       2?? | 3??) return 0 ;;
     esac
@@ -1321,17 +1325,19 @@ ASSET_OS="${OS_NAME}"
 [ "${TERMUX}" -eq 1 ] && ASSET_OS='android'
 
 ASSET=''
+ds_asset_probe_status=''
 if [ "${TERMUX_FALLBACK}" -eq 0 ]; then
   for ds_name in $(dart_sass_assets "${RESOLVED_VERSION}" "${ASSET_OS}" "${ARCH_NAME}" "${LIBC}"); do
     if probe_url "${DART_SASS_RELEASE_BASE}/${RESOLVED_VERSION}/${ds_name}"; then
       ASSET="${ds_name}"
       break
     fi
+    ds_asset_probe_status="${ds_probe_status}"
   done
 
   if [ -z "${ASSET}" ]; then
     if ! probe_url "${DART_SASS_REPO_URL}/releases/tag/${RESOLVED_VERSION}"; then
-      die "Dart Sass ${RESOLVED_VERSION} does not exist. Check the version against ${DART_SASS_REPO_URL}/releases."
+      die "Dart Sass ${RESOLVED_VERSION} does not exist.${ds_probe_status:+ Last probe returned HTTP ${ds_probe_status}.} Check the version against ${DART_SASS_REPO_URL}/releases."
     fi
     if [ "${ASSET_OS}" = 'android' ]; then
       TERMUX_FALLBACK=1
@@ -1340,16 +1346,16 @@ if [ "${TERMUX_FALLBACK}" -eq 0 ]; then
         die "Dart Sass stopped publishing 32-bit x86 builds in 1.89.1; request 1.89.0 or older, or use a 64-bit system."
       fi
       if [ "${LIBC}" = 'musl' ]; then
-        die "Dart Sass ${RESOLVED_VERSION} publishes no musl build for linux-${ARCH_NAME} (tried both 'linux-${ARCH_NAME}-musl' and 'linux-musl-${ARCH_NAME}'). Use a glibc build or a release that ships musl assets."
+        die "Dart Sass ${RESOLVED_VERSION} publishes no musl build for linux-${ARCH_NAME} (tried both 'linux-${ARCH_NAME}-musl' and 'linux-musl-${ARCH_NAME}').${ds_asset_probe_status:+ Last asset probe returned HTTP ${ds_asset_probe_status}.} Use a glibc build or a release that ships musl assets."
       fi
-      die "Dart Sass ${RESOLVED_VERSION} publishes no build for ${ASSET_OS}-${ARCH_NAME}${LIBC:+ (libc: ${LIBC})}. Check the release assets at ${DART_SASS_REPO_URL}/releases/tag/${RESOLVED_VERSION}."
+      die "Dart Sass ${RESOLVED_VERSION} publishes no build for ${ASSET_OS}-${ARCH_NAME}${LIBC:+ (libc: ${LIBC})}.${ds_asset_probe_status:+ Last asset probe returned HTTP ${ds_asset_probe_status}.} Check the release assets at ${DART_SASS_REPO_URL}/releases/tag/${RESOLVED_VERSION}."
     fi
   fi
 fi
 
 if [ "${TERMUX_FALLBACK}" -eq 1 ]; then
   if ! probe_url "${DART_SASS_REPO_URL}/releases/tag/${RESOLVED_VERSION}"; then
-    die "Dart Sass ${RESOLVED_VERSION} does not exist. Check the version against ${DART_SASS_REPO_URL}/releases."
+    die "Dart Sass ${RESOLVED_VERSION} does not exist.${ds_probe_status:+ Last probe returned HTTP ${ds_probe_status}.} Check the version against ${DART_SASS_REPO_URL}/releases."
   fi
   PKG_MANAGER="$(termux_package_managers | head -n 1)"
   if [ -z "${PKG_MANAGER}" ]; then

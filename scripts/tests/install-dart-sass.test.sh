@@ -333,6 +333,26 @@ t "env version and install dir exit 0" rc_is "$RS_RC" 0
 t "env version is honoured" has_line 'version=1.108.2' "$WORK/d7.out"
 t "env install dir is honoured" has_line "install_dir=$WORK/env-bin" "$WORK/d7.out"
 
+# A transient GitHub failure must be distinguishable from a missing build: a
+# failed probe reports the HTTP status in the error message.
+FAKE_CURL_404="$WORK/probe/curl-404"
+mkdir -p "$FAKE_CURL_404"
+cat > "$FAKE_CURL_404/curl" <<'EOF'
+#!/bin/sh
+case " $* " in
+  *"/releases/tag/"*) printf '200' ;;
+  *) printf '404' ;;
+esac
+EOF
+chmod +x "$FAKE_CURL_404/curl"
+
+run_cmd "$WORK/probe.out" "$WORK/probe.err" \
+  env RUNNER_ARCH= PATH="$FAKE_CURL_404:$PATH" sh "$SASS_SCRIPT" \
+  --dry-run --version 1.108.2 --install-dir "$WORK/probe-bin"
+t "failed asset probe exits 1" rc_is "$RC" 1
+t "failed asset probe reports the HTTP status" \
+  has_text 'Last asset probe returned HTTP 404' "$WORK/probe.err"
+
 run_cmd "$WORK/user.out" "$WORK/user.err" \
   env HOME="$WORK/user-home" RUNNER_ARCH= sh "$SASS_SCRIPT" \
   --dry-run --user --version 1.108.2
