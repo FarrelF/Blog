@@ -340,6 +340,32 @@ t "failed asset probe exits 1" rc_is "$RC" 1
 t "failed asset probe reports the HTTP status" \
   has_text 'Last asset probe returned HTTP 404' "$WORK/probe.err"
 
+# A non-standard proxy status (HTTP 618) is transient, not a missing asset:
+# the probe must retry it instead of failing the install.
+FAKE_CURL_618="$WORK/probe/curl-618"
+mkdir -p "$FAKE_CURL_618"
+cat > "$FAKE_CURL_618/curl" <<'EOF'
+#!/bin/sh
+count=0
+[ -f "$FAKE_CURL_COUNT" ] && count=$(cat "$FAKE_CURL_COUNT")
+count=$((count + 1))
+printf '%s' "$count" > "$FAKE_CURL_COUNT"
+if [ "$count" -eq 1 ]; then
+  printf '618'
+else
+  printf '200'
+fi
+EOF
+chmod +x "$FAKE_CURL_618/curl"
+
+run_cmd "$WORK/retry.out" "$WORK/retry.err" \
+  env RUNNER_ARCH= FAKE_CURL_COUNT="$WORK/probe/curl-618.count" \
+  PATH="$FAKE_CURL_618:$PATH" sh "$HUGO_SCRIPT" \
+  --dry-run --version 0.170.1 --install-dir "$WORK/retry-bin" \
+  --no-man --no-completions
+t "transient probe status is retried" rc_is "$RC" 0
+t "retried probe selects an asset" has_text '^asset=hugo_0.170.1_' "$WORK/retry.out"
+
 # ---------------------------------------------------------------------------
 # BSD, Solaris, and privilege escalation
 # ---------------------------------------------------------------------------

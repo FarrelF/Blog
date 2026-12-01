@@ -242,18 +242,28 @@ resolve_latest() {
 }
 
 # probe_url URL -- succeeds when the URL exists (final HTTP status 2xx/3xx).
-# ds_probe_status keeps the HTTP status of the last probe (curl only), so a
-# failed lookup can explain whether GitHub returned 404 or a transient error.
+# ds_probe_status keeps the HTTP status of the last probe (curl only).
+# 404/410 mean the URL is definitely absent; anything else (000, 403, 429,
+# 5xx, or a non-standard proxy code such as 618) can be transient, so retry it
+# a few times instead of reporting a missing asset.
 probe_url() {
   ds_probe_url="$1"
   ds_probe_status=''
   if command -v curl >/dev/null 2>&1; then
-    ds_code="$(curl -sIL --retry 2 --retry-connrefused --connect-timeout 10 \
-      -o /dev/null -w '%{http_code}' "${ds_probe_url}" 2>/dev/null || true)"
-    ds_probe_status="${ds_code}"
-    case "${ds_code}" in
-      2?? | 3??) return 0 ;;
-    esac
+    ds_probe_attempt=1
+    while [ "${ds_probe_attempt}" -le 3 ]; do
+      ds_code="$(curl -sIL --retry 2 --retry-connrefused --connect-timeout 10 \
+        -o /dev/null -w '%{http_code}' "${ds_probe_url}" 2>/dev/null || true)"
+      ds_probe_status="${ds_code}"
+      case "${ds_code}" in
+        2?? | 3??) return 0 ;;
+        404 | 410) return 1 ;;
+      esac
+      if [ "${ds_probe_attempt}" -lt 3 ]; then
+        sleep 2
+      fi
+      ds_probe_attempt=$((ds_probe_attempt + 1))
+    done
     return 1
   fi
   if command -v wget >/dev/null 2>&1; then

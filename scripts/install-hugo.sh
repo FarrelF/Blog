@@ -359,18 +359,28 @@ resolve_latest() {
 }
 
 # probe_url URL -- succeeds when the URL exists (final HTTP status 2xx/3xx).
-# hugo_probe_status keeps the HTTP status of the last probe (curl only), so a
-# failed lookup can explain whether GitHub returned 404 or a transient error.
+# hugo_probe_status keeps the HTTP status of the last probe (curl only).
+# 404/410 mean the URL is definitely absent; anything else (000, 403, 429,
+# 5xx, or a non-standard proxy code such as 618) can be transient, so retry it
+# a few times instead of reporting a missing asset.
 probe_url() {
   hugo_probe_url="$1"
   hugo_probe_status=''
   if command -v curl >/dev/null 2>&1; then
-    hugo_code="$(curl -sIL --retry 2 --retry-connrefused --connect-timeout 10 \
-      -o /dev/null -w '%{http_code}' "${hugo_probe_url}" 2>/dev/null || true)"
-    hugo_probe_status="${hugo_code}"
-    case "${hugo_code}" in
-      2?? | 3??) return 0 ;;
-    esac
+    hugo_probe_attempt=1
+    while [ "${hugo_probe_attempt}" -le 3 ]; do
+      hugo_code="$(curl -sIL --retry 2 --retry-connrefused --connect-timeout 10 \
+        -o /dev/null -w '%{http_code}' "${hugo_probe_url}" 2>/dev/null || true)"
+      hugo_probe_status="${hugo_code}"
+      case "${hugo_code}" in
+        2?? | 3??) return 0 ;;
+        404 | 410) return 1 ;;
+      esac
+      if [ "${hugo_probe_attempt}" -lt 3 ]; then
+        sleep 2
+      fi
+      hugo_probe_attempt=$((hugo_probe_attempt + 1))
+    done
     return 1
   fi
   if command -v wget >/dev/null 2>&1; then
