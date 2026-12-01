@@ -38,6 +38,15 @@
 #                           directory is not writable, and fail instead of
 #                           falling back to the user directory
 #                           (HUGO_ESCALATE=always).
+#   --escalation-tool TOOL  Use only TOOL when escalation is needed. TOOL is
+#                           auto, run0, sudo, doas, or pfexec. "auto" keeps the
+#                           default preference: run0 on systemd hosts with
+#                           polkit, then sudo, doas, or pfexec. An explicit
+#                           tool is never replaced by another one and must be
+#                           installed and usable. Cannot be combined with
+#                           --no-escalate or --user.
+#                           $HUGO_ESCALATION_TOOL is the environment
+#                           equivalent.
 #   --method METHOD         auto, binary, pkg, or deb (dpkg is an alias for
 #                           deb). "auto" uses the native Termux package for
 #                           "latest" and the official binary elsewhere.
@@ -86,7 +95,8 @@
 #   -h, --help              Show this help.
 #
 # Environment:
-#   HUGO_ESCALATE (auto|never|always), HUGO_VERSION, HUGO_INSTALL_DIR,
+#   HUGO_ESCALATE (auto|never|always), HUGO_ESCALATION_TOOL
+#   (auto|run0|sudo|doas|pfexec), HUGO_VERSION, HUGO_INSTALL_DIR,
 #   HUGO_METHOD, HUGO_VERIFY, HUGO_EXTENDED, HUGO_WITHDEPLOY, HUGO_FORCE,
 #   HUGO_YES, HUGO_MANPAGES, HUGO_COMPLETIONS, HUGO_SHARE_DIR, GITHUB_TOKEN,
 #   DOWNLOADER, DOWNLOADER_ARGS.
@@ -141,7 +151,8 @@
 #   escalation; an interactive terminal may prompt once per batch. When
 #   escalation is unavailable or fails, a default directory falls back to
 #   $HOME/.local/bin. An explicit --install-dir never falls back, and an
-#   explicit --share-dir never falls back for the extras.
+#   explicit --share-dir never falls back for the extras. Pass
+#   --escalation-tool to restrict the choice to one installed tool.
 #
 # Exit status: 0 on success, 1 on error.
 
@@ -182,6 +193,7 @@ POSITIONAL_SET=0
 WORK_DIR=''
 INSTALL_DIR_EXPLICIT=0
 ESCALATE_MODE="${HUGO_ESCALATE:-auto}"
+ESCALATION_TOOL="${HUGO_ESCALATION_TOOL:-auto}"
 ESCALATE_NAME=''
 ESCALATE_CMD=''
 ESCALATE_NONINTERACTIVE=0
@@ -657,11 +669,25 @@ is_polkit_available() {
 }
 
 # escalation_tool_names -- escalation tools in preference order, one per line.
+# An explicit --escalation-tool narrows the list to that tool only.
 escalation_tool_names() {
+  if [ -n "${ESCALATION_TOOL}" ]; then
+    printf '%s\n' "${ESCALATION_TOOL}"
+    return 0
+  fi
   if is_systemd_running && is_polkit_available; then
     printf '%s\n' run0
   fi
   printf '%s\n' sudo doas pfexec
+}
+
+# escalation_tool_list -- human-readable tool list for error messages
+escalation_tool_list() {
+  if [ -n "${ESCALATION_TOOL}" ]; then
+    printf '%s' "${ESCALATION_TOOL}"
+  else
+    printf '%s' 'run0, sudo, doas, or pfexec'
+  fi
 }
 
 # escalation_tool_path NAME -- absolute path of an available tool
@@ -671,6 +697,23 @@ escalation_tool_path() {
     *) return 1 ;;
   esac
   command -v "$1" 2>/dev/null
+}
+
+# validate_escalation_tool -- fail early when an explicitly selected tool cannot
+# work here. auto keeps the existing preference order and never reaches this.
+validate_escalation_tool() {
+  [ -n "${ESCALATION_TOOL}" ] || return 0
+  if [ "${GO_OS}" = 'windows' ] || [ "${TERMUX}" -eq 1 ]; then
+    die "escalation tool '${ESCALATION_TOOL}' is not supported on this platform."
+  fi
+  if [ "${ESCALATION_TOOL}" = 'run0' ]; then
+    is_systemd_running \
+      || die "escalation tool 'run0' requires systemd; use --escalation-tool=auto, sudo, doas, or pfexec."
+    is_polkit_available \
+      || die "escalation tool 'run0' requires polkit (org.freedesktop.PolicyKit1); use --escalation-tool=auto, sudo, doas, or pfexec."
+  fi
+  [ -n "$(escalation_tool_path "${ESCALATION_TOOL}" || true)" ] \
+    || die "escalation tool '${ESCALATION_TOOL}' is not installed or not in PATH."
 }
 
 # privilege_root_probe CMD NAME -- non-interactive check for effective root.
@@ -815,6 +858,15 @@ while [ $# -gt 0 ]; do
       ;;
     --no-escalate)    ESCALATE_MODE='never'; shift ;;
     --escalate)       ESCALATE_MODE='always'; shift ;;
+    --escalation-tool)
+      [ $# -ge 2 ] || die '--escalation-tool requires an argument'
+      ESCALATION_TOOL="$2"
+      shift 2
+      ;;
+    --escalation-tool=*)
+      ESCALATION_TOOL="${1#*=}"
+      shift
+      ;;
     --system)         SYSTEM_ONLY=1; shift ;;
     --user)           USER_ONLY=1; shift ;;
     -y | --yes)       ASSUME_YES=1; shift ;;
@@ -928,6 +980,14 @@ case "$(printf '%s' "${ESCALATE_MODE}" | tr '[:upper:]' '[:lower:]')" in
   always) ESCALATE_MODE='always' ;;
   *) die "invalid HUGO_ESCALATE value: '${ESCALATE_MODE}' (use auto, never, or always)" ;;
 esac
+case "$(printf '%s' "${ESCALATION_TOOL}" | tr '[:upper:]' '[:lower:]')" in
+  '' | auto)       ESCALATION_TOOL='' ;;
+  run0)            ESCALATION_TOOL='run0' ;;
+  sudo)            ESCALATION_TOOL='sudo' ;;
+  doas)            ESCALATION_TOOL='doas' ;;
+  pfexec)          ESCALATION_TOOL='pfexec' ;;
+  *) die "invalid HUGO_ESCALATION_TOOL value: '${ESCALATION_TOOL}' (use auto, run0, sudo, doas, or pfexec)" ;;
+esac
 if [ "${SYSTEM_ONLY}" -eq 1 ]; then
   [ "${ESCALATE_MODE}" = 'never' ] \
     && die 'cannot combine --system with --no-escalate (or HUGO_ESCALATE=never).'
@@ -941,6 +1001,10 @@ if [ "${USER_ONLY}" -eq 1 ]; then
     && die 'cannot combine --user with --escalate (or HUGO_ESCALATE=always).'
   ESCALATE_MODE='never'
 fi
+if [ -n "${ESCALATION_TOOL}" ] && [ "${ESCALATE_MODE}" = 'never' ]; then
+  die 'cannot combine --escalation-tool with --no-escalate or --user (or HUGO_ESCALATE=never).'
+fi
+validate_escalation_tool
 
 if [ "${UNINSTALL}" -eq 1 ]; then
   [ "${PRINT_ENV}" -eq 1 ] && die 'cannot combine --uninstall with --print-env.'
@@ -1544,7 +1608,7 @@ default_install_dir() {
       if [ "${DRY_RUN}" -eq 1 ]; then
         plan_escalation || true
       elif ! plan_escalation; then
-        die "cannot write to ${INSTALL_DIR} (explicit --install-dir); choose a writable directory, run as root, or allow sudo/doas/run0/pfexec."
+        die "cannot write to ${INSTALL_DIR} (explicit --install-dir); choose a writable directory, run as root, or allow $(escalation_tool_list)."
       fi
     fi
     if [ "${hugo_kind}" = 'pkg' ] && ! can_install_to '/usr/local/bin'; then
@@ -1604,7 +1668,7 @@ default_install_dir() {
   fi
 
   if [ "${ESCALATE_MODE}" = 'always' ]; then
-    die "cannot install into a system directory: no usable sudo, doas, run0, or pfexec. Install an escalation tool, run as root, or use --install-dir."
+    die "cannot install into a system directory: no usable $(escalation_tool_list). Install an escalation tool, run as root, or use --install-dir."
   fi
   [ -n "${HOME:-}" ] || die "HOME is not set; use --install-dir."
   INSTALL_DIR="${HOME}/.local/bin"
@@ -1666,7 +1730,7 @@ install_binary() {
     return 0
   fi
   if [ "${INSTALL_DIR_EXPLICIT}" -eq 1 ] || [ "${ESCALATE_MODE}" = 'always' ]; then
-    die "cannot write to ${INSTALL_DIR}; choose a writable directory, run as root, or allow sudo/doas/run0/pfexec."
+    die "cannot write to ${INSTALL_DIR}; choose a writable directory, run as root, or allow $(escalation_tool_list)."
   fi
   [ -n "${HOME:-}" ] || die "cannot write to ${INSTALL_DIR} and HOME is not set."
   hugo_user_dir="${HOME}/.local/bin"
@@ -2326,7 +2390,7 @@ if [ "${UNINSTALL}" -eq 1 ]; then
         run_privileged "${hugo_uninstall_script}" "$@" \
           || die "cannot remove Hugo from ${INSTALL_DIR}."
       else
-        die "cannot remove Hugo from ${INSTALL_DIR}; choose a writable directory or allow sudo/doas/run0/pfexec."
+        die "cannot remove Hugo from ${INSTALL_DIR}; choose a writable directory or allow $(escalation_tool_list)."
       fi
     fi
   fi
@@ -2909,7 +2973,7 @@ elif [ "${KIND}" = 'pkg' ]; then
     if [ -z "${ESCALATE_CMD}" ] && ! is_root_user; then
       # The directory was writable, so no tool was planned up front; the
       # package installer still needs root.
-      plan_escalation || die "installing ${RESOLVED_ASSET} requires root; rerun with sudo, install sudo/doas/run0, or request Hugo v0.152.x or older (which publishes a tar.gz)."
+      plan_escalation || die "installing ${RESOLVED_ASSET} requires root; rerun with $(escalation_tool_list), or request Hugo v0.152.x or older (which publishes a tar.gz)."
     fi
     note "installing the macOS package (this uses ${ESCALATE_NAME:-root} and places hugo in /usr/local/bin)."
     hugo_installer='installer'

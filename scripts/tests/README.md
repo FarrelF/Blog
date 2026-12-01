@@ -17,7 +17,8 @@ The suite installs real release assets into a temporary directory (roughly
 100 MB of downloads), checks `sh -n`/`dash -n`/`shellcheck` when available, and
 covers defaults, opt-outs, machine-readable output, idempotency, old releases,
 failure isolation, Debian `.deb` extraction, escalation ordering (`run0` on
-systemd with polkit, then `sudo`/`doas`/`pfexec`), and Dart Sass libc/asset
+systemd with polkit, then `sudo`/`doas`/`pfexec`), explicit
+`--escalation-tool` selection and validation, and Dart Sass libc/asset
 naming.
 
 Run the focused no-gzip regression check separately:

@@ -454,6 +454,40 @@ t "--system refuses --no-escalate" rc_is "$RH_RC" 1
 t "--system/--no-escalate conflict is explained" \
   has_text 'cannot combine --system' "$WORK/system-never.err"
 
+HUGO_ESCALATION_TOOL='ksu' sh "$HUGO_SCRIPT" --dry-run --version 0.170.1 \
+  --install-dir "$WORK/escalate-bin" --no-man --no-completions \
+  >"$WORK/tool-bad.out" 2>"$WORK/tool-bad.err"
+RH_RC=$?
+t "invalid HUGO_ESCALATION_TOOL is rejected" rc_is "$RH_RC" 1
+t "invalid HUGO_ESCALATION_TOOL explains the choices" \
+  has_text 'invalid HUGO_ESCALATION_TOOL' "$WORK/tool-bad.err"
+
+sh "$HUGO_SCRIPT" --dry-run --version 0.170.1 \
+  --install-dir "$WORK/escalate-bin" --escalation-tool=ksu \
+  --no-man --no-completions \
+  >"$WORK/tool-bad-flag.out" 2>"$WORK/tool-bad-flag.err"
+RH_RC=$?
+t "invalid --escalation-tool is rejected" rc_is "$RH_RC" 1
+t "invalid --escalation-tool explains the choices" \
+  has_text 'invalid HUGO_ESCALATION_TOOL' "$WORK/tool-bad-flag.err"
+
+sh "$HUGO_SCRIPT" --dry-run --version 0.170.1 \
+  --install-dir "$WORK/escalate-bin" --escalation-tool=sudo --no-escalate \
+  --no-man --no-completions \
+  >"$WORK/tool-noesc.out" 2>"$WORK/tool-noesc.err"
+RH_RC=$?
+t "--escalation-tool refuses --no-escalate" rc_is "$RH_RC" 1
+t "--escalation-tool/--no-escalate conflict is explained" \
+  has_text 'cannot combine --escalation-tool' "$WORK/tool-noesc.err"
+
+env HOME="$WORK/home" sh "$HUGO_SCRIPT" --dry-run --version 0.170.1 \
+  --user --escalation-tool=sudo --no-man --no-completions \
+  >"$WORK/tool-user.out" 2>"$WORK/tool-user.err"
+RH_RC=$?
+t "--escalation-tool refuses --user" rc_is "$RH_RC" 1
+t "--escalation-tool/--user conflict is explained" \
+  has_text 'cannot combine --escalation-tool' "$WORK/tool-user.err"
+
 if posix_nonroot; then
   ROOT_DIR="$WORK/ro-root"
   mkdir -p "$ROOT_DIR"
@@ -560,6 +594,80 @@ EOF
   t "passwordless pfexec is the last escalation resort" rc_is "$RC" 0
   t "pfexec is reported in dry-run" has_line 'escalation=pfexec' "$WORK/pfexec-dry.out"
 
+  # An explicit --escalation-tool is exclusive: doas wins even when sudo is
+  # also usable, and an unavailable tool is an error instead of a silent
+  # fallback to another tool.
+  FAKE_BOTH="$WORK/fake-both"
+  make_fake_sudo "$FAKE_BOTH" ok
+  printf '#!/bin/sh\nexit 0\n' > "$FAKE_BOTH/doas"
+  printf '#!/bin/sh\nexit 0\n' > "$FAKE_BOTH/pfexec"
+  chmod +x "$FAKE_BOTH/doas" "$FAKE_BOTH/pfexec"
+  run_cmd "$WORK/tool-doas.out" "$WORK/tool-doas.err" \
+    env RUNNER_ARCH= PATH="$FAKE_BOTH:$PATH" sh "$HUGO_SCRIPT" \
+    --dry-run --version 0.170.1 --install-dir "$ROOT_DIR/bin" \
+    --escalation-tool=doas --no-man --no-completions
+  t "explicit doas overrides the auto order" rc_is "$RC" 0
+  t "explicit doas is reported in dry-run" has_line 'escalation=doas' "$WORK/tool-doas.out"
+
+  run_cmd "$WORK/tool-auto.out" "$WORK/tool-auto.err" \
+    env RUNNER_ARCH= PATH="$FAKE_BOTH:$PATH" sh "$HUGO_SCRIPT" \
+    --dry-run --version 0.170.1 --install-dir "$ROOT_DIR/bin" \
+    --no-man --no-completions
+  t "auto still prefers sudo when both are usable" \
+    has_line 'escalation=sudo' "$WORK/tool-auto.out"
+
+  run_cmd "$WORK/tool-env.out" "$WORK/tool-env.err" \
+    env RUNNER_ARCH= HUGO_ESCALATION_TOOL=pfexec PATH="$FAKE_BOTH:$PATH" \
+    sh "$HUGO_SCRIPT" --dry-run --version 0.170.1 \
+    --install-dir "$ROOT_DIR/bin" --no-man --no-completions
+  t "HUGO_ESCALATION_TOOL is honoured" rc_is "$RC" 0
+  t "HUGO_ESCALATION_TOOL selects the tool" \
+    has_line 'escalation=pfexec' "$WORK/tool-env.out"
+
+  # Pick a tool that this host does not provide so the missing-tool check is
+  # portable across Linux, BSD, and Solaris.
+  MISSING_TOOL=''
+  for mt_candidate in doas pfexec; do
+    if ! command -v "$mt_candidate" >/dev/null 2>&1; then
+      MISSING_TOOL="$mt_candidate"
+      break
+    fi
+  done
+  if [ -n "$MISSING_TOOL" ]; then
+    run_cmd "$WORK/tool-missing.out" "$WORK/tool-missing.err" \
+      env RUNNER_ARCH= PATH="$FAKE_SUDO_OK:$PATH" sh "$HUGO_SCRIPT" \
+      --dry-run --version 0.170.1 --install-dir "$ROOT_DIR/bin" \
+      --escalation-tool="$MISSING_TOOL" --no-man --no-completions
+    t "an unavailable explicit tool is rejected" rc_is "$RC" 1
+    t "an unavailable explicit tool is named" \
+      has_text "escalation tool '$MISSING_TOOL' is not installed" "$WORK/tool-missing.err"
+  else
+    printf 'SKIP  unavailable explicit tool test (doas and pfexec are installed)\n'
+  fi
+
+  run_cmd "$WORK/tool-run0-off.out" "$WORK/tool-run0-off.err" \
+    env RUNNER_ARCH= PATH="$FAKE_RUN0:$PATH" sh "$RUN0_OFF_PATCHED" \
+    --dry-run --version 0.170.1 --install-dir "$ROOT_DIR/bin" \
+    --escalation-tool=run0 --no-man --no-completions
+  t "explicit run0 requires systemd" rc_is "$RC" 1
+  t "explicit run0 without systemd is explained" \
+    has_text "escalation tool 'run0' requires systemd" "$WORK/tool-run0-off.err"
+
+  run_cmd "$WORK/tool-run0-nopolkit.out" "$WORK/tool-run0-nopolkit.err" \
+    env RUNNER_ARCH= PATH="$FAKE_NO_POLKIT:$PATH" sh "$RUN0_PATCHED" \
+    --dry-run --version 0.170.1 --install-dir "$ROOT_DIR/bin" \
+    --escalation-tool=run0 --no-man --no-completions
+  t "explicit run0 requires polkit" rc_is "$RC" 1
+  t "explicit run0 without polkit is explained" \
+    has_text "escalation tool 'run0' requires polkit" "$WORK/tool-run0-nopolkit.err"
+
+  run_cmd "$WORK/tool-run0.out" "$WORK/tool-run0.err" \
+    env RUNNER_ARCH= PATH="$FAKE_RUN0:$PATH" sh "$RUN0_PATCHED" \
+    --dry-run --version 0.170.1 --install-dir "$ROOT_DIR/bin" \
+    --escalation-tool=run0 --no-man --no-completions
+  t "explicit run0 is used on systemd with polkit" rc_is "$RC" 0
+  t "explicit run0 is reported in dry-run" has_line 'escalation=run0' "$WORK/tool-run0.out"
+
   run_cmd "$WORK/noesc-dry.out" "$WORK/noesc-dry.err" \
     env RUNNER_ARCH= PATH="$FAKE_SUDO_OK:$PATH" sh "$HUGO_SCRIPT" \
     --dry-run --version 0.170.1 --install-dir "$ROOT_DIR/bin" \
@@ -575,7 +683,7 @@ EOF
     --no-man --no-completions --no-verify
   t "--system fails without a usable escalation tool" rc_is "$RC" 1
   t "--system failure explains the options" \
-    has_text 'run as root, or allow sudo/doas/run0/pfexec' "$WORK/system-fail.err"
+    has_text 'run as root, or allow run0, sudo, doas, or pfexec' "$WORK/system-fail.err"
 
   TERMUX_ROOT="$WORK/termux"
   mkdir -p "$TERMUX_ROOT/prefix/bin" "$TERMUX_ROOT/home"

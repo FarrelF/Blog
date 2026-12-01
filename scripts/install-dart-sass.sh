@@ -36,6 +36,15 @@
 #                           directory is not writable, and fail instead of
 #                           falling back to the user directory
 #                           (DART_SASS_ESCALATE=always).
+#   --escalation-tool TOOL  Use only TOOL when escalation is needed. TOOL is
+#                           auto, run0, sudo, doas, or pfexec. "auto" keeps the
+#                           default preference: run0 on systemd hosts with
+#                           polkit, then sudo, doas, or pfexec. An explicit
+#                           tool is never replaced by another one and must be
+#                           installed and usable. Cannot be combined with
+#                           --no-escalate or --user.
+#                           $DART_SASS_ESCALATION_TOOL is the environment
+#                           equivalent.
 #   --libc LIBC             auto, glibc, musl, or android. Default: auto.
 #                           Termux uses the native Android build when one
 #                           exists. On Linux, auto detects musl through ldd,
@@ -64,7 +73,8 @@
 #   -h, --help              Show this help.
 #
 # Environment:
-#   DART_SASS_ESCALATE (auto|never|always), DART_SASS_VERSION,
+#   DART_SASS_ESCALATE (auto|never|always), DART_SASS_ESCALATION_TOOL
+#   (auto|run0|sudo|doas|pfexec), DART_SASS_VERSION,
 #   DART_SASS_INSTALL_DIR, DART_SASS_LIBC, DART_SASS_VERIFY,
 #   DART_SASS_FORCE, DART_SASS_YES, GITHUB_TOKEN, DOWNLOADER,
 #   DOWNLOADER_ARGS.
@@ -81,7 +91,8 @@
 #   single staged write. A non-interactive shell (CI) only tries passwordless
 #   escalation; an interactive terminal may prompt once. When escalation is
 #   unavailable or fails, a default directory falls back to $HOME/.local/bin.
-#   An explicit --install-dir never falls back.
+#   An explicit --install-dir never falls back. Pass --escalation-tool to
+#   restrict the choice to one installed tool.
 #
 # Termux notes:
 #   Dart Sass publishes native Android builds from 1.69.7, but 1.70.0 is the
@@ -133,6 +144,7 @@ POSITIONAL_SET=0
 WORK_DIR=''
 INSTALL_DIR_EXPLICIT=0
 ESCALATE_MODE="${DART_SASS_ESCALATE:-auto}"
+ESCALATION_TOOL="${DART_SASS_ESCALATION_TOOL:-auto}"
 ESCALATE_NAME=''
 ESCALATE_CMD=''
 ESCALATE_NONINTERACTIVE=0
@@ -529,11 +541,25 @@ is_polkit_available() {
 }
 
 # escalation_tool_names -- escalation tools in preference order, one per line.
+# An explicit --escalation-tool narrows the list to that tool only.
 escalation_tool_names() {
+  if [ -n "${ESCALATION_TOOL}" ]; then
+    printf '%s\n' "${ESCALATION_TOOL}"
+    return 0
+  fi
   if is_systemd_running && is_polkit_available; then
     printf '%s\n' run0
   fi
   printf '%s\n' sudo doas pfexec
+}
+
+# escalation_tool_list -- human-readable tool list for error messages
+escalation_tool_list() {
+  if [ -n "${ESCALATION_TOOL}" ]; then
+    printf '%s' "${ESCALATION_TOOL}"
+  else
+    printf '%s' 'run0, sudo, doas, or pfexec'
+  fi
 }
 
 # escalation_tool_path NAME -- absolute path of an available tool
@@ -543,6 +569,23 @@ escalation_tool_path() {
     *) return 1 ;;
   esac
   command -v "$1" 2>/dev/null
+}
+
+# validate_escalation_tool -- fail early when an explicitly selected tool cannot
+# work here. auto keeps the existing preference order and never reaches this.
+validate_escalation_tool() {
+  [ -n "${ESCALATION_TOOL}" ] || return 0
+  if [ "${OS_NAME}" = 'windows' ] || [ "${TERMUX}" -eq 1 ]; then
+    die "escalation tool '${ESCALATION_TOOL}' is not supported on this platform."
+  fi
+  if [ "${ESCALATION_TOOL}" = 'run0' ]; then
+    is_systemd_running \
+      || die "escalation tool 'run0' requires systemd; use --escalation-tool=auto, sudo, doas, or pfexec."
+    is_polkit_available \
+      || die "escalation tool 'run0' requires polkit (org.freedesktop.PolicyKit1); use --escalation-tool=auto, sudo, doas, or pfexec."
+  fi
+  [ -n "$(escalation_tool_path "${ESCALATION_TOOL}" || true)" ] \
+    || die "escalation tool '${ESCALATION_TOOL}' is not installed or not in PATH."
 }
 
 # privilege_root_probe CMD NAME -- non-interactive check for effective root.
@@ -687,6 +730,15 @@ while [ $# -gt 0 ]; do
       ;;
     --no-escalate) ESCALATE_MODE='never'; shift ;;
     --escalate)    ESCALATE_MODE='always'; shift ;;
+    --escalation-tool)
+      [ $# -ge 2 ] || die '--escalation-tool requires an argument'
+      ESCALATION_TOOL="$2"
+      shift 2
+      ;;
+    --escalation-tool=*)
+      ESCALATION_TOOL="${1#*=}"
+      shift
+      ;;
     --system)      SYSTEM_ONLY=1; shift ;;
     --user)        USER_ONLY=1; shift ;;
     -y | --yes)    ASSUME_YES=1; shift ;;
@@ -770,6 +822,14 @@ case "$(printf '%s' "${ESCALATE_MODE}" | tr '[:upper:]' '[:lower:]')" in
   always) ESCALATE_MODE='always' ;;
   *) die "invalid DART_SASS_ESCALATE value: '${ESCALATE_MODE}' (use auto, never, or always)" ;;
 esac
+case "$(printf '%s' "${ESCALATION_TOOL}" | tr '[:upper:]' '[:lower:]')" in
+  '' | auto)       ESCALATION_TOOL='' ;;
+  run0)            ESCALATION_TOOL='run0' ;;
+  sudo)            ESCALATION_TOOL='sudo' ;;
+  doas)            ESCALATION_TOOL='doas' ;;
+  pfexec)          ESCALATION_TOOL='pfexec' ;;
+  *) die "invalid DART_SASS_ESCALATION_TOOL value: '${ESCALATION_TOOL}' (use auto, run0, sudo, doas, or pfexec)" ;;
+esac
 if [ "${SYSTEM_ONLY}" -eq 1 ]; then
   [ "${ESCALATE_MODE}" = 'never' ] \
     && die 'cannot combine --system with --no-escalate (or DART_SASS_ESCALATE=never).'
@@ -783,6 +843,10 @@ if [ "${USER_ONLY}" -eq 1 ]; then
     && die 'cannot combine --user with --escalate (or DART_SASS_ESCALATE=always).'
   ESCALATE_MODE='never'
 fi
+if [ -n "${ESCALATION_TOOL}" ] && [ "${ESCALATE_MODE}" = 'never' ]; then
+  die 'cannot combine --escalation-tool with --no-escalate or --user (or DART_SASS_ESCALATE=never).'
+fi
+validate_escalation_tool
 
 VERIFY=0
 is_true "${DART_SASS_VERIFY}" && VERIFY=1
@@ -1065,7 +1129,7 @@ default_install_dir() {
       if [ "${DRY_RUN}" -eq 1 ]; then
         plan_escalation || true
       elif ! plan_escalation; then
-        die "cannot write to ${INSTALL_DIR} (explicit --install-dir); choose a writable directory, run as root, or allow sudo/doas/run0/pfexec."
+        die "cannot write to ${INSTALL_DIR} (explicit --install-dir); choose a writable directory, run as root, or allow $(escalation_tool_list)."
       fi
     fi
     return 0
@@ -1103,7 +1167,7 @@ default_install_dir() {
     return 0
   fi
   if [ "${ESCALATE_MODE}" = 'always' ]; then
-    die "cannot install into a system directory: no usable sudo, doas, run0, or pfexec. Install an escalation tool, run as root, or use --install-dir."
+    die "cannot install into a system directory: no usable $(escalation_tool_list). Install an escalation tool, run as root, or use --install-dir."
   fi
   [ -n "${HOME:-}" ] || die "HOME is not set; use --install-dir."
   INSTALL_DIR="${HOME}/.local/bin"
@@ -1265,7 +1329,7 @@ if [ "${UNINSTALL}" -eq 1 ]; then
   fi
 
   remove_installed_files "${UNINSTALL_LAYOUT}" \
-    || die "cannot remove Dart Sass from ${INSTALL_DIR}; choose a writable directory or allow sudo/doas/run0/pfexec."
+    || die "cannot remove Dart Sass from ${INSTALL_DIR}; choose a writable directory or allow $(escalation_tool_list)."
 
   uninstall_left="$(uninstall_targets "${UNINSTALL_LAYOUT}")"
   if [ -n "${uninstall_left}" ]; then
@@ -1962,7 +2026,7 @@ fi
 
 if ! install_payload; then
   if [ "${INSTALL_DIR_EXPLICIT}" -eq 1 ] || [ "${ESCALATE_MODE}" = 'always' ]; then
-    die "cannot write to ${INSTALL_DIR}; choose a writable directory, run as root, or allow sudo/doas/run0/pfexec."
+    die "cannot write to ${INSTALL_DIR}; choose a writable directory, run as root, or allow $(escalation_tool_list)."
   fi
   [ -n "${HOME:-}" ] || die "cannot write to ${INSTALL_DIR} and HOME is not set."
   ds_user_dir="${HOME}/.local/bin"
