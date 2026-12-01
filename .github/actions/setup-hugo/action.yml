@@ -22,7 +22,7 @@ inputs:
     required: false
     default: ''
   install-dir:
-    description: 'Directory that receives the "hugo" binary. Defaults to "/usr/local/bin" when it is writable or reachable through root, passwordless sudo/doas, or pfexec (otherwise "~/.local/bin" in non-interactive runs), to "C:\Program Files\Hugo" (64-bit) or "C:\Program Files (x86)\Hugo" (32-bit) on Windows when writable (otherwise "%LOCALAPPDATA%\Programs\Hugo"), to "$PREFIX/bin" or "~/.local/bin" on Termux, and on Solaris to "/usr/local/bin" or "/opt/local/bin" only when the prefix already exists. For macOS ".pkg" assets the package is expanded without elevation; when expansion fails it is installed through the planned escalation into "/usr/local/bin". An explicit directory never falls back silently.'
+    description: 'Directory that receives the "hugo" binary. Defaults to "/usr/local/bin" when it is writable or reachable through root, passwordless sudo/doas/run0 (run0 only on systemd hosts with polkit), or pfexec (otherwise "~/.local/bin" in non-interactive runs), to "C:\Program Files\Hugo" (64-bit) or "C:\Program Files (x86)\Hugo" (32-bit) on Windows when writable (otherwise "%LOCALAPPDATA%\Programs\Hugo"), to "$PREFIX/bin" or "~/.local/bin" on Termux, and on Solaris to "/usr/local/bin" or "/opt/local/bin" only when the prefix already exists. For macOS ".pkg" assets the package is expanded without elevation; when expansion fails it is installed through the planned escalation into "/usr/local/bin". An explicit directory never falls back silently.'
     required: false
     default: ''
   manpages:
@@ -34,7 +34,7 @@ inputs:
     required: false
     default: 'none'
   share-dir:
-    description: 'Directory that receives manpages and completion data. Defaults to <prefix>/share when that directory is writable or the binary was installed through sudo/doas/pfexec (for example /usr/local/share for /usr/local/bin); the extras reuse that escalation in one privileged batch. Otherwise it uses ~/.local/share. A failed privileged extras write falls back to ~/.local/share without failing the install, but an explicit share-dir never falls back silently. User-local installs print the MANPATH, fpath, or $PROFILE line to add.'
+    description: 'Directory that receives manpages and completion data. Defaults to <prefix>/share when that directory is writable or the binary was installed through an escalation tool (run0, sudo, doas, or pfexec; for example /usr/local/share for /usr/local/bin); the extras reuse that escalation in one privileged batch. Otherwise it uses ~/.local/share. A failed privileged extras write falls back to ~/.local/share without failing the install, but an explicit share-dir never falls back silently. User-local installs print the MANPATH, fpath, or $PROFILE line to add.'
     required: false
     default: ''
   downloader:

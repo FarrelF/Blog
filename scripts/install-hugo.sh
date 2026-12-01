@@ -16,7 +16,7 @@
 #   --install-dir DIR       Directory that receives the "hugo" binary.
 #                           Default: /usr/local/bin on Linux, macOS, and BSD
 #                           when it is writable or reachable through root,
-#                           passwordless sudo/doas, or pfexec, otherwise
+#                           passwordless run0/sudo/doas, or pfexec, otherwise
 #                           $HOME/.local/bin; on Solaris, /usr/local/bin or
 #                           /opt/local/bin only when that prefix already
 #                           exists; on Termux, $PREFIX/bin when safe,
@@ -25,8 +25,8 @@
 #                           never silently replaced when it cannot be
 #                           written. $HUGO_INSTALL_DIR is the environment
 #                           equivalent.
-#   --no-escalate           Never use sudo, doas, or pfexec; install into a
-#                           writable user directory instead.
+#   --no-escalate           Never use sudo, doas, run0, or pfexec; install into
+#                           a writable user directory instead.
 #   --system                Require a system-wide install; fail when the
 #                           directory cannot be written and no escalation
 #                           tool is available.
@@ -34,9 +34,10 @@
 #                           ($HOME/.local/bin, or %LOCALAPPDATA%\Programs\Hugo
 #                           on Windows) and never escalate. Cannot be combined
 #                           with --system, --install-dir, or --escalate.
-#   --escalate              Use sudo, doas, or pfexec when a system directory
-#                           is not writable, and fail instead of falling back
-#                           to the user directory (HUGO_ESCALATE=always).
+#   --escalate              Use sudo, doas, run0, or pfexec when a system
+#                           directory is not writable, and fail instead of
+#                           falling back to the user directory
+#                           (HUGO_ESCALATE=always).
 #   --method METHOD         auto, binary, pkg, or deb (dpkg is an alias for
 #                           deb). "auto" uses the native Termux package for
 #                           "latest" and the official binary elsewhere.
@@ -74,8 +75,8 @@
 #   --no-completions        Do not install completions.
 #   --share-dir DIR         Directory that receives manpages and completion
 #                           data. Default: <prefix>/share when it is writable
-#                           or the binary was installed through sudo/doas/
-#                           pfexec, otherwise $HOME/.local/share. An explicit
+#                           or the binary was installed through an escalation
+#                           tool, otherwise $HOME/.local/share. An explicit
 #                           directory never falls back silently.
 #                           $HUGO_SHARE_DIR is the environment equivalent.
 #   --quiet                 Suppress progress notes (warnings still print).
@@ -103,7 +104,7 @@
 #   and installs only the supported shells that are actually present. The
 #   script prints the MANPATH, fpath, or $PROFILE line to add when the target
 #   is not loaded automatically. When the binary was installed system-wide,
-#   the extras reuse the same sudo/doas/pfexec in one privileged batch; if
+#   the extras reuse the same escalation tool in one privileged batch; if
 #   that write fails, the default share directory falls back to
 #   $HOME/.local/share and the Hugo install still succeeds. Extras are
 #   best-effort: a missing gzip, an unsupported Hugo subcommand, or an
@@ -132,14 +133,15 @@
 #   uses /opt/local/bin when /opt/local exists, then $HOME/.local/bin.
 #
 # Privilege notes:
-#   When /usr/local/bin is not writable, the script uses sudo, doas, or
-#   pfexec for the binary write. Manpages and completions reuse the same
-#   tool in a second batch, so doas may ask twice while sudo usually reuses
-#   its cached credential. A non-interactive shell (CI) only tries
-#   passwordless escalation; an interactive terminal may prompt once per
-#   batch. When escalation is unavailable or fails, a default directory
-#   falls back to $HOME/.local/bin. An explicit --install-dir never falls
-#   back, and an explicit --share-dir never falls back for the extras.
+#   When /usr/local/bin is not writable, the script uses run0 on systemd
+#   systems with polkit (systemd v256+), otherwise sudo, doas, or pfexec for
+#   the binary write. Manpages and completions reuse the same tool in a second
+#   batch, so doas may ask twice while sudo and run0 usually reuse a cached
+#   authorization. A non-interactive shell (CI) only tries passwordless
+#   escalation; an interactive terminal may prompt once per batch. When
+#   escalation is unavailable or fails, a default directory falls back to
+#   $HOME/.local/bin. An explicit --install-dir never falls back, and an
+#   explicit --share-dir never falls back for the extras.
 #
 # Exit status: 0 on success, 1 on error.
 
@@ -619,18 +621,48 @@ may_prompt() {
   return 0
 }
 
+# is_systemd_running -- true when systemd is the running init system. run0 is
+# only usable there and is preferred over the other tools on such systems.
+is_systemd_running() {
+  [ -d /run/systemd/system ]
+}
+
+# is_polkit_available -- true when polkit is running or can be activated. run0
+# authorizes transient units through polkit; on a system without it (for
+# example, a minimal Arch WSL install) every invocation fails with "Access
+# denied", so run0 must not be offered there.
+is_polkit_available() {
+  command -v busctl >/dev/null 2>&1 || return 1
+  if busctl --system status org.freedesktop.PolicyKit1 >/dev/null 2>&1; then
+    return 0
+  fi
+  busctl --system call \
+    org.freedesktop.DBus /org/freedesktop/DBus \
+    org.freedesktop.DBus ListActivatableNames 2>/dev/null \
+    | grep -q 'org.freedesktop.PolicyKit1'
+}
+
+# escalation_tool_names -- escalation tools in preference order, one per line.
+escalation_tool_names() {
+  if is_systemd_running && is_polkit_available; then
+    printf '%s\n' run0
+  fi
+  printf '%s\n' sudo doas pfexec
+}
+
 # escalation_tool_path NAME -- absolute path of an available tool
 escalation_tool_path() {
   case "$1" in
-    sudo | doas | pfexec) ;;
+    sudo | doas | run0 | pfexec) ;;
     *) return 1 ;;
   esac
   command -v "$1" 2>/dev/null
 }
 
 # privilege_root_probe CMD NAME -- non-interactive check for effective root.
-# sudo and doas run with -n so a password prompt can never appear; pfexec has
-# no password prompt, so it is checked by looking at the resulting uid.
+# sudo and doas run with -n so a password prompt can never appear; run0 uses
+# --no-ask-password instead (it predates the -n alias); pfexec has no password
+# prompt, so it is checked by looking at the resulting uid.
 privilege_root_probe() {
   hugo_probe_cmd="$1"
   hugo_probe_name="$2"
@@ -638,6 +670,9 @@ privilege_root_probe() {
   case "${hugo_probe_name}" in
     sudo | doas)
       "${hugo_probe_cmd}" -n sh -c '[ "$(id -u)" = 0 ]' >/dev/null 2>&1
+      ;;
+    run0)
+      "${hugo_probe_cmd}" --no-ask-password sh -c '[ "$(id -u)" = 0 ]' >/dev/null 2>&1
       ;;
     pfexec)
       "${hugo_probe_cmd}" sh -c '[ "$(id -u)" = 0 ]' >/dev/null 2>&1
@@ -650,7 +685,7 @@ privilege_root_probe() {
 
 # select_passwordless_escalation -- use a tool that already has effective root
 select_passwordless_escalation() {
-  for hugo_esc_name in sudo doas pfexec; do
+  for hugo_esc_name in $(escalation_tool_names); do
     hugo_esc_cmd="$(escalation_tool_path "${hugo_esc_name}" || true)"
     [ -n "${hugo_esc_cmd}" ] || continue
     if privilege_root_probe "${hugo_esc_cmd}" "${hugo_esc_name}"; then
@@ -663,8 +698,9 @@ select_passwordless_escalation() {
   return 1
 }
 
-# plan_escalation -- choose sudo/doas/pfexec for a system directory. Returns 1
-# when escalation is disabled, impossible, or not allowed to prompt.
+# plan_escalation -- choose run0 (on systemd), sudo, doas, or pfexec for a
+# system directory. Returns 1 when escalation is disabled, impossible, or not
+# allowed to prompt.
 plan_escalation() {
   ESCALATE_NAME=''
   ESCALATE_CMD=''
@@ -681,7 +717,7 @@ plan_escalation() {
   if may_prompt; then
     # The tool decides whether the user is allowed before it asks for a
     # password; the actual write below is the single prompt.
-    for hugo_esc_name in sudo doas pfexec; do
+    for hugo_esc_name in $(escalation_tool_names); do
       hugo_esc_cmd="$(escalation_tool_path "${hugo_esc_name}" || true)"
       if [ -n "${hugo_esc_cmd}" ]; then
         ESCALATE_NAME="${hugo_esc_name}"
@@ -717,6 +753,13 @@ run_privileged() {
     sudo | doas)
       if [ "${ESCALATE_NONINTERACTIVE}" -eq 1 ]; then
         "${ESCALATE_CMD}" -n sh -c "${hugo_rp_script}" sh "$@"
+      else
+        "${ESCALATE_CMD}" sh -c "${hugo_rp_script}" sh "$@"
+      fi
+      ;;
+    run0)
+      if [ "${ESCALATE_NONINTERACTIVE}" -eq 1 ]; then
+        "${ESCALATE_CMD}" --no-ask-password sh -c "${hugo_rp_script}" sh "$@"
       else
         "${ESCALATE_CMD}" sh -c "${hugo_rp_script}" sh "$@"
       fi
@@ -1487,7 +1530,7 @@ default_install_dir() {
       if [ "${DRY_RUN}" -eq 1 ]; then
         plan_escalation || true
       elif ! plan_escalation; then
-        die "cannot write to ${INSTALL_DIR} (explicit --install-dir); choose a writable directory, run as root, or allow sudo/doas/pfexec."
+        die "cannot write to ${INSTALL_DIR} (explicit --install-dir); choose a writable directory, run as root, or allow sudo/doas/run0/pfexec."
       fi
     fi
     if [ "${hugo_kind}" = 'pkg' ] && ! can_install_to '/usr/local/bin'; then
@@ -1547,7 +1590,7 @@ default_install_dir() {
   fi
 
   if [ "${ESCALATE_MODE}" = 'always' ]; then
-    die "cannot install into a system directory: no usable sudo, doas, or pfexec. Install an escalation tool, run as root, or use --install-dir."
+    die "cannot install into a system directory: no usable sudo, doas, run0, or pfexec. Install an escalation tool, run as root, or use --install-dir."
   fi
   [ -n "${HOME:-}" ] || die "HOME is not set; use --install-dir."
   INSTALL_DIR="${HOME}/.local/bin"
@@ -1582,8 +1625,9 @@ install_file() {
     return 1
   fi
 
-  # One privileged shell performs the whole write, so sudo/doas prompt at most
-  # once. The temporary file sits beside the destination, making mv atomic.
+  # One privileged shell performs the whole write, so the escalation tool
+  # prompts at most once. The temporary file sits beside the destination,
+  # making mv atomic.
   run_privileged '
     set -e
     umask 022
@@ -1608,7 +1652,7 @@ install_binary() {
     return 0
   fi
   if [ "${INSTALL_DIR_EXPLICIT}" -eq 1 ] || [ "${ESCALATE_MODE}" = 'always' ]; then
-    die "cannot write to ${INSTALL_DIR}; choose a writable directory, run as root, or allow sudo/doas/pfexec."
+    die "cannot write to ${INSTALL_DIR}; choose a writable directory, run as root, or allow sudo/doas/run0/pfexec."
   fi
   [ -n "${HOME:-}" ] || die "cannot write to ${INSTALL_DIR} and HOME is not set."
   hugo_user_dir="${HOME}/.local/bin"
@@ -1631,8 +1675,8 @@ install_binary() {
 
 # resolve_share_dir -- the "share" directory for manpages and completions.
 # It follows the binary: when the binary went into a system prefix through
-# sudo/doas/pfexec, the prefix's share directory is chosen as well and the
-# extras reuse that escalation.
+# run0/sudo/doas/pfexec, the prefix's share directory is chosen as well and
+# the extras reuse that escalation.
 resolve_share_dir() {
   if [ -n "${HUGO_SHARE_DIR}" ]; then
     printf '%s' "${HUGO_SHARE_DIR}"
@@ -1806,7 +1850,7 @@ commit_extras_direct() {
 }
 
 # commit_extras_privileged MANIFEST -- install every extra in one privileged
-# shell so sudo/doas prompts at most once. Destinations are passed as
+# shell so the escalation tool prompts at most once. Destinations are passed as
 # positional arguments, never interpolated into the snippet.
 commit_extras_privileged() {
   hugo_cep_file="$1"
@@ -1888,6 +1932,7 @@ install_extras() {
         hugo_extras_installed=1
       fi
     elif [ -n "${ESCALATE_CMD}" ]; then
+      note "${SHARE_DIR} is not writable; installing with ${ESCALATE_NAME} (you may be asked for a password once)."
       if commit_extras_privileged "${hugo_extras_manifest}"; then
         hugo_extras_installed=1
       fi
@@ -2267,7 +2312,7 @@ if [ "${UNINSTALL}" -eq 1 ]; then
         run_privileged "${hugo_uninstall_script}" "$@" \
           || die "cannot remove Hugo from ${INSTALL_DIR}."
       else
-        die "cannot remove Hugo from ${INSTALL_DIR}; choose a writable directory or allow sudo/doas/pfexec."
+        die "cannot remove Hugo from ${INSTALL_DIR}; choose a writable directory or allow sudo/doas/run0/pfexec."
       fi
     fi
   fi
@@ -2848,7 +2893,7 @@ elif [ "${KIND}" = 'pkg' ]; then
     if [ -z "${ESCALATE_CMD}" ] && ! is_root_user; then
       # The directory was writable, so no tool was planned up front; the
       # package installer still needs root.
-      plan_escalation || die "installing ${RESOLVED_ASSET} requires root; rerun with sudo, install sudo/doas, or request Hugo v0.152.x or older (which publishes a tar.gz)."
+      plan_escalation || die "installing ${RESOLVED_ASSET} requires root; rerun with sudo, install sudo/doas/run0, or request Hugo v0.152.x or older (which publishes a tar.gz)."
     fi
     note "installing the macOS package (this uses ${ESCALATE_NAME:-root} and places hugo in /usr/local/bin)."
     hugo_installer='installer'

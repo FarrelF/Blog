@@ -15,15 +15,15 @@
 #   --install-dir DIR       Directory that receives the "sass" entry point.
 #                           Default: /usr/local/bin on Linux and macOS when it
 #                           is writable or reachable through root, passwordless
-#                           sudo/doas, or pfexec, otherwise $HOME/.local/bin;
-#                           on Termux, $PREFIX/bin when safe, otherwise
-#                           $HOME/.local/bin; on Windows, Program Files or
-#                           %LOCALAPPDATA%. An explicit directory is never
-#                           silently replaced when it cannot be written.
+#                           run0/sudo/doas, or pfexec, otherwise
+#                           $HOME/.local/bin; on Termux, $PREFIX/bin when safe,
+#                           otherwise $HOME/.local/bin; on Windows, Program
+#                           Files or %LOCALAPPDATA%. An explicit directory is
+#                           never silently replaced when it cannot be written.
 #                           $DART_SASS_INSTALL_DIR is the environment
 #                           equivalent.
-#   --no-escalate           Never use sudo, doas, or pfexec; install into a
-#                           writable user directory instead.
+#   --no-escalate           Never use sudo, doas, run0, or pfexec; install into
+#                           a writable user directory instead.
 #   --system                Require a system-wide install; fail when the
 #                           directory cannot be written and no escalation
 #                           tool is available.
@@ -32,9 +32,10 @@
 #                           %LOCALAPPDATA%\Programs\Dart Sass on Windows) and
 #                           never escalate. Cannot be combined with --system,
 #                           --install-dir, or --escalate.
-#   --escalate              Use sudo, doas, or pfexec when a system directory
-#                           is not writable, and fail instead of falling back
-#                           to the user directory (DART_SASS_ESCALATE=always).
+#   --escalate              Use sudo, doas, run0, or pfexec when a system
+#                           directory is not writable, and fail instead of
+#                           falling back to the user directory
+#                           (DART_SASS_ESCALATE=always).
 #   --libc LIBC             auto, glibc, musl, or android. Default: auto.
 #                           Termux uses the native Android build when one
 #                           exists. On Linux, auto detects musl through ldd,
@@ -75,11 +76,12 @@
 #   it packages Dart Sass. This installer exits with a clear error there.
 #
 # Privilege notes:
-#   When /usr/local/bin is not writable, the script uses sudo, doas, or
-#   pfexec for a single staged write. A non-interactive shell (CI) only tries
-#   passwordless escalation; an interactive terminal may prompt once. When
-#   escalation is unavailable or fails, a default directory falls back to
-#   $HOME/.local/bin. An explicit --install-dir never falls back.
+#   When /usr/local/bin is not writable, the script uses run0 on systemd
+#   systems with polkit (systemd v256+), otherwise sudo, doas, or pfexec for a
+#   single staged write. A non-interactive shell (CI) only tries passwordless
+#   escalation; an interactive terminal may prompt once. When escalation is
+#   unavailable or fails, a default directory falls back to $HOME/.local/bin.
+#   An explicit --install-dir never falls back.
 #
 # Termux notes:
 #   Dart Sass publishes native Android builds from 1.69.7, but 1.70.0 is the
@@ -491,18 +493,48 @@ may_prompt() {
   return 0
 }
 
+# is_systemd_running -- true when systemd is the running init system. run0 is
+# only usable there and is preferred over the other tools on such systems.
+is_systemd_running() {
+  [ -d /run/systemd/system ]
+}
+
+# is_polkit_available -- true when polkit is running or can be activated. run0
+# authorizes transient units through polkit; on a system without it (for
+# example, a minimal Arch WSL install) every invocation fails with "Access
+# denied", so run0 must not be offered there.
+is_polkit_available() {
+  command -v busctl >/dev/null 2>&1 || return 1
+  if busctl --system status org.freedesktop.PolicyKit1 >/dev/null 2>&1; then
+    return 0
+  fi
+  busctl --system call \
+    org.freedesktop.DBus /org/freedesktop/DBus \
+    org.freedesktop.DBus ListActivatableNames 2>/dev/null \
+    | grep -q 'org.freedesktop.PolicyKit1'
+}
+
+# escalation_tool_names -- escalation tools in preference order, one per line.
+escalation_tool_names() {
+  if is_systemd_running && is_polkit_available; then
+    printf '%s\n' run0
+  fi
+  printf '%s\n' sudo doas pfexec
+}
+
 # escalation_tool_path NAME -- absolute path of an available tool
 escalation_tool_path() {
   case "$1" in
-    sudo | doas | pfexec) ;;
+    sudo | doas | run0 | pfexec) ;;
     *) return 1 ;;
   esac
   command -v "$1" 2>/dev/null
 }
 
 # privilege_root_probe CMD NAME -- non-interactive check for effective root.
-# sudo and doas run with -n so a password prompt can never appear; pfexec has
-# no password prompt, so it is checked by looking at the resulting uid.
+# sudo and doas run with -n so a password prompt can never appear; run0 uses
+# --no-ask-password instead (it predates the -n alias); pfexec has no password
+# prompt, so it is checked by looking at the resulting uid.
 privilege_root_probe() {
   ds_probe_cmd="$1"
   ds_probe_name="$2"
@@ -510,6 +542,9 @@ privilege_root_probe() {
   case "${ds_probe_name}" in
     sudo | doas)
       "${ds_probe_cmd}" -n sh -c '[ "$(id -u)" = 0 ]' >/dev/null 2>&1
+      ;;
+    run0)
+      "${ds_probe_cmd}" --no-ask-password sh -c '[ "$(id -u)" = 0 ]' >/dev/null 2>&1
       ;;
     pfexec)
       "${ds_probe_cmd}" sh -c '[ "$(id -u)" = 0 ]' >/dev/null 2>&1
@@ -522,7 +557,7 @@ privilege_root_probe() {
 
 # select_passwordless_escalation -- use a tool that already has effective root
 select_passwordless_escalation() {
-  for ds_esc_name in sudo doas pfexec; do
+  for ds_esc_name in $(escalation_tool_names); do
     ds_esc_cmd="$(escalation_tool_path "${ds_esc_name}" || true)"
     [ -n "${ds_esc_cmd}" ] || continue
     if privilege_root_probe "${ds_esc_cmd}" "${ds_esc_name}"; then
@@ -535,8 +570,9 @@ select_passwordless_escalation() {
   return 1
 }
 
-# plan_escalation -- choose sudo/doas/pfexec for a system directory. Returns 1
-# when escalation is disabled, impossible, or not allowed to prompt.
+# plan_escalation -- choose run0 (on systemd), sudo, doas, or pfexec for a
+# system directory. Returns 1 when escalation is disabled, impossible, or not
+# allowed to prompt.
 plan_escalation() {
   ESCALATE_NAME=''
   ESCALATE_CMD=''
@@ -553,7 +589,7 @@ plan_escalation() {
   if may_prompt; then
     # The tool decides whether the user is allowed before it asks for a
     # password; the staged write below is the single prompt.
-    for ds_esc_name in sudo doas pfexec; do
+    for ds_esc_name in $(escalation_tool_names); do
       ds_esc_cmd="$(escalation_tool_path "${ds_esc_name}" || true)"
       if [ -n "${ds_esc_cmd}" ]; then
         ESCALATE_NAME="${ds_esc_name}"
@@ -589,6 +625,13 @@ run_privileged() {
     sudo | doas)
       if [ "${ESCALATE_NONINTERACTIVE}" -eq 1 ]; then
         "${ESCALATE_CMD}" -n sh -c "${ds_rp_script}" sh "$@"
+      else
+        "${ESCALATE_CMD}" sh -c "${ds_rp_script}" sh "$@"
+      fi
+      ;;
+    run0)
+      if [ "${ESCALATE_NONINTERACTIVE}" -eq 1 ]; then
+        "${ESCALATE_CMD}" --no-ask-password sh -c "${ds_rp_script}" sh "$@"
       else
         "${ESCALATE_CMD}" sh -c "${ds_rp_script}" sh "$@"
       fi
@@ -1008,7 +1051,7 @@ default_install_dir() {
       if [ "${DRY_RUN}" -eq 1 ]; then
         plan_escalation || true
       elif ! plan_escalation; then
-        die "cannot write to ${INSTALL_DIR} (explicit --install-dir); choose a writable directory, run as root, or allow sudo/doas/pfexec."
+        die "cannot write to ${INSTALL_DIR} (explicit --install-dir); choose a writable directory, run as root, or allow sudo/doas/run0/pfexec."
       fi
     fi
     return 0
@@ -1046,7 +1089,7 @@ default_install_dir() {
     return 0
   fi
   if [ "${ESCALATE_MODE}" = 'always' ]; then
-    die "cannot install into a system directory: no usable sudo, doas, or pfexec. Install an escalation tool, run as root, or use --install-dir."
+    die "cannot install into a system directory: no usable sudo, doas, run0, or pfexec. Install an escalation tool, run as root, or use --install-dir."
   fi
   [ -n "${HOME:-}" ] || die "HOME is not set; use --install-dir."
   INSTALL_DIR="${HOME}/.local/bin"
@@ -1208,7 +1251,7 @@ if [ "${UNINSTALL}" -eq 1 ]; then
   fi
 
   remove_installed_files "${UNINSTALL_LAYOUT}" \
-    || die "cannot remove Dart Sass from ${INSTALL_DIR}; choose a writable directory or allow sudo/doas/pfexec."
+    || die "cannot remove Dart Sass from ${INSTALL_DIR}; choose a writable directory or allow sudo/doas/run0/pfexec."
 
   uninstall_left="$(uninstall_targets "${UNINSTALL_LAYOUT}")"
   if [ -n "${uninstall_left}" ]; then
@@ -1903,7 +1946,7 @@ fi
 
 if ! install_payload; then
   if [ "${INSTALL_DIR_EXPLICIT}" -eq 1 ] || [ "${ESCALATE_MODE}" = 'always' ]; then
-    die "cannot write to ${INSTALL_DIR}; choose a writable directory, run as root, or allow sudo/doas/pfexec."
+    die "cannot write to ${INSTALL_DIR}; choose a writable directory, run as root, or allow sudo/doas/run0/pfexec."
   fi
   [ -n "${HOME:-}" ] || die "cannot write to ${INSTALL_DIR} and HOME is not set."
   ds_user_dir="${HOME}/.local/bin"

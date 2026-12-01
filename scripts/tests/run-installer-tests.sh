@@ -25,7 +25,12 @@ done
 
 RUN_ROOT=$(mktemp -d "${TMPDIR:-/tmp}/installer-tests.XXXXXX") \
   || { printf 'error: could not create a temporary directory\n' >&2; exit 1; }
-cleanup() { rm -rf "$RUN_ROOT"; }
+cleanup() {
+  if [ -d "$RUN_ROOT" ]; then
+    chmod -R u+rwX "$RUN_ROOT" 2>/dev/null || true
+  fi
+  rm -rf "$RUN_ROOT"
+}
 trap cleanup EXIT
 
 STATIC_FAIL=0

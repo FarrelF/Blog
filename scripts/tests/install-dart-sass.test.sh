@@ -21,7 +21,17 @@ if [ -z "$WORK" ]; then
 fi
 KEEP=${KEEP:-0}
 
-rm -rf "$WORK"
+# Some fixtures make directories read-only to simulate a system prefix. They
+# belong to the test runner, so restore write permission first; otherwise the
+# cleanup cannot unlink their contents and prints misleading errors.
+clean_work() {
+  if [ -d "$WORK" ]; then
+    chmod -R u+rwX "$WORK" 2>/dev/null || true
+  fi
+  rm -rf "$WORK"
+}
+
+clean_work
 mkdir -p "$WORK" || exit 1
 
 TOTAL=0
@@ -31,7 +41,7 @@ FAIL=0
 finish_tests() {
   printf '\nDart Sass tests: %s checks, %s passed, %s failed\n' "$TOTAL" "$PASS" "$FAIL"
   if [ "$KEEP" -ne 1 ] && [ "$FAIL" -eq 0 ]; then
-    rm -rf "$WORK"
+    clean_work
   else
     printf 'artifacts kept in %s\n' "$WORK"
   fi
@@ -114,6 +124,9 @@ EOF
 # current user, simulating a successful privileged write. "authfail" passes
 # the passwordless probe but fails the real write; none of the modes may ever
 # run sudo without -n, which would mean an interactive prompt was attempted.
+# A failing run0 and busctl shim are added as well so hosts that run systemd
+# with polkit still select sudo/doas/pfexec in these cases; make_fake_run0
+# replaces both when a test wants run0.
 make_fake_sudo() {
   mf_dir=$1
   mf_mode=$2
@@ -173,7 +186,73 @@ exit 1
 EOF
       ;;
   esac
-  chmod +x "$mf_dir/sudo"
+  printf '#!/bin/sh\nexit 1\n' > "$mf_dir/run0"
+  printf '#!/bin/sh\nexit 1\n' > "$mf_dir/busctl"
+  chmod +x "$mf_dir/sudo" "$mf_dir/run0" "$mf_dir/busctl"
+}
+
+# make_fake_run0 DIR MODE -- MODE is ok, write, or fail. "write" temporarily
+# makes FAKE_RUN0_SYSROOT writable and runs the command as the current user,
+# simulating a successful privileged write. The probe and the non-interactive
+# write must use --no-ask-password; any other invocation records a prompt.
+make_fake_run0() {
+  mr_dir=$1
+  mr_mode=$2
+  mkdir -p "$mr_dir"
+  case "$mr_mode" in
+    ok)
+      cat > "$mr_dir/run0" <<'EOF'
+#!/bin/sh
+case "${1:-}" in
+  --no-ask-password) shift ;;
+  *) : > "$(dirname "$0")/prompted"; exit 1 ;;
+esac
+exit 0
+EOF
+      ;;
+    write)
+      cat > "$mr_dir/run0" <<'EOF'
+#!/bin/sh
+for fr_arg in "$@"; do
+  case "$fr_arg" in
+    *'id -u'*) exit 0 ;;
+  esac
+done
+case "${1:-}" in
+  --no-ask-password) shift ;;
+  *) : > "$(dirname "$0")/prompted" ;;
+esac
+if [ -n "${FAKE_RUN0_SYSROOT:-}" ]; then
+  chmod 0755 "$FAKE_RUN0_SYSROOT" 2>/dev/null || true
+fi
+"$@"
+fr_rc=$?
+if [ -n "${FAKE_RUN0_SYSROOT:-}" ]; then
+  chmod 0555 "$FAKE_RUN0_SYSROOT" 2>/dev/null || true
+fi
+exit "$fr_rc"
+EOF
+      ;;
+    *)
+      cat > "$mr_dir/run0" <<'EOF'
+#!/bin/sh
+case "${1:-}" in
+  --no-ask-password) : ;;
+  *) : > "$(dirname "$0")/prompted" ;;
+esac
+exit 1
+EOF
+      ;;
+  esac
+  printf '#!/bin/sh\nexit 0\n' > "$mr_dir/busctl"
+  chmod +x "$mr_dir/run0" "$mr_dir/busctl"
+}
+
+# make_fake_no_polkit DIR -- keep the run0 shim but hide polkit, reproducing a
+# minimal systemd installation (such as Arch WSL) where run0 cannot work.
+make_fake_no_polkit() {
+  printf '#!/bin/sh\nexit 1\n' > "$1/busctl"
+  chmod +x "$1/busctl"
 }
 
 # posix_nonroot -- permission-failure tests need chmod to have effect
@@ -334,6 +413,68 @@ if posix_nonroot; then
   t "non-writable directory plans passwordless sudo" rc_is "$RC" 0
   t "sudo is reported in dry-run" has_line 'escalation=sudo' "$WORK/sudo-dry.out"
 
+  # systemd hosts prefer run0 (systemd v256+) over sudo when both can work.
+  FAKE_SYSTEMD="$WORK/fake-systemd"
+  mkdir -p "$FAKE_SYSTEMD"
+  RUN0_PATCHED="$WORK/install-dart-sass-systemd.sh"
+  sed "s|/run/systemd/system|$FAKE_SYSTEMD|g" "$SASS_SCRIPT" > "$RUN0_PATCHED"
+  chmod +x "$RUN0_PATCHED"
+  FAKE_RUN0="$WORK/fake-run0"
+  make_fake_sudo "$FAKE_RUN0" ok
+  make_fake_run0 "$FAKE_RUN0" ok
+  run_cmd "$WORK/run0-dry.out" "$WORK/run0-dry.err" \
+    env RUNNER_ARCH= PATH="$FAKE_RUN0:$PATH" sh "$RUN0_PATCHED" \
+    --dry-run --version 1.108.2 --install-dir "$ROOT_DIR/bin"
+  t "systemd prefers run0 over sudo" rc_is "$RC" 0
+  t "run0 is reported in dry-run" has_line 'escalation=run0' "$WORK/run0-dry.out"
+  t "run0 probe never asks for a password" has_no_file "$FAKE_RUN0/prompted"
+
+  # Without systemd, run0 is ignored even when it is installed and usable.
+  RUN0_OFF_PATCHED="$WORK/install-dart-sass-nosystemd.sh"
+  sed "s|/run/systemd/system|$WORK/no-systemd|g" "$SASS_SCRIPT" > "$RUN0_OFF_PATCHED"
+  chmod +x "$RUN0_OFF_PATCHED"
+  run_cmd "$WORK/run0-off.out" "$WORK/run0-off.err" \
+    env RUNNER_ARCH= PATH="$FAKE_RUN0:$PATH" sh "$RUN0_OFF_PATCHED" \
+    --dry-run --version 1.108.2 --install-dir "$ROOT_DIR/bin"
+  t "non-systemd hosts ignore run0" rc_is "$RC" 0
+  t "non-systemd hosts fall back to sudo" has_line 'escalation=sudo' "$WORK/run0-off.out"
+
+  # run0 authorizes transient units through polkit. A minimal systemd install
+  # without polkit (Arch WSL) fails with "Access denied", so it must not be
+  # preferred over a working sudo.
+  FAKE_NO_POLKIT="$WORK/fake-no-polkit"
+  make_fake_sudo "$FAKE_NO_POLKIT" ok
+  make_fake_run0 "$FAKE_NO_POLKIT" ok
+  make_fake_no_polkit "$FAKE_NO_POLKIT"
+  run_cmd "$WORK/no-polkit.out" "$WORK/no-polkit.err" \
+    env RUNNER_ARCH= PATH="$FAKE_NO_POLKIT:$PATH" sh "$RUN0_PATCHED" \
+    --dry-run --version 1.108.2 --install-dir "$ROOT_DIR/bin"
+  t "systemd without polkit exits 0" rc_is "$RC" 0
+  t "systemd without polkit skips run0" has_line 'escalation=sudo' "$WORK/no-polkit.out"
+
+  # polkit that is installed but idle is D-Bus-activatable, so run0 is still
+  # preferred there.
+  FAKE_IDLE_POLKIT="$WORK/fake-idle-polkit"
+  make_fake_sudo "$FAKE_IDLE_POLKIT" ok
+  make_fake_run0 "$FAKE_IDLE_POLKIT" ok
+  cat > "$FAKE_IDLE_POLKIT/busctl" <<'EOF'
+#!/bin/sh
+case "$*" in
+  *' status org.freedesktop.PolicyKit1') exit 1 ;;
+  *' ListActivatableNames'*)
+    printf '%s\n' 'as 2 "org.freedesktop.DBus" "org.freedesktop.PolicyKit1"'
+    exit 0
+    ;;
+esac
+exit 1
+EOF
+  chmod +x "$FAKE_IDLE_POLKIT/busctl"
+  run_cmd "$WORK/idle-polkit.out" "$WORK/idle-polkit.err" \
+    env RUNNER_ARCH= PATH="$FAKE_IDLE_POLKIT:$PATH" sh "$RUN0_PATCHED" \
+    --dry-run --version 1.108.2 --install-dir "$ROOT_DIR/bin"
+  t "activatable polkit keeps run0" rc_is "$RC" 0
+  t "activatable polkit reports run0" has_line 'escalation=run0' "$WORK/idle-polkit.out"
+
   # Shadow sudo with a failing shim: on a runner with passwordless sudo the
   # real tool would otherwise win before doas is considered.
   FAKE_DOAS="$WORK/fake-doas"
@@ -371,7 +512,7 @@ if posix_nonroot; then
     --system --version 1.108.2 --install-dir "$ROOT_DIR/bin" --no-verify
   t "--system fails without a usable escalation tool" rc_is "$RC" 1
   t "--system failure explains the options" \
-    has_text 'run as root, or allow sudo/doas/pfexec' "$WORK/system-fail.err"
+    has_text 'run as root, or allow sudo/doas/run0/pfexec' "$WORK/system-fail.err"
 
   TERMUX_ROOT="$WORK/termux"
   mkdir -p "$TERMUX_ROOT/prefix/bin" "$TERMUX_ROOT/home"
@@ -442,6 +583,33 @@ if posix_nonroot; then
     contains_text "installed at $GOOD_ROOT/bin/sass" "$WORK/good.err"
   t "verified privileged install does not fall back" \
     lacks_text 'falling back to' "$WORK/good.err"
+
+  # A legitimate run0-assisted write on a systemd host must be accepted too.
+  RUN0_ROOT="$WORK/run0-sysroot"
+  mkdir -p "$RUN0_ROOT"
+  chmod 0555 "$RUN0_ROOT"
+  RUN0_INSTALL_PATCHED="$WORK/install-dart-sass-run0.sh"
+  sed -e "s|/usr/local/bin|$RUN0_ROOT/bin|g" \
+    -e "s|/run/systemd/system|$FAKE_SYSTEMD|g" "$SASS_SCRIPT" \
+    > "$RUN0_INSTALL_PATCHED"
+  chmod +x "$RUN0_INSTALL_PATCHED"
+  FAKE_RUN0_WRITE="$WORK/fake-run0-write"
+  make_fake_run0 "$FAKE_RUN0_WRITE" write
+  printf '#!/bin/sh\nexit 1\n' > "$FAKE_RUN0_WRITE/sudo"
+  chmod +x "$FAKE_RUN0_WRITE/sudo"
+  mkdir -p "$WORK/run0-home"
+  run_cmd "$WORK/run0-install.out" "$WORK/run0-install.err" \
+    env RUNNER_ARCH= HOME="$WORK/run0-home" \
+    FAKE_RUN0_SYSROOT="$RUN0_ROOT" PATH="$FAKE_RUN0_WRITE:$PATH" \
+    sh "$RUN0_INSTALL_PATCHED" --version 1.108.2 --no-verify
+  t "run0-assisted install succeeds" rc_is "$RC" 0
+  t "run0-assisted install writes the system sass" \
+    has_file "$RUN0_ROOT/bin/sass"
+  t "run0-assisted install skips the user fallback" \
+    has_no_file "$WORK/run0-home/.local/bin/sass"
+  t "run0-assisted sass runs" version_is "$RUN0_ROOT/bin/sass" '1.108.2'
+  t "run0-assisted install never prompts non-interactively" \
+    has_no_file "$FAKE_RUN0_WRITE/prompted"
 
   # A tool that exits 0 without writing must not be mistaken for a successful
   # install. Without the post-write verification this run would print "payload
