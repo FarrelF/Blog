@@ -770,10 +770,27 @@ EOF
     t "the rejected explicit tool is named" \
       has_text 'authentication is required for sudo' "$WORK/notty-tool.err"
 
+    # GitHub-hosted Linux runners chmod /usr/local/bin to 0777, so the system
+    # directory would be writable and the auto fallback would not trigger.
+    # Fail only that mkdir call to keep this test independent of the host.
+    FAKE_MKDIR="$WORK/fake-mkdir-system"
+    mkdir -p "$FAKE_MKDIR"
+    REAL_MKDIR=$(command -v mkdir)
+    cat > "$FAKE_MKDIR/mkdir" <<EOF
+#!/bin/sh
+for fm_arg in "\$@"; do
+  case "\$fm_arg" in
+    /usr/local/bin) exit 1 ;;
+  esac
+done
+exec "$REAL_MKDIR" "\$@"
+EOF
+    chmod +x "$FAKE_MKDIR/mkdir"
+
     mkdir -p "$WORK/notty-home"
     run_cmd "$WORK/notty-auto.out" "$WORK/notty-auto.err" \
       env RUNNER_ARCH= HOME="$WORK/notty-home" \
-      PATH="$FAKE_SUDO_FAIL:$PATH" sh "$HUGO_SCRIPT" \
+      PATH="$FAKE_MKDIR:$FAKE_SUDO_FAIL:$PATH" sh "$HUGO_SCRIPT" \
       --dry-run --version 0.170.1 --no-man --no-completions
     t "a non-interactive dry-run keeps the auto fallback" \
       has_line 'escalation=none' "$WORK/notty-auto.out"
