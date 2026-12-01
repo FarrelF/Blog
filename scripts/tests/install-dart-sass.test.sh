@@ -263,6 +263,42 @@ posix_nonroot() {
   [ "$(id -u 2>/dev/null || printf '1')" != '0' ]
 }
 
+# pty_supported -- util-linux script(1) with -q -e -c. BSD/macOS script(1)
+# takes different flags, so the pseudo-terminal tests are skipped there.
+pty_supported() {
+  command -v script >/dev/null 2>&1 || return 1
+  script -qec 'true' /dev/null >/dev/null 2>&1
+}
+
+# pty_link SCRIPT -- symlink the installer into WORK so the command string
+# handed to script(1) never contains spaces from the checkout path.
+pty_link() {
+  pl_link="$WORK/pty-installer"
+  ln -sf "$1" "$pl_link" 2>/dev/null || cp "$1" "$pl_link" || return 1
+  printf '%s' "$pl_link"
+}
+
+# run_pty OUT ERR SCRIPT PATH HOME ARG... -- run the installer under a
+# pseudo-terminal with the CI markers removed, so may_prompt() sees an
+# interactive session. script(1) merges the child's stdout and stderr into the
+# terminal, so OUT receives both streams.
+run_pty() {
+  rp_out=$1
+  rp_err=$2
+  rp_script=$3
+  rp_path=$4
+  rp_home=$5
+  shift 5
+  rp_cmd="env PATH='$rp_path' HOME='$rp_home' sh '$rp_script'"
+  for rp_arg in "$@"; do
+    rp_cmd="$rp_cmd '$rp_arg'"
+  done
+  env -u CI -u GITHUB_ACTIONS -u GITLAB_CI -u NETLIFY -u CF_PAGES \
+    -u BUILD_ID -u TRAVIS -u CIRCLECI \
+    script -qec "$rp_cmd" /dev/null >"$rp_out" 2>"$rp_err"
+  PTY_RC=$?
+}
+
 case "$(uname -m)" in
   x86_64 | amd64) ARCH=x64 ;;
   aarch64 | arm64) ARCH=arm64 ;;
@@ -651,9 +687,18 @@ EOF
 
   run_cmd "$WORK/noesc-dry.out" "$WORK/noesc-dry.err" \
     env RUNNER_ARCH= PATH="$FAKE_SUDO_OK:$PATH" sh "$SASS_SCRIPT" \
-    --dry-run --version 1.108.2 --install-dir "$ROOT_DIR/bin" --no-escalate
+    --dry-run --version 1.108.2 --install-dir "$WORK/noesc-bin" --no-escalate
   t "--no-escalate exits 0 in dry-run" rc_is "$RC" 0
   t "--no-escalate reports no escalation" has_line 'escalation=none' "$WORK/noesc-dry.out"
+
+  run_cmd "$WORK/noesc-ro.out" "$WORK/noesc-ro.err" \
+    env RUNNER_ARCH= PATH="$FAKE_SUDO_OK:$PATH" sh "$SASS_SCRIPT" \
+    --dry-run --version 1.108.2 --install-dir "$ROOT_DIR/bin" --no-escalate
+  t "a read-only explicit directory fails in dry-run without escalation" rc_is "$RC" 1
+  t "the read-only explicit directory is named" \
+    has_text 'cannot write to .*explicit --install-dir' "$WORK/noesc-ro.err"
+  t "the disabled escalation is explained" \
+    has_text 'escalation is disabled by --no-escalate' "$WORK/noesc-ro.err"
 
   FAKE_SUDO_FAIL="$WORK/fake-sudo-fail"
   make_fake_sudo "$FAKE_SUDO_FAIL" fail
@@ -661,8 +706,59 @@ EOF
     env RUNNER_ARCH= PATH="$FAKE_SUDO_FAIL:$PATH" sh "$SASS_SCRIPT" \
     --system --version 1.108.2 --install-dir "$ROOT_DIR/bin" --no-verify
   t "--system fails without a usable escalation tool" rc_is "$RC" 1
+  t "--system failure explains the missing authentication" \
+    has_text 'authentication is required for sudo' "$WORK/system-fail.err"
   t "--system failure explains the options" \
-    has_text 'run as root, or allow run0, sudo, doas, or pfexec' "$WORK/system-fail.err"
+    has_text 'run as root, or use --install-dir' "$WORK/system-fail.err"
+
+  # A dry run must plan what a real run in the same session would do. These
+  # tests run the installer under a pseudo-terminal with the CI markers removed
+  # so may_prompt() sees an interactive session; a tool that is installed but
+  # needs a password must be planned instead of silently skipped.
+  if pty_supported; then
+    PTY_LINK="$(pty_link "$SASS_SCRIPT")"
+    mkdir -p "$WORK/pty-home"
+
+    run_pty "$WORK/pty-system.out" "$WORK/pty-system.err" "$PTY_LINK" \
+      "$FAKE_SUDO_FAIL:$PATH" "$WORK/pty-home" \
+      --dry-run --system --version 1.108.2 --install-dir "$ROOT_DIR/bin"
+    t "a terminal dry-run accepts --system without passwordless sudo" \
+      rc_is "$PTY_RC" 0
+    t "a terminal dry-run plans sudo when only sudo can prompt" \
+      has_text 'escalation=sudo' "$WORK/pty-system.out"
+    t "a terminal dry-run says the tool will ask for authentication" \
+      has_text 'sudo will ask for authentication' "$WORK/pty-system.out"
+
+    run_pty "$WORK/pty-tool.out" "$WORK/pty-tool.err" "$PTY_LINK" \
+      "$FAKE_SUDO_FAIL:$PATH" "$WORK/pty-home" \
+      --dry-run --version 1.108.2 --install-dir "$ROOT_DIR/bin" \
+      --escalation-tool=sudo
+    t "a terminal dry-run honours an explicit tool that must prompt" \
+      rc_is "$PTY_RC" 0
+    t "an explicit tool that must prompt is reported" \
+      has_text 'escalation=sudo' "$WORK/pty-tool.out"
+
+    run_cmd "$WORK/notty-tool.out" "$WORK/notty-tool.err" \
+      env RUNNER_ARCH= PATH="$FAKE_SUDO_FAIL:$PATH" sh "$SASS_SCRIPT" \
+      --dry-run --version 1.108.2 --install-dir "$ROOT_DIR/bin" \
+      --escalation-tool=sudo
+    t "a non-interactive dry-run rejects an explicit tool that needs a password" \
+      rc_is "$RC" 1
+    t "the rejected explicit tool is named" \
+      has_text 'authentication is required for sudo' "$WORK/notty-tool.err"
+
+    mkdir -p "$WORK/notty-home"
+    run_cmd "$WORK/notty-auto.out" "$WORK/notty-auto.err" \
+      env RUNNER_ARCH= HOME="$WORK/notty-home" \
+      PATH="$FAKE_SUDO_FAIL:$PATH" sh "$SASS_SCRIPT" \
+      --dry-run --version 1.108.2
+    t "a non-interactive dry-run keeps the auto fallback" \
+      has_line 'escalation=none' "$WORK/notty-auto.out"
+    t "a non-interactive dry-run falls back to the user directory" \
+      has_line "install_dir=$WORK/notty-home/.local/bin" "$WORK/notty-auto.out"
+  else
+    printf 'SKIP  pseudo-terminal dry-run tests (script(1) with -q -e -c not available)\n'
+  fi
 
   TERMUX_ROOT="$WORK/termux"
   mkdir -p "$TERMUX_ROOT/prefix/bin" "$TERMUX_ROOT/home"

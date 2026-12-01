@@ -62,7 +62,8 @@
 #                           --dry-run lists the files without removing them.
 #                           The JavaScript package installed by bun, pnpm, or
 #                           npm on Termux is left in place.
-#   --dry-run               Resolve and print what would be installed.
+#   --dry-run               Resolve and print what would be installed, using
+#                           the same plan as a real run in this session.
 #   --print-env             Print DART_SASS_VERSION, DART_SASS_BIN, and
 #                           DART_SASS_DIR.
 #   --print-path            Print only the bin directory (for PATH).
@@ -148,6 +149,7 @@ ESCALATION_TOOL="${DART_SASS_ESCALATION_TOOL:-auto}"
 ESCALATE_NAME=''
 ESCALATE_CMD=''
 ESCALATE_NONINTERACTIVE=0
+ESCALATE_FAIL_REASON=''
 SYSTEM_ONLY=0
 USER_ONLY=0
 ASSUME_YES=0
@@ -504,12 +506,12 @@ is_ci_env() {
   return 1
 }
 
-# may_prompt -- true when an authentication prompt cannot hang a build
+# may_prompt -- true when an authentication prompt cannot hang a build.
+# Planning never prompts, so --dry-run and the print modes keep the same plan
+# as a real run in the same session; only the session's ability to answer a
+# prompt matters here.
 may_prompt() {
   [ "${ESCALATE_MODE}" = 'never' ] && return 1
-  [ "${DRY_RUN}" -eq 1 ] && return 1
-  [ "${PRINT_ENV}" -eq 1 ] && return 1
-  [ "${PRINT_PATH}" -eq 1 ] && return 1
   [ "${OS_NAME}" = 'windows' ] && return 1
   [ "${TERMUX}" -eq 1 ] && return 1
   if is_ci_env; then
@@ -571,6 +573,43 @@ escalation_tool_path() {
   command -v "$1" 2>/dev/null
 }
 
+# escalation_tools_installed -- candidate tools that exist on PATH, one per line
+escalation_tools_installed() {
+  for sass_esc_name in $(escalation_tool_names); do
+    if [ -n "$(escalation_tool_path "${sass_esc_name}" || true)" ]; then
+      printf '%s\n' "${sass_esc_name}"
+    fi
+  done
+}
+
+# escalation_tools_installed_list -- comma-separated form of the list above
+escalation_tools_installed_list() {
+  sass_esc_installed=''
+  for sass_esc_name in $(escalation_tools_installed); do
+    sass_esc_installed="${sass_esc_installed}${sass_esc_installed:+, }${sass_esc_name}"
+  done
+  printf '%s' "${sass_esc_installed}"
+}
+
+# escalation_failure_detail -- explain a failed plan_escalation. A tool that is
+# installed but needs authentication in a session that cannot prompt is a
+# different problem from a tool that is missing, and the message must say so.
+escalation_failure_detail() {
+  case "${ESCALATE_FAIL_REASON}" in
+    auth)
+      printf 'authentication is required for %s, but this session cannot prompt (no terminal or CI); run from an interactive terminal, configure passwordless escalation, run as root, or use --install-dir' \
+        "$(escalation_tools_installed_list)"
+      ;;
+    never)
+      printf 'escalation is disabled by --no-escalate; choose a writable directory or run as root'
+      ;;
+    *)
+      printf 'no usable %s; install an escalation tool, run as root, or use --install-dir' \
+        "$(escalation_tool_list)"
+      ;;
+  esac
+}
+
 # validate_escalation_tool -- fail early when an explicitly selected tool cannot
 # work here. auto keeps the existing preference order and never reaches this.
 validate_escalation_tool() {
@@ -629,12 +668,17 @@ select_passwordless_escalation() {
 
 # plan_escalation -- choose run0 (on systemd), sudo, doas, or pfexec for a
 # system directory. Returns 1 when escalation is disabled, impossible, or not
-# allowed to prompt.
+# allowed to prompt; ESCALATE_FAIL_REASON then records whether a candidate tool
+# is missing or merely unable to authenticate in this session.
 plan_escalation() {
   ESCALATE_NAME=''
   ESCALATE_CMD=''
   ESCALATE_NONINTERACTIVE=0
-  [ "${ESCALATE_MODE}" = 'never' ] && return 1
+  ESCALATE_FAIL_REASON=''
+  if [ "${ESCALATE_MODE}" = 'never' ]; then
+    ESCALATE_FAIL_REASON='never'
+    return 1
+  fi
   [ "${OS_NAME}" = 'windows' ] && return 1
   [ "${TERMUX}" -eq 1 ] && return 1
   if is_root_user; then
@@ -655,6 +699,13 @@ plan_escalation() {
         return 0
       fi
     done
+    ESCALATE_FAIL_REASON='missing'
+    return 1
+  fi
+  if [ -n "$(escalation_tools_installed_list)" ]; then
+    ESCALATE_FAIL_REASON='auth'
+  else
+    ESCALATE_FAIL_REASON='missing'
   fi
   return 1
 }
@@ -1126,10 +1177,10 @@ default_install_dir() {
       *) INSTALL_DIR="${DART_SASS_INSTALL_DIR}" ;;
     esac
     if ! can_install_to "${INSTALL_DIR}"; then
-      if [ "${DRY_RUN}" -eq 1 ]; then
-        plan_escalation || true
-      elif ! plan_escalation; then
-        die "cannot write to ${INSTALL_DIR} (explicit --install-dir); choose a writable directory, run as root, or allow $(escalation_tool_list)."
+      # An explicit directory never falls back, so a dry run must fail here
+      # exactly like a real run would.
+      if ! plan_escalation; then
+        die "cannot write to ${INSTALL_DIR} (explicit --install-dir): $(escalation_failure_detail)."
       fi
     fi
     return 0
@@ -1166,8 +1217,8 @@ default_install_dir() {
   if try_system_dir '/usr/local/bin'; then
     return 0
   fi
-  if [ "${ESCALATE_MODE}" = 'always' ]; then
-    die "cannot install into a system directory: no usable $(escalation_tool_list). Install an escalation tool, run as root, or use --install-dir."
+  if [ "${ESCALATE_MODE}" = 'always' ] || [ -n "${ESCALATION_TOOL}" ]; then
+    die "cannot install into a system directory: $(escalation_failure_detail)."
   fi
   [ -n "${HOME:-}" ] || die "HOME is not set; use --install-dir."
   INSTALL_DIR="${HOME}/.local/bin"
@@ -1497,6 +1548,9 @@ if [ "${DRY_RUN}" -eq 1 ]; then
   dry_line "libc=${LIBC}"
   dry_line "install_dir=${INSTALL_DIR}"
   dry_line "escalation=$(escalation_label)"
+  if [ -n "${ESCALATE_NAME}" ] && [ "${ESCALATE_NONINTERACTIVE}" -eq 0 ]; then
+    note "${ESCALATE_NAME} will ask for authentication before writing to ${INSTALL_DIR}."
+  fi
   dry_line "bin=${SASS_BIN}"
   if [ "${PRINT_ENV}" -eq 1 ]; then
     printf 'DART_SASS_VERSION=%s\n' "${RESOLVED_VERSION}"
