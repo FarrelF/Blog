@@ -1479,8 +1479,10 @@ t "pkg uninstall dry-run exits 0" rc_is "$RC" 0
 t "pkg uninstall dry-run reports the package method" has_line 'method=pkg' "$WORK/x10.out"
 t "pkg uninstall dry-run reports the command" \
   has_line 'command=pkg uninstall -y hugo' "$WORK/x10.out"
-t "pkg uninstall dry-run lists extras" \
-  has_line "remove=$TERMUX_PREFIX/share/man/man1/hugo.1.gz" "$WORK/x10.out"
+t "pkg uninstall dry-run leaves package extras to pkg" \
+  has_line 'extras=package-managed' "$WORK/x10.out"
+t "pkg uninstall dry-run does not list package-owned manpages" \
+  lacks_text "remove=$TERMUX_PREFIX/share/man/man1/hugo.1.gz" "$WORK/x10.out"
 t "pkg uninstall dry-run skips the package binary" \
   lacks_text "remove=$TERMUX_PREFIX/bin/hugo" "$WORK/x10.out"
 
@@ -1490,9 +1492,151 @@ env TERMUX_VERSION=0.118 PREFIX="$TERMUX_PREFIX" PATH="$PKG_DIR:$PATH" \
 RH_RC=$?
 t "pkg uninstall exits 0" rc_is "$RH_RC" 0
 t "pkg uninstall runs the package manager" file_is "$PKG_LOG" 'uninstall -y hugo'
-t "pkg uninstall removes the manpage" \
-  has_no_file "$TERMUX_PREFIX/share/man/man1/hugo.1.gz"
-t "pkg uninstall removes the completion" \
-  has_no_file "$TERMUX_PREFIX/share/bash-completion/completions/hugo"
+t "pkg uninstall keeps the package-owned manpage" \
+  has_file "$TERMUX_PREFIX/share/man/man1/hugo.1.gz"
+t "pkg uninstall keeps the package-owned completion" \
+  has_file "$TERMUX_PREFIX/share/bash-completion/completions/hugo"
+
+run_cmd "$WORK/x10-explicit.out" "$WORK/x10-explicit.err" \
+  env TERMUX_VERSION=0.118 PREFIX="$TERMUX_PREFIX" PATH="$PKG_DIR:$PATH" \
+  RUNNER_ARCH= sh "$HUGO_SCRIPT" --uninstall --method pkg --dry-run \
+  --share-dir "$WORK/uninstall-custom-share"
+t "pkg uninstall honours an explicit share directory" rc_is "$RC" 0
+t "pkg uninstall does not treat the explicit share directory as package-owned" \
+  lacks_text 'extras=package-managed' "$WORK/x10-explicit.out"
+
+run_cmd "$WORK/x10-guard.out" "$WORK/x10-guard.err" \
+  env TERMUX_VERSION=0.118 PREFIX="$TERMUX_PREFIX" PATH="$PKG_DIR:$PATH" \
+  RUNNER_ARCH= sh "$HUGO_SCRIPT" --uninstall --method pkg --dry-run \
+  --share-dir "$TERMUX_PREFIX/share"
+t "pkg uninstall refuses the package share directory" rc_is "$RC" 1
+t "pkg uninstall explains the package-owned share directory" \
+  has_text 'managed by the Termux package system' "$WORK/x10-guard.err"
+
+run_cmd "$WORK/x10-user.out" "$WORK/x10-user.err" \
+  env TERMUX_VERSION=0.118 PREFIX="$TERMUX_PREFIX" PATH="$PKG_DIR:$PATH" \
+  RUNNER_ARCH= HOME="$WORK/termux-uninstall-home" sh "$HUGO_SCRIPT" \
+  --uninstall --dry-run --user
+t "Termux --uninstall --user exits 0" rc_is "$RC" 0
+t "Termux --uninstall --user targets the binary method" has_line 'method=binary' "$WORK/x10-user.out"
+t "Termux --uninstall --user targets the per-user directory" \
+  has_line "install_dir=$WORK/termux-uninstall-home/.local/bin" "$WORK/x10-user.out"
+t "Termux --uninstall --user does not remove the package" \
+  lacks_text 'command=pkg uninstall' "$WORK/x10-user.out"
+
+run_cmd "$WORK/x10-conflict.out" "$WORK/x10-conflict.err" \
+  env TERMUX_VERSION=0.118 PREFIX="$TERMUX_PREFIX" PATH="$PKG_DIR:$PATH" \
+  RUNNER_ARCH= sh "$HUGO_SCRIPT" --uninstall --method pkg --user
+t "pkg uninstall refuses --user" rc_is "$RC" 1
+t "pkg uninstall explains the --user conflict" \
+  has_text 'cannot combine --user with --method pkg' "$WORK/x10-conflict.err"
+
+# Termux dry-run plan: the package method must report the concrete package
+# version and the directory pkg owns, not just the command.
+PKG_DRY_DIR="$WORK/fake-pkg-dryrun"
+PKG_DRY_LOG="$WORK/pkg-dryrun.log"
+TERMUX_DRY_PREFIX="$WORK/termux-dryrun-prefix"
+TERMUX_DRY_HOME="$WORK/termux-dryrun-home"
+mkdir -p "$PKG_DRY_DIR" "$TERMUX_DRY_PREFIX/bin" "$TERMUX_DRY_HOME"
+cat >"$PKG_DRY_DIR/pkg" <<EOF
+#!/bin/sh
+printf '%s\n' "\$*" >>"${PKG_DRY_LOG}"
+case "\$1" in
+  show) printf 'Version: 0.170.1\n' ;;
+esac
+EOF
+chmod +x "$PKG_DRY_DIR/pkg"
+
+run_cmd "$WORK/pkg-dry.out" "$WORK/pkg-dry.err" \
+  env TERMUX_VERSION=0.118 PREFIX="$TERMUX_DRY_PREFIX" PATH="$PKG_DRY_DIR:$PATH" \
+  HOME="$TERMUX_DRY_HOME" RUNNER_ARCH= sh "$HUGO_SCRIPT" --dry-run
+t "Termux pkg dry-run reports the package version" has_line 'version=0.170.1' "$WORK/pkg-dry.out"
+t "Termux pkg dry-run reports the install directory" \
+  has_line "install_dir=$TERMUX_DRY_PREFIX/bin" "$WORK/pkg-dry.out"
+t "Termux pkg dry-run reports the binary" \
+  has_line "bin=$TERMUX_DRY_PREFIX/bin/hugo" "$WORK/pkg-dry.out"
+t "Termux pkg dry-run reports no escalation" has_line 'escalation=none' "$WORK/pkg-dry.out"
+t "Termux pkg dry-run leaves extras to the package" \
+  lacks_text 'manpages=' "$WORK/pkg-dry.out"
+t "Termux pkg dry-run explains the skipped extras" \
+  has_text 'already provides manpages and completions' "$WORK/pkg-dry.err"
+
+run_cmd "$WORK/pkg-env.out" "$WORK/pkg-env.err" \
+  env TERMUX_VERSION=0.118 PREFIX="$TERMUX_DRY_PREFIX" PATH="$PKG_DRY_DIR:$PATH" \
+  HOME="$TERMUX_DRY_HOME" RUNNER_ARCH= sh "$HUGO_SCRIPT" --dry-run --print-env
+t "Termux pkg --print-env reports the package version" \
+  has_line 'HUGO_VERSION=0.170.1' "$WORK/pkg-env.out"
+
+run_cmd "$WORK/pkg-share.out" "$WORK/pkg-share.err" \
+  env TERMUX_VERSION=0.118 PREFIX="$TERMUX_DRY_PREFIX" PATH="$PKG_DRY_DIR:$PATH" \
+  HOME="$TERMUX_DRY_HOME" RUNNER_ARCH= sh "$HUGO_SCRIPT" --dry-run \
+  --share-dir "$WORK/termux-custom-share"
+t "Termux pkg dry-run honours an explicit share directory" rc_is "$RC" 0
+t "Termux pkg dry-run targets the explicit share directory" \
+  has_line "manpages=$WORK/termux-custom-share/man/man1" "$WORK/pkg-share.out"
+
+run_cmd "$WORK/pkg-share-guard.out" "$WORK/pkg-share-guard.err" \
+  env TERMUX_VERSION=0.118 PREFIX="$TERMUX_DRY_PREFIX" PATH="$PKG_DRY_DIR:$PATH" \
+  HOME="$TERMUX_DRY_HOME" RUNNER_ARCH= sh "$HUGO_SCRIPT" --dry-run \
+  --share-dir "$TERMUX_DRY_PREFIX/share"
+t "Termux pkg refuses the package share directory" rc_is "$RC" 1
+t "Termux pkg explains the package-owned share directory" \
+  has_text 'managed by the Termux package system' "$WORK/pkg-share-guard.err"
+
+# A fake curl keeps the latest-version path deterministic: it resolves latest
+# to v0.170.1 and accepts every asset probe.
+FAKE_CURL_DRY="$WORK/fake-curl-dryrun"
+mkdir -p "$FAKE_CURL_DRY"
+cat >"$FAKE_CURL_DRY/curl" <<'EOF'
+#!/bin/sh
+case " $* " in
+  *"releases/latest"*) printf 'https://github.com/gohugoio/hugo/releases/tag/v0.170.1' ;;
+  *) printf '200' ;;
+esac
+EOF
+chmod +x "$FAKE_CURL_DRY/curl"
+
+run_cmd "$WORK/pkg-user.out" "$WORK/pkg-user.err" \
+  env TERMUX_VERSION=0.118 PREFIX="$TERMUX_DRY_PREFIX" \
+  PATH="$FAKE_CURL_DRY:$PKG_DRY_DIR:$PATH" HOME="$TERMUX_DRY_HOME" RUNNER_ARCH= \
+  sh "$HUGO_SCRIPT" --dry-run --user
+t "Termux --user uses the binary method" rc_is "$RC" 0
+t "Termux --user reports the binary method" has_line 'method=binary' "$WORK/pkg-user.out"
+t "Termux --user reports the per-user directory" \
+  has_line "install_dir=$TERMUX_DRY_HOME/.local/bin" "$WORK/pkg-user.out"
+
+run_cmd "$WORK/pkg-install-dir.out" "$WORK/pkg-install-dir.err" \
+  env TERMUX_VERSION=0.118 PREFIX="$TERMUX_DRY_PREFIX" \
+  PATH="$FAKE_CURL_DRY:$PKG_DRY_DIR:$PATH" HOME="$TERMUX_DRY_HOME" RUNNER_ARCH= \
+  sh "$HUGO_SCRIPT" --dry-run --install-dir "$WORK/termux-custom-bin"
+t "Termux --install-dir uses the binary method" rc_is "$RC" 0
+t "Termux --install-dir reports the binary method" \
+  has_line 'method=binary' "$WORK/pkg-install-dir.out"
+t "Termux --install-dir reports the explicit directory" \
+  has_line "install_dir=$WORK/termux-custom-bin" "$WORK/pkg-install-dir.out"
+
+run_cmd "$WORK/pkg-user-conflict.out" "$WORK/pkg-user-conflict.err" \
+  env TERMUX_VERSION=0.118 PREFIX="$TERMUX_DRY_PREFIX" PATH="$PKG_DRY_DIR:$PATH" \
+  HOME="$TERMUX_DRY_HOME" RUNNER_ARCH= sh "$HUGO_SCRIPT" \
+  --dry-run --method pkg --user
+t "explicit pkg method refuses --user" rc_is "$RC" 1
+t "explicit pkg method explains the --user conflict" \
+  has_text 'cannot combine --user with --method pkg' "$WORK/pkg-user-conflict.err"
+
+run_cmd "$WORK/pkg-dir-conflict.out" "$WORK/pkg-dir-conflict.err" \
+  env TERMUX_VERSION=0.118 PREFIX="$TERMUX_DRY_PREFIX" PATH="$PKG_DRY_DIR:$PATH" \
+  HOME="$TERMUX_DRY_HOME" RUNNER_ARCH= sh "$HUGO_SCRIPT" \
+  --dry-run --method pkg --install-dir "$WORK/termux-custom-bin"
+t "explicit pkg method refuses --install-dir" rc_is "$RC" 1
+t "explicit pkg method explains the --install-dir conflict" \
+  has_text 'cannot combine --install-dir with --method pkg' "$WORK/pkg-dir-conflict.err"
+
+run_cmd "$WORK/pkg-pin.out" "$WORK/pkg-pin.err" \
+  env TERMUX_VERSION=0.118 PREFIX="$TERMUX_DRY_PREFIX" PATH="$PKG_DRY_DIR:$PATH" \
+  HOME="$TERMUX_DRY_HOME" RUNNER_ARCH= sh "$HUGO_SCRIPT" \
+  --dry-run --method pkg --version 0.169.0
+t "pkg method refuses a version the package does not provide" rc_is "$RC" 1
+t "pkg method names the available package version" \
+  has_text "Termux's hugo package is 0.170.1" "$WORK/pkg-pin.err"
 
 printf '\n'

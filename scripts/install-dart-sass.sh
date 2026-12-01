@@ -288,6 +288,30 @@ probe_url() {
   die "either curl or wget is required to probe Dart Sass release assets."
 }
 
+# missing_version_message VERSION STATUS -- explain a tag that does not exist.
+# A leading 0 is the common typo: Dart Sass releases start at 1.0.0, so point
+# at the 1.x spelling when that release exists.
+missing_version_message() {
+  ds_missing_version="$1"
+  ds_missing_status="$2"
+  ds_missing_hint=''
+  case "${ds_missing_version}" in
+    0.*)
+      ds_suggested="1.${ds_missing_version#0.}"
+      if probe_url "${DART_SASS_REPO_URL}/releases/tag/${ds_suggested}"; then
+        ds_missing_hint=" Dart Sass releases start at 1.0.0; did you mean ${ds_suggested}?"
+      else
+        ds_missing_hint=' Dart Sass releases start at 1.0.0.'
+      fi
+      ;;
+  esac
+  printf 'Dart Sass %s does not exist.%s%s Check the version against %s/releases.\n' \
+    "${ds_missing_version}" \
+    "${ds_missing_status:+ Last probe returned HTTP ${ds_missing_status}.}" \
+    "${ds_missing_hint}" \
+    "${DART_SASS_REPO_URL}"
+}
+
 # ---------------------------------------------------------------------------
 # SHA-256 helpers
 # ---------------------------------------------------------------------------
@@ -1462,7 +1486,7 @@ if [ "${TERMUX_FALLBACK}" -eq 0 ]; then
 
   if [ -z "${ASSET}" ]; then
     if ! probe_url "${DART_SASS_REPO_URL}/releases/tag/${RESOLVED_VERSION}"; then
-      die "Dart Sass ${RESOLVED_VERSION} does not exist.${ds_probe_status:+ Last probe returned HTTP ${ds_probe_status}.} Check the version against ${DART_SASS_REPO_URL}/releases."
+      die "$(missing_version_message "${RESOLVED_VERSION}" "${ds_probe_status}")"
     fi
     if [ "${ASSET_OS}" = 'android' ]; then
       TERMUX_FALLBACK=1
@@ -1480,7 +1504,7 @@ fi
 
 if [ "${TERMUX_FALLBACK}" -eq 1 ]; then
   if ! probe_url "${DART_SASS_REPO_URL}/releases/tag/${RESOLVED_VERSION}"; then
-    die "Dart Sass ${RESOLVED_VERSION} does not exist.${ds_probe_status:+ Last probe returned HTTP ${ds_probe_status}.} Check the version against ${DART_SASS_REPO_URL}/releases."
+    die "$(missing_version_message "${RESOLVED_VERSION}" "${ds_probe_status}")"
   fi
   PKG_MANAGER="$(termux_package_managers | head -n 1)"
   if [ -z "${PKG_MANAGER}" ]; then

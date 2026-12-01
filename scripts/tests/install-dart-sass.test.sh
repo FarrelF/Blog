@@ -389,6 +389,27 @@ t "failed asset probe exits 1" rc_is "$RC" 1
 t "failed asset probe reports the HTTP status" \
   has_text 'Last asset probe returned HTTP 404' "$WORK/probe.err"
 
+# A 0.x request is a likely typo: Dart Sass releases start at 1.0.0. When the
+# 1.x spelling exists, the error points at it instead of only saying 404.
+FAKE_CURL_ZERO="$WORK/probe/curl-zero"
+mkdir -p "$FAKE_CURL_ZERO"
+cat > "$FAKE_CURL_ZERO/curl" <<'EOF'
+#!/bin/sh
+case " $* " in
+  *"/releases/tag/1.108.2"*) printf '200' ;;
+  *) printf '404' ;;
+esac
+EOF
+chmod +x "$FAKE_CURL_ZERO/curl"
+
+run_cmd "$WORK/zero.out" "$WORK/zero.err" \
+  env RUNNER_ARCH= PATH="$FAKE_CURL_ZERO:$PATH" sh "$SASS_SCRIPT" \
+  --dry-run --version 0.108.2 --install-dir "$WORK/zero-bin"
+t "0.x version exits 1" rc_is "$RC" 1
+t "0.x version keeps the HTTP status" has_text 'HTTP 404' "$WORK/zero.err"
+t "0.x version suggests the 1.x release" \
+  has_text 'did you mean 1.108.2' "$WORK/zero.err"
+
 # A non-standard proxy status (HTTP 618) is transient, not a missing asset:
 # the probe must retry it instead of failing the install.
 FAKE_CURL_618="$WORK/probe/curl-618"

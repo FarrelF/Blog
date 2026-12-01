@@ -49,8 +49,11 @@
 #                           equivalent.
 #   --method METHOD         auto, binary, pkg, or deb (dpkg is an alias for
 #                           deb). "auto" uses the native Termux package for
-#                           "latest" and the official binary elsewhere.
-#                           $HUGO_METHOD is the environment equivalent.
+#                           "latest" and the official binary elsewhere; on
+#                           Termux, --user or --install-dir also selects the
+#                           official binary because pkg always installs into
+#                           $PREFIX/bin. $HUGO_METHOD is the environment
+#                           equivalent.
 #   --extended              Request the historical Extended edition. From
 #                           v0.170.0 this is a no-op (the edition was
 #                           removed); older releases fall back to standard
@@ -87,7 +90,10 @@
 #                           data. Default: <prefix>/share when it is writable
 #                           or the binary was installed through an escalation
 #                           tool, otherwise $HOME/.local/share. An explicit
-#                           directory never falls back silently.
+#                           directory never falls back silently. With --method
+#                           pkg the Termux package already owns these files,
+#                           so extras are skipped unless this option names a
+#                           directory outside $PREFIX.
 #                           $HUGO_SHARE_DIR is the environment equivalent.
 #   --quiet                 Suppress progress notes (warnings still print).
 #   --downloader NAME       aria2/2c, curl, wget, axel, or mwget.
@@ -128,7 +134,13 @@
 #   repository is built for android/arm64 and reads the Android timezone
 #   data correctly, so "auto" prefers it for "latest". Use --method binary
 #   only when you need a specific version and have checked that the site
-#   does not depend on a named timezone.
+#   does not depend on a named timezone. --user and --install-dir also
+#   select the binary, because pkg always writes to $PREFIX/bin.
+#   The pkg build already ships its manpages and completions, so extras are
+#   skipped for --method pkg unless --share-dir names a directory outside
+#   $PREFIX; --uninstall with --method pkg leaves those package-owned files
+#   to pkg. A binary installed in $HOME/.local/bin may come after
+#   $PREFIX/bin on PATH, so put it first to make the pinned version active.
 #
 # Debian notes:
 #   --method deb downloads the official .deb and extracts it with
@@ -1674,6 +1686,13 @@ default_install_dir() {
       && { [ -z "${PREFIX:-}" ] || [ "${INSTALL_DIR}" != "${PREFIX}/bin" ]; }; then
       die "cannot install into \$PREFIX/bin on Termux (unwritable or owned by dpkg); --system has no usable system directory. Use --install-dir."
     fi
+    if [ "${UNINSTALL}" -ne 1 ] && [ -n "${PREFIX:-}" ] \
+      && [ "${INSTALL_DIR}" != "${PREFIX}/bin" ] \
+      && [ -e "${PREFIX}/bin/hugo" ] \
+      && command -v dpkg >/dev/null 2>&1 \
+      && dpkg -S "${PREFIX}/bin/hugo" >/dev/null 2>&1; then
+      note "Termux: ${PREFIX}/bin/hugo belongs to the hugo package and stays on PATH; this install goes to ${INSTALL_DIR}. Put ${INSTALL_DIR} before ${PREFIX}/bin on PATH to use this version."
+    fi
     return 0
   fi
 
@@ -2279,13 +2298,21 @@ confirm_replace() {
 # Resolve the method
 # ---------------------------------------------------------------------------
 
+# A pinned version cannot use the Termux package, and neither can --user or
+# --install-dir: pkg always writes to $PREFIX/bin. Those explicit requests
+# switch to the official binary instead of being ignored.
 if [ "${HUGO_METHOD}" = 'auto' ]; then
   if [ "${TERMUX}" -eq 1 ]; then
-    if [ "${HUGO_VERSION}" = 'latest' ] || [ -z "${HUGO_VERSION}" ]; then
+    if { [ "${HUGO_VERSION}" = 'latest' ] || [ -z "${HUGO_VERSION}" ]; } \
+      && [ "${USER_ONLY}" -ne 1 ] && [ -z "${HUGO_INSTALL_DIR}" ]; then
       HUGO_METHOD='pkg'
     else
       HUGO_METHOD='binary'
-      warn "Termux: using the official Linux binary for a pinned version. Android has no /usr/share/zoneinfo, so a site that sets timeZone (for example Asia/Jakarta) may fail with 'unknown time zone'. Use --method pkg for the native Android build."
+      if [ "${HUGO_VERSION}" = 'latest' ] || [ -z "${HUGO_VERSION}" ]; then
+        note "Termux: using the official Linux binary because --user or --install-dir needs a custom directory; the pkg method always installs into \$PREFIX/bin."
+      else
+        warn "Termux: using the official Linux binary for a pinned version. Android has no /usr/share/zoneinfo, so a site that sets timeZone (for example Asia/Jakarta) may fail with 'unknown time zone'. Use --method pkg for the native Android build."
+      fi
     fi
   else
     HUGO_METHOD='binary'
@@ -2295,11 +2322,19 @@ fi
 if [ "${HUGO_METHOD}" = 'pkg' ] && [ "${TERMUX}" -ne 1 ]; then
   die "--method pkg is only available on Termux/Android."
 fi
+if [ "${HUGO_METHOD}" = 'pkg' ] && [ "${TERMUX}" -eq 1 ]; then
+  if [ "${USER_ONLY}" -eq 1 ]; then
+    die "cannot combine --user with --method pkg on Termux: the package installs into \$PREFIX/bin. Drop --method pkg to install the official binary in \$HOME/.local/bin."
+  fi
+  if [ -n "${HUGO_INSTALL_DIR}" ]; then
+    die "cannot combine --install-dir with --method pkg on Termux: the package installs into \$PREFIX/bin. Drop --method pkg to install the official binary in the requested directory."
+  fi
+fi
 if [ "${HUGO_METHOD}" = 'deb' ] && [ "${DEBIAN}" -ne 1 ]; then
   die "--method deb requires a Debian-based system with dpkg-deb (and is not available on Termux)."
 fi
 if [ "${HUGO_METHOD}" = 'binary' ] && [ "${TERMUX}" -eq 1 ]; then
-  warn "Termux: the official Linux binary is static, but named timezones need Android timezone data. If a build fails with 'unknown time zone', use --method pkg."
+  warn "Termux: the official Linux binary is static, but named timezones need Android timezone data. If a build fails with 'unknown time zone', use the native package (--method pkg), which installs into \$PREFIX/bin."
 fi
 
 if [ "${MUSL}" -eq 1 ] && [ "${EXTENDED}" = 'true' ]; then
@@ -2317,6 +2352,7 @@ fi
 
 if [ "${UNINSTALL}" -eq 1 ]; then
   UNINSTALL_SKIP_BIN=0
+  UNINSTALL_SKIP_EXTRAS=0
   BIN_NAME='hugo'
   if [ "${GO_OS}" = 'windows' ]; then
     BIN_NAME='hugo.exe'
@@ -2326,6 +2362,19 @@ if [ "${UNINSTALL}" -eq 1 ]; then
     require_cmd pkg
     INSTALL_DIR="${PREFIX}/bin"
     UNINSTALL_SKIP_BIN=1
+    # pkg owns the package's manpages and completions too. Only an explicit
+    # --share-dir outside $PREFIX can point at a copy this script wrote.
+    UNINSTALL_SKIP_EXTRAS=1
+    if [ -n "${HUGO_SHARE_DIR}" ]; then
+      if [ -n "${PREFIX:-}" ]; then
+        case "${HUGO_SHARE_DIR}" in
+          "${PREFIX}" | "${PREFIX}"/*)
+            die "refusing to remove extras from ${HUGO_SHARE_DIR}: it is managed by the Termux package system. pkg uninstall removes the package files; use --share-dir only for extras this script installed outside ${PREFIX}."
+            ;;
+        esac
+      fi
+      UNINSTALL_SKIP_EXTRAS=0
+    fi
   else
     if [ "${GO_OS}" = 'windows' ]; then
       default_install_dir 'zip'
@@ -2350,9 +2399,12 @@ if [ "${UNINSTALL}" -eq 1 ]; then
     fi
   fi
 
-  SHARE_DIR="$(resolve_share_dir || true)"
-  if [ -n "${SHARE_DIR}" ] && [ "${GO_OS}" = 'windows' ]; then
-    SHARE_DIR="$(cygpath -u "${SHARE_DIR}" 2>/dev/null || printf '%s' "${SHARE_DIR}")"
+  SHARE_DIR=''
+  if [ "${UNINSTALL_SKIP_EXTRAS}" -eq 0 ]; then
+    SHARE_DIR="$(resolve_share_dir || true)"
+    if [ -n "${SHARE_DIR}" ] && [ "${GO_OS}" = 'windows' ]; then
+      SHARE_DIR="$(cygpath -u "${SHARE_DIR}" 2>/dev/null || printf '%s' "${SHARE_DIR}")"
+    fi
   fi
 
   set --
@@ -2385,6 +2437,9 @@ if [ "${UNINSTALL}" -eq 1 ]; then
     printf 'method=%s\n' "${HUGO_METHOD}"
     if [ "${HUGO_METHOD}" = 'pkg' ]; then
       printf 'command=pkg uninstall -y hugo\n'
+    fi
+    if [ "${UNINSTALL_SKIP_EXTRAS}" -eq 1 ]; then
+      printf 'extras=package-managed\n'
     fi
     printf 'install_dir=%s\n' "${INSTALL_DIR}"
     if [ -n "${SHARE_DIR}" ]; then
@@ -2469,28 +2524,53 @@ fi
 if [ "${HUGO_METHOD}" = 'pkg' ]; then
   require_cmd pkg
 
+  # The local package index is authoritative for the version this method will
+  # install; read it once so a dry run can report a concrete version.
+  hugo_pkg_version="$(pkg show hugo 2>/dev/null | sed -n 's/^Version: //p' | head -n 1 || true)"
+
   if [ -n "${HUGO_VERSION}" ] && [ "${HUGO_VERSION}" != 'latest' ]; then
     HUGO_VERSION="${HUGO_VERSION#v}"
     case "${HUGO_VERSION}" in
       '' | *[!0-9.]*) die "invalid Hugo version: '${HUGO_VERSION}'" ;;
     esac
-    hugo_pkg_version="$(pkg show hugo 2>/dev/null | sed -n 's/^Version: //p' | head -n 1 || true)"
     if [ -n "${hugo_pkg_version}" ] && [ "${hugo_pkg_version}" != "${HUGO_VERSION}" ]; then
       die "Termux's hugo package is ${hugo_pkg_version}, not ${HUGO_VERSION}. Use --method binary for a pinned version (and check the timezone caveat), or install ${hugo_pkg_version} with --method pkg."
     fi
   fi
 
+  # The Termux package owns its manpages and completions. Writing the same
+  # paths would overwrite files tracked by dpkg, so default to the package's
+  # copies and only honor an explicit share directory outside $PREFIX.
+  if [ -z "${HUGO_SHARE_DIR}" ]; then
+    if [ "${MANPAGES}" -eq 1 ] || [ -n "${COMPLETIONS}" ]; then
+      note "the Termux hugo package already provides manpages and completions; skipping extras (use --share-dir to install them elsewhere)."
+    fi
+    MANPAGES=0
+    COMPLETIONS=''
+  else
+    if [ -n "${PREFIX:-}" ]; then
+      case "${HUGO_SHARE_DIR}" in
+        "${PREFIX}" | "${PREFIX}"/*)
+          die "refusing to install extras into ${HUGO_SHARE_DIR}: it is managed by the Termux package system. Choose a --share-dir outside ${PREFIX}."
+          ;;
+      esac
+    fi
+  fi
+
   if [ "${DRY_RUN}" -eq 1 ]; then
     INSTALL_DIR="${PREFIX}/bin"
-    if [ "${PRINT_ENV}" -eq 1 ] || [ "${PRINT_PATH}" -eq 1 ]; then
-      printf 'method=pkg\n' >&2
-      printf 'command=pkg install -y hugo\n' >&2
-    else
-      printf 'method=pkg\n'
-      printf 'command=pkg install -y hugo\n'
+    hugo_dry_version="${hugo_pkg_version:-latest}"
+    if [ -n "${HUGO_VERSION}" ] && [ "${HUGO_VERSION}" != 'latest' ]; then
+      hugo_dry_version="${HUGO_VERSION}"
     fi
+    dry_line "version=${hugo_dry_version}"
+    dry_line 'method=pkg'
+    dry_line 'command=pkg install -y hugo'
+    dry_line "install_dir=${PREFIX}/bin"
+    dry_line 'escalation=none'
+    dry_line "bin=${PREFIX}/bin/hugo"
     if [ "${PRINT_ENV}" -eq 1 ]; then
-      printf 'HUGO_VERSION=%s\n' "${HUGO_VERSION}"
+      printf 'HUGO_VERSION=%s\n' "${hugo_dry_version}"
       printf 'HUGO_BIN=%s\n' "${PREFIX}/bin/hugo"
       printf 'HUGO_DIR=%s\n' "${PREFIX}/bin"
     fi
