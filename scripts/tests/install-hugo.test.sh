@@ -225,16 +225,25 @@ for fr_arg in "$@"; do
     *'id -u'*) exit 0 ;;
   esac
 done
+# Record every write invocation, not only the ones that prompt: an interactive
+# run0 asks once per invocation, so the count is the number of password prompts.
+printf 'call\n' >> "$(dirname "$0")/calls"
 case "${1:-}" in
   --no-ask-password) shift ;;
   *) : > "$(dirname "$0")/prompted" ;;
 esac
 if [ -n "${FAKE_RUN0_SYSROOT:-}" ]; then
   chmod 0755 "$FAKE_RUN0_SYSROOT" 2>/dev/null || true
+  for fr_dir in "$FAKE_RUN0_SYSROOT/bin" "$FAKE_RUN0_SYSROOT/share"; do
+    [ -d "$fr_dir" ] && chmod 0755 "$fr_dir" 2>/dev/null || true
+  done
 fi
 "$@"
 fr_rc=$?
 if [ -n "${FAKE_RUN0_SYSROOT:-}" ]; then
+  for fr_dir in "$FAKE_RUN0_SYSROOT/bin" "$FAKE_RUN0_SYSROOT/share"; do
+    [ -d "$fr_dir" ] && chmod 0555 "$fr_dir" 2>/dev/null || true
+  done
   chmod 0555 "$FAKE_RUN0_SYSROOT" 2>/dev/null || true
 fi
 exit "$fr_rc"
@@ -906,9 +915,13 @@ EOF
     contains_text "$EXTRAS_SYSROOT/share is not writable; installing with sudo" \
     "$WORK/extras-rerun.err"
 
-  # When the privileged extras write fails, only the extras fall back.
+  # When the privileged extras write fails, only the extras fall back. A regular
+  # file named "share" makes the extra directories impossible to create while
+  # the binary write still succeeds, which is the rc=3 path of the combined
+  # privileged shell.
   FALLBACK_SYSROOT="$WORK/extras-fallback-sysroot"
   mkdir -p "$FALLBACK_SYSROOT"
+  printf 'blocked\n' > "$FALLBACK_SYSROOT/share"
   chmod 0555 "$FALLBACK_SYSROOT"
   FALLBACK_PATCHED="$WORK/install-hugo-extras-fallback.sh"
   sed "s|/usr/local/bin|$FALLBACK_SYSROOT/bin|g" "$HUGO_SCRIPT" > "$FALLBACK_PATCHED"
@@ -920,7 +933,6 @@ EOF
 for fs_arg in "\$@"; do
   case "\$fs_arg" in
     *'id -u'*) exit 0 ;;
-    *'/share/'*) exit 1 ;;
   esac
 done
 case "\${1:-}" in
@@ -941,6 +953,8 @@ EOF
     PATH="$FAKE_SUDO_EXTRAS_FAIL:$PATH" \
     sh "$FALLBACK_PATCHED" --version 0.170.1 --no-verify
   t "failed system extras keep the install successful" rc_is "$RC" 0
+  t "failed system extras keep the binary in the system directory" \
+    has_file "$FALLBACK_SYSROOT/bin/hugo"
   t "failed system extras fall back to \$HOME/.local/share" \
     has_file "$WORK/extras-fallback-home/.local/share/man/man1/hugo.1.gz"
   t "failed system extras explain the fallback" \
@@ -970,6 +984,8 @@ EOF
   t "run0-assisted install writes the binary" has_file "$RUN0_SYSROOT/bin/hugo"
   t "run0-assisted install writes the system extras" \
     has_file "$RUN0_SYSROOT/share/man/man1/hugo.1.gz"
+  t "run0-assisted install uses one privileged call" \
+    has_lines "$FAKE_RUN0_WRITE/calls" 1
   t "run0-assisted install keeps the user share empty" \
     has_no_file "$WORK/run0-home/.local/share/man/man1/hugo.1.gz"
   t "run0-assisted install never prompts non-interactively" \
@@ -977,6 +993,21 @@ EOF
   t "run0-assisted extras announce the escalation" \
     contains_text "$RUN0_SYSROOT/share is not writable; installing with run0" \
     "$WORK/run0-install.err"
+
+  # Uninstall already batches every path; keep it at one privileged call so a
+  # run0 user is not asked for a password once per directory.
+  : > "$FAKE_RUN0_WRITE/calls"
+  run_cmd "$WORK/run0-uninstall.out" "$WORK/run0-uninstall.err" \
+    env RUNNER_ARCH= HOME="$WORK/run0-home" \
+    FAKE_RUN0_SYSROOT="$RUN0_SYSROOT" PATH="$FAKE_RUN0_WRITE:$PATH" \
+    sh "$RUN0_INSTALL_PATCHED" --uninstall --yes
+  t "run0-assisted uninstall exits 0" rc_is "$RC" 0
+  t "run0-assisted uninstall removes the binary" \
+    has_no_file "$RUN0_SYSROOT/bin/hugo"
+  t "run0-assisted uninstall removes the system extras" \
+    has_no_file "$RUN0_SYSROOT/share/man/man1/hugo.1.gz"
+  t "run0-assisted uninstall uses one privileged call" \
+    has_lines "$FAKE_RUN0_WRITE/calls" 1
 else
   printf 'SKIP  escalation permission tests (needs POSIX and a non-root user)\n'
 fi

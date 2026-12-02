@@ -157,11 +157,12 @@
 #
 # Privilege notes:
 #   When /usr/local/bin is not writable, the script uses run0 on systemd
-#   systems with polkit (systemd v256+), otherwise sudo, doas, or pfexec for
-#   the binary write. Manpages and completions reuse the same tool in a second
-#   batch, so doas may ask twice while sudo and run0 usually reuse a cached
-#   authorization. A non-interactive shell (CI) only tries passwordless
-#   escalation; an interactive terminal may prompt once per batch. When
+#   systems with polkit (systemd v256+), otherwise sudo, doas, or pfexec.
+#   sudo caches credentials for a few minutes, but run0 authorizes through
+#   polkit on every invocation, so when the binary is copied from the archive
+#   the binary and the extras are written by one privileged shell instead of
+#   one batch per directory. A non-interactive shell (CI) only tries
+#   passwordless escalation; an interactive terminal may prompt once. When
 #   escalation is unavailable or fails, a default directory falls back to
 #   $HOME/.local/bin. An explicit --install-dir never falls back, and an
 #   explicit --share-dir never falls back for the extras. Pass
@@ -202,6 +203,11 @@ COMPLETIONS_SET=0
 COMPLETIONS_OFF=0
 COMPLETIONS_INSTALLED=''
 SHARE_DIR=''
+EXTRAS_TMP=''
+EXTRAS_BIN=''
+EXTRAS_MANIFEST=''
+EXTRAS_INSTALLED=0
+EXTRAS_DONE=0
 POSITIONAL_SET=0
 WORK_DIR=''
 INSTALL_DIR_EXPLICIT=0
@@ -1793,10 +1799,56 @@ install_file() {
 }
 
 # install_binary SRC -- install to HUGO_BIN_PATH, falling back to the user
-# directory when a default system directory cannot be written.
+# directory when a default system directory cannot be written. When the binary
+# and the extras both need escalation, one privileged shell writes both: run0
+# authorizes every invocation separately, unlike sudo's timestamp cache.
 install_binary() {
   hugo_bin_src="$1"
-  if install_file "${hugo_bin_src}" "${HUGO_BIN_PATH}"; then
+  hugo_bin_prepared=0
+  if [ -n "${ESCALATE_CMD}" ] && extras_requested; then
+    EXTRAS_BIN="${hugo_bin_src}"
+    EXTRAS_DONE=1
+    # A raw download may not carry the executable bit; generation only needs
+    # to run the staged copy, not replace it.
+    [ -x "${hugo_bin_src}" ] || chmod +x "${hugo_bin_src}" 2>/dev/null || true
+    if prepare_extras; then
+      hugo_bin_prepared=1
+    fi
+  fi
+
+  hugo_bin_combined=0
+  if [ "${hugo_bin_prepared}" -eq 1 ] && [ -n "${ESCALATE_CMD}" ] \
+    && ! can_install_to "${INSTALL_DIR}" \
+    && ! can_install_to "${SHARE_DIR}"; then
+    hugo_bin_combined=1
+    note "${SHARE_DIR} is not writable; installing with ${ESCALATE_NAME} (you may be asked for a password once)."
+    hugo_bin_rc=0
+    commit_binary_and_extras "${hugo_bin_src}" "${EXTRAS_MANIFEST}" || hugo_bin_rc=$?
+    case "${hugo_bin_rc}" in
+      0)
+        EXTRAS_INSTALLED=1
+        report_extras
+        return 0
+        ;;
+      3)
+        # The binary landed, but at least one extra did not. Only the extras
+        # fall back to the user directory; the binary stays where it is.
+        commit_extras_prepared 1 || true
+        report_extras
+        return 0
+        ;;
+    esac
+    # Any other status means the privileged shell did not write the binary.
+    # Do not retry the escalation: a second run0 invocation would prompt again.
+  fi
+
+  if [ "${hugo_bin_combined}" -eq 0 ] \
+    && install_file "${hugo_bin_src}" "${HUGO_BIN_PATH}"; then
+    if [ "${hugo_bin_prepared}" -eq 1 ]; then
+      retarget_extras || true
+      commit_extras_prepared 0 || true
+      report_extras
+    fi
     return 0
   fi
   if [ "${INSTALL_DIR_EXPLICIT}" -eq 1 ] || [ "${ESCALATE_MODE}" = 'always' ]; then
@@ -1815,6 +1867,11 @@ install_binary() {
   ESCALATE_NONINTERACTIVE=0
   install_file "${hugo_bin_src}" "${HUGO_BIN_PATH}" \
     || die "cannot write to ${HUGO_BIN_PATH}."
+  if [ "${hugo_bin_prepared}" -eq 1 ]; then
+    retarget_extras || true
+    commit_extras_prepared 0 || true
+    report_extras
+  fi
 }
 
 # ---------------------------------------------------------------------------
@@ -1876,7 +1933,7 @@ generate_manpages() {
     warn "could not create a temporary directory for the manpages; skipping."
     return 1
   }
-  if ! "${HUGO_BIN_PATH}" gen man --dir "${hugo_man_pages}" \
+  if ! "${EXTRAS_BIN}" gen man --dir "${hugo_man_pages}" \
     >/dev/null 2>"${EXTRAS_MAN_TMP}/gen.log"; then
     hugo_man_error="$(head -n 1 "${EXTRAS_MAN_TMP}/gen.log" 2>/dev/null || true)"
     warn "Hugo v${RESOLVED_VERSION} could not generate manpages ('hugo gen man' failed); skipping.${hugo_man_error:+ ${hugo_man_error}}"
@@ -1946,7 +2003,7 @@ generate_completions() {
   EXTRAS_COMP_SHELLS=''
   hugo_comp_fail=0
   for hugo_comp_shell in ${COMPLETIONS}; do
-    if ! "${HUGO_BIN_PATH}" completion "${hugo_comp_shell}" \
+    if ! "${EXTRAS_BIN}" completion "${hugo_comp_shell}" \
       >"${EXTRAS_COMP_TMP}/${hugo_comp_shell}" 2>"${EXTRAS_COMP_TMP}/${hugo_comp_shell}.log"; then
       warn "Hugo v${RESOLVED_VERSION} could not generate ${hugo_comp_shell} completions; skipping."
       hugo_comp_fail=1
@@ -2025,20 +2082,70 @@ commit_extras_privileged() {
   ' "$@"
 }
 
-# install_extras -- install the requested manpages and completions. Every
-# failure is contained here so a broken extra never fails the Hugo install.
-install_extras() {
+# commit_binary_and_extras SRC MANIFEST -- write the binary and every prepared
+# extra in one privileged shell. Exits 0 when both succeeded, 3 when the binary
+# was written but at least one extra failed, and non-zero otherwise.
+commit_binary_and_extras() {
+  hugo_cbe_src="$1"
+  hugo_cbe_manifest="$2"
+  set --
+  while IFS= read -r hugo_cbe_dest && IFS= read -r hugo_cbe_pair_src; do
+    set -- "$@" "${hugo_cbe_dest}" "${hugo_cbe_pair_src}"
+  done <"${hugo_cbe_manifest}"
+  run_privileged '
+    set -e
+    umask 022
+    bin_src=$1
+    bin_dest=$2
+    shift 2
+    mkdir -p "$(dirname "$bin_dest")" || exit 2
+    tmp="$bin_dest.tmp.$$"
+    trap "rm -f \"$tmp\"" EXIT HUP INT TERM
+    cp "$bin_src" "$tmp" || exit 2
+    chmod 755 "$tmp" || exit 2
+    mv -f "$tmp" "$bin_dest" || exit 2
+    trap - EXIT HUP INT TERM
+    failed=0
+    while [ "$#" -ge 2 ]; do
+      dest=$1
+      src=$2
+      shift 2
+      tmp="$dest.tmp.$$"
+      if mkdir -p "$(dirname "$dest")" 2>/dev/null &&
+        cp "$src" "$tmp" 2>/dev/null &&
+        chmod 644 "$tmp" 2>/dev/null &&
+        mv -f "$tmp" "$dest" 2>/dev/null; then
+        :
+      else
+        rm -f "$tmp" 2>/dev/null || true
+        failed=1
+      fi
+    done
+    [ "$failed" -eq 0 ] || exit 3
+  ' "${hugo_cbe_src}" "${HUGO_BIN_PATH}" "$@"
+}
+
+# extras_requested -- true when manpages or completions were requested
+extras_requested() {
+  [ "${MANPAGES}" -eq 1 ] || [ -n "${COMPLETIONS}" ]
+}
+
+# prepare_extras -- resolve the share directory, generate the requested extras
+# with $EXTRAS_BIN, and build a manifest of destination/source pairs. Returns 0
+# when there is something to write; EXTRAS_MANIFEST then names the manifest.
+prepare_extras() {
   COMPLETIONS_INSTALLED=''
   EXTRAS_MAN_COUNT=0
   EXTRAS_COMP_SHELLS=''
-  if [ "${MANPAGES}" -ne 1 ] && [ -z "${COMPLETIONS}" ]; then
-    return 0
-  fi
+  EXTRAS_MANIFEST=''
+  EXTRAS_INSTALLED=0
+  hugo_share_writable=0
+  extras_requested || return 1
 
   EXTRAS_TMP="$(mktemp -d 2>/dev/null || mktemp -d -t hugo-extras.XXXXXX 2>/dev/null || true)"
   if [ -z "${EXTRAS_TMP}" ]; then
     warn "could not create a temporary directory for the extras; skipping manpages and completions."
-    return 0
+    return 1
   fi
   EXTRAS_MAN_TMP="${EXTRAS_TMP}/man"
   EXTRAS_COMP_TMP="${EXTRAS_TMP}/completions"
@@ -2047,7 +2154,8 @@ install_extras() {
   SHARE_DIR="$(resolve_share_dir)" || {
     warn "could not determine a share directory; skipping manpages and completions."
     rm -rf "${EXTRAS_TMP}"
-    return 0
+    EXTRAS_TMP=''
+    return 1
   }
   if [ "${GO_OS}" = 'windows' ]; then
     SHARE_DIR="$(cygpath -u "${SHARE_DIR}" 2>/dev/null || printf '%s' "${SHARE_DIR}")"
@@ -2065,62 +2173,98 @@ install_extras() {
   fi
   if [ "${EXTRAS_MAN_COUNT}" -eq 0 ] && [ -z "${EXTRAS_COMP_SHELLS}" ]; then
     rm -rf "${EXTRAS_TMP}"
-    return 0
+    EXTRAS_TMP=''
+    return 1
   fi
 
-  hugo_extras_manifest="${EXTRAS_TMP}/manifest"
-  hugo_extras_installed=0
+  EXTRAS_MANIFEST="${EXTRAS_TMP}/manifest"
+  build_extras_manifest "${EXTRAS_MANIFEST}" || {
+    rm -rf "${EXTRAS_TMP}"
+    EXTRAS_TMP=''
+    EXTRAS_MANIFEST=''
+    return 1
+  }
+  return 0
+}
+
+# retarget_extras -- recompute SHARE_DIR and rebuild the manifest after the
+# binary landed somewhere else (for example, the user-directory fallback).
+retarget_extras() {
+  [ -n "${EXTRAS_MANIFEST}" ] || return 1
+  SHARE_DIR="$(resolve_share_dir)" || return 1
+  if [ "${GO_OS}" = 'windows' ]; then
+    SHARE_DIR="$(cygpath -u "${SHARE_DIR}" 2>/dev/null || printf '%s' "${SHARE_DIR}")"
+  fi
+  hugo_share_system="${SHARE_DIR}"
+  hugo_share_tool="${ESCALATE_NAME}"
+  build_extras_manifest "${EXTRAS_MANIFEST}"
+}
+
+# commit_extras_prepared PRIVILEGED_TRIED -- write the prepared manifest,
+# escalating when the share directory is not writable. PRIVILEGED_TRIED=1 means
+# the caller already tried a privileged write that failed, so only the
+# user-directory fallback remains.
+commit_extras_prepared() {
+  hugo_cep_tried="${1:-0}"
+  [ -n "${EXTRAS_MANIFEST}" ] || return 0
   hugo_share_writable=0
   if can_install_to "${SHARE_DIR}"; then
     hugo_share_writable=1
   fi
-  if build_extras_manifest "${hugo_extras_manifest}"; then
-    if [ "${hugo_share_writable}" -eq 1 ]; then
-      if commit_extras_direct "${hugo_extras_manifest}"; then
-        hugo_extras_installed=1
-      fi
-    elif [ -n "${ESCALATE_CMD}" ]; then
-      note "${SHARE_DIR} is not writable; installing with ${ESCALATE_NAME} (you may be asked for a password once)."
-      if commit_extras_privileged "${hugo_extras_manifest}"; then
-        hugo_extras_installed=1
-      fi
+  if [ "${hugo_share_writable}" -eq 1 ]; then
+    if commit_extras_direct "${EXTRAS_MANIFEST}"; then
+      EXTRAS_INSTALLED=1
+    fi
+  elif [ "${hugo_cep_tried}" -eq 0 ] && [ -n "${ESCALATE_CMD}" ]; then
+    note "${SHARE_DIR} is not writable; installing with ${ESCALATE_NAME} (you may be asked for a password once)."
+    if commit_extras_privileged "${EXTRAS_MANIFEST}"; then
+      EXTRAS_INSTALLED=1
     fi
   fi
 
   # A default share directory follows the binary back to the user when the
   # privileged extras write fails. An explicit --share-dir, --escalate, or
   # --system never falls back.
-  if [ "${hugo_extras_installed}" -eq 0 ] && [ "${hugo_share_explicit}" -eq 0 ] \
+  if [ "${EXTRAS_INSTALLED}" -eq 0 ] && [ "${hugo_share_explicit:-0}" -eq 0 ] \
     && [ "${ESCALATE_MODE}" != 'always' ] && [ "${SYSTEM_ONLY}" -ne 1 ] \
     && [ -n "${HOME:-}" ]; then
     hugo_share_user="${HOME}/.local/share"
     if [ "${SHARE_DIR}" != "${hugo_share_user}" ] \
       && can_install_to "${hugo_share_user}" \
       && SHARE_DIR="${hugo_share_user}" \
-      && build_extras_manifest "${hugo_extras_manifest}" \
-      && commit_extras_direct "${hugo_extras_manifest}"; then
-      hugo_extras_installed=1
+      && build_extras_manifest "${EXTRAS_MANIFEST}" \
+      && commit_extras_direct "${EXTRAS_MANIFEST}"; then
+      EXTRAS_INSTALLED=1
       warn "could not install extras into ${hugo_share_system}${hugo_share_tool:+ with ${hugo_share_tool}}; using ${hugo_share_user} instead."
     fi
   fi
-  if [ "${hugo_extras_installed}" -eq 0 ] && [ "${SHARE_DIR}" != "${hugo_share_system}" ]; then
+  if [ "${EXTRAS_INSTALLED}" -eq 0 ] && [ -n "${hugo_share_system:-}" ] \
+    && [ "${SHARE_DIR}" != "${hugo_share_system}" ]; then
     SHARE_DIR="${hugo_share_system}"
   fi
+  [ "${EXTRAS_INSTALLED}" -eq 1 ]
+}
 
-  if [ "${hugo_extras_installed}" -eq 0 ]; then
-    if [ "${hugo_share_writable}" -eq 0 ]; then
-      if [ "${MANPAGES}" -eq 1 ] && [ "${EXTRAS_MAN_COUNT}" -gt 0 ]; then
+# report_extras -- print the installed extras and remove the temporary
+# directory. Failures are reported, never fatal.
+report_extras() {
+  if [ "${EXTRAS_INSTALLED}" -ne 1 ]; then
+    if [ "${hugo_share_writable:-0}" -eq 0 ]; then
+      if [ "${MANPAGES}" -eq 1 ] && [ "${EXTRAS_MAN_COUNT:-0}" -gt 0 ]; then
         warn "cannot write to ${SHARE_DIR}; skipping manpages."
       fi
-      if [ -n "${EXTRAS_COMP_SHELLS}" ]; then
+      if [ -n "${EXTRAS_COMP_SHELLS:-}" ]; then
         warn "could not write ${SHARE_DIR}; skipping completions."
       fi
     fi
-    rm -rf "${EXTRAS_TMP}"
+    if [ -n "${EXTRAS_TMP:-}" ]; then
+      rm -rf "${EXTRAS_TMP}"
+      EXTRAS_TMP=''
+    fi
     return 0
   fi
 
-  if [ "${MANPAGES}" -eq 1 ] && [ "${EXTRAS_MAN_COUNT}" -gt 0 ]; then
+  if [ "${MANPAGES}" -eq 1 ] && [ "${EXTRAS_MAN_COUNT:-0}" -gt 0 ]; then
     note "installed ${EXTRAS_MAN_COUNT} manpage(s) in ${SHARE_DIR}/man/man1."
     if [ -n "${HOME:-}" ]; then
       case "${SHARE_DIR}" in
@@ -2132,7 +2276,7 @@ install_extras() {
     fi
   fi
 
-  if [ -n "${EXTRAS_COMP_SHELLS}" ]; then
+  if [ -n "${EXTRAS_COMP_SHELLS:-}" ]; then
     COMPLETIONS_INSTALLED="${EXTRAS_COMP_SHELLS}"
     for hugo_done_shell in ${EXTRAS_COMP_SHELLS}; do
       note "installed ${hugo_done_shell} completions in $(completion_target "${hugo_done_shell}")."
@@ -2153,7 +2297,21 @@ install_extras() {
     esac
   fi
 
-  rm -rf "${EXTRAS_TMP}"
+  if [ -n "${EXTRAS_TMP:-}" ]; then
+    rm -rf "${EXTRAS_TMP}"
+    EXTRAS_TMP=''
+  fi
+  return 0
+}
+
+# install_extras -- prepare and install the requested manpages and completions.
+# Every failure is contained here so a broken extra never fails the install.
+install_extras() {
+  EXTRAS_DONE=1
+  EXTRAS_BIN="${HUGO_BIN_PATH}"
+  prepare_extras || return 0
+  commit_extras_prepared 0 || true
+  report_extras
   return 0
 }
 
@@ -2198,7 +2356,7 @@ write_github_path() {
 
 # finish -- print outputs/env and exit successfully
 finish() {
-  install_extras || true
+  [ "${EXTRAS_DONE}" -eq 1 ] || install_extras || true
   if [ "${PRINT_ENV}" -eq 0 ] && [ "${PRINT_PATH}" -eq 0 ]; then
     if ! printf '%s' "${PATH:-}" | tr ':' '\n' | grep -Fqx "${INSTALL_DIR}"; then
       note "${INSTALL_DIR} is not on PATH; add it to your shell profile:"
