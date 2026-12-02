@@ -96,6 +96,12 @@ function Invoke-Sass {
   }
 }
 
+function Invoke-SassInMemory {
+  param([string[]]$Arguments = @())
+  $all = @($baseArgs) + @($Arguments)
+  return Invoke-InstallerScript -ScriptPath $installer -Arguments $all -WorkDirectory $work -InMemory
+}
+
 function Case {
   param([string]$Name, [scriptblock]$Body)
   if (-not [string]::IsNullOrEmpty($Filter) -and $Name -notmatch $Filter) {
@@ -505,6 +511,35 @@ try {
     } finally {
       [Environment]::SetEnvironmentVariable('Path', $savedPath, 'User')
     }
+  }
+
+  # -------------------------------------------------------------------------
+  # In-memory execution and elevation
+  # -------------------------------------------------------------------------
+
+  Case 'in-memory dry-run keeps the host alive' {
+    $result = Invoke-SassInMemory @('-User', '-DryRun', '-Version', '1.108.2')
+    Assert-ExitCode $result
+    Assert-Contains $result.Output 'version=1.108.2'
+    Assert-Contains $result.Output 'IN-MEMORY-SENTINEL'
+  }
+
+  Case 'in-memory elevation helper installs and uninstalls without UAC' {
+    $dir = New-InstallDir 'install-inmemory-elevation'
+    $install = Invoke-SassInMemory @('-Version', '1.108.2', '-InstallDir', $dir, '-Yes', '-NoPath', '-TestElevation')
+    Assert-ExitCode $install
+    Assert-Contains $install.Output 'IN-MEMORY-SENTINEL'
+    Assert-Contains $install.Output 'test elevation mode'
+    Assert-FileExists (Join-Path $dir 'sass.bat')
+    Assert-NotContains $install.Output "-File ''"
+    Assert-NotContains $install.Output 'The path is empty'
+    Assert-NotContains $install.Output 'the privileged write failed'
+
+    $remove = Invoke-SassInMemory @('-Uninstall', '-InstallDir', $dir, '-Yes', '-NoPath', '-TestElevation')
+    Assert-ExitCode $remove
+    Assert-Contains $remove.Output 'IN-MEMORY-SENTINEL'
+    Assert-Contains $remove.Output 'test elevation mode'
+    Assert-FileMissing (Join-Path $dir 'sass.bat')
   }
 
   # -------------------------------------------------------------------------

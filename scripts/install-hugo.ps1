@@ -153,6 +153,11 @@
   Exit status: 0 on success, 1 on error. A declined UAC prompt or a cancelled
   update exits 0 when a usable user directory remains.
 
+  The script supports in-memory execution (irm ... | iex, Invoke-Expression,
+  and [scriptblock]::Create). The elevated helper is generated in the temp
+  directory, so it does not rely on $PSCommandPath, and the script does not
+  call exit in that mode, which would close the user's PowerShell window.
+
   Windows 7 is best effort: Windows PowerShell 5.1 runs, but Hugo releases
   after v0.118.2 and current Dart Sass builds generally require Windows 10 or
   newer. The script warns instead of refusing so an old, working release can
@@ -205,6 +210,7 @@ param(
   # Internal hooks used by the elevated write helper and the test harness.
   [Parameter(DontShow = $true)][string]$ElevatedManifest = '',
   [Parameter(DontShow = $true)][string]$ElevatedResult = '',
+  [Parameter(DontShow = $true)][switch]$TestElevation,
   [Parameter(DontShow = $true)][string]$PromptResponse = '',
   [Parameter(DontShow = $true)][string]$PathScope = '',
   [Parameter(DontShow = $true)][string]$RepoUrl = '',
@@ -232,6 +238,7 @@ $script:WorkDir = ''
 $script:SystemOnly = $System.IsPresent
 $script:UserOnly = $User.IsPresent
 $script:NeedsElevation = $false
+$script:TestElevationMode = $false
 $script:ResolvedVersion = ''
 $script:ResolvedAsset = ''
 $script:AssetEdition = 'standard'
@@ -353,6 +360,11 @@ Windows notes:
   downloading, verification, and extraction stay in the non-elevated parent.
   Declining UAC falls back to the user directory unless -System or -Escalate
   was requested.
+
+  When the script is piped to Invoke-Expression (irm ... | iex), the elevated
+  helper is generated in the temp directory and launched through
+  -EncodedCommand, so it does not depend on $PSCommandPath. The script also
+  avoids exit in that mode, so the PowerShell window stays open.
 
   Windows 7 is best effort: Hugo releases after v0.118.2 generally require
   Windows 10 or newer. The script warns instead of refusing.
@@ -1124,6 +1136,112 @@ function Write-Utf8NoBom {
   [IO.File]::WriteAllText($Path, $Text, [Text.UTF8Encoding]::new($false))
 }
 
+function Get-FileSha256 {
+  param([string]$Path)
+  $sha = [Security.Cryptography.SHA256]::Create()
+  try {
+    $stream = [IO.File]::OpenRead($Path)
+    try {
+      $hash = $sha.ComputeHash($stream)
+    } finally {
+      $stream.Dispose()
+    }
+  } finally {
+    $sha.Dispose()
+  }
+  return [BitConverter]::ToString($hash).Replace('-', '').ToLowerInvariant()
+}
+
+function ConvertTo-Base64Literal {
+  param([string]$Value)
+  return [Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes($Value))
+}
+
+# The elevated process cannot re-run this script when the script was piped to
+# Invoke-Expression: $PSCommandPath is empty in that mode. Build a self-contained
+# helper instead, and pass a small bootstrap through -EncodedCommand. The helper
+# and the manifest are hash-checked before use so a tampered temp file cannot
+# run as the elevated user.
+function New-ElevatedHelperText {
+  $names = @(
+    'Test-SafeRoot',
+    'Test-PathUnder',
+    'Copy-FileAtomic',
+    'Copy-TreeSafe',
+    'Invoke-ManifestOperations',
+    'Write-Utf8NoBom',
+    'Invoke-ElevatedChild',
+    'Get-PathRegistryView',
+    'Get-MachinePathKey',
+    'Get-PathEntries',
+    'Set-PathEntries',
+    'Test-PathEntry',
+    'Add-PathEntry',
+    'Remove-PathEntry',
+    'Send-EnvironmentChange'
+  )
+  $builder = New-Object Text.StringBuilder
+  foreach ($name in $names) {
+    $definition = (Get-Command -Name $name -CommandType Function -ErrorAction Stop).Definition
+    [void]$builder.AppendLine("function $name {")
+    [void]$builder.AppendLine($definition)
+    [void]$builder.AppendLine('}')
+  }
+  return $builder.ToString()
+}
+
+function New-ElevatedBootstrap {
+  param(
+    [string]$HelperPath,
+    [string]$HelperHash,
+    [string]$ManifestPath,
+    [string]$ManifestHash,
+    [string]$ResultPath
+  )
+  $template = @'
+$ErrorActionPreference = 'Stop'
+$helperPath = [Text.Encoding]::UTF8.GetString([Convert]::FromBase64String('__HELPER__'))
+$helperHash = '__HELPER_HASH__'
+$manifestPath = [Text.Encoding]::UTF8.GetString([Convert]::FromBase64String('__MANIFEST__'))
+$manifestHash = '__MANIFEST_HASH__'
+$resultPath = [Text.Encoding]::UTF8.GetString([Convert]::FromBase64String('__RESULT__'))
+function Read-ElevatedVerifiedText {
+  param([string]$Path, [string]$ExpectedHash, [string]$Label)
+  $bytes = [IO.File]::ReadAllBytes($Path)
+  $sha = [Security.Cryptography.SHA256]::Create()
+  try {
+    $hash = $sha.ComputeHash($bytes)
+  } finally {
+    $sha.Dispose()
+  }
+  $actual = [BitConverter]::ToString($hash).Replace('-', '').ToLowerInvariant()
+  if ($actual -ne $ExpectedHash) {
+    throw "the elevated $Label failed its integrity check."
+  }
+  return [Text.Encoding]::UTF8.GetString($bytes)
+}
+try {
+  # Read each file once and hash the same bytes that are executed, so a
+  # swapped temp file cannot pass the check and then run different content.
+  $helperText = Read-ElevatedVerifiedText $helperPath $helperHash 'helper'
+  $manifestText = Read-ElevatedVerifiedText $manifestPath $manifestHash 'manifest'
+  Invoke-Expression $helperText
+  exit (Invoke-ElevatedChild -ManifestPath $manifestPath -ResultPath $resultPath -ManifestJson $manifestText)
+} catch {
+  $failure = @{ success = $false; errors = @($_.Exception.Message) } | ConvertTo-Json -Depth 5
+  [IO.File]::WriteAllText($resultPath, $failure, [Text.UTF8Encoding]::new($false))
+  exit 1
+}
+'@
+  $text = $template
+  $text = $text.Replace('__HELPER__', (ConvertTo-Base64Literal $HelperPath))
+  $text = $text.Replace('__HELPER_HASH__', $HelperHash)
+  $text = $text.Replace('__MANIFEST__', (ConvertTo-Base64Literal $ManifestPath))
+  $text = $text.Replace('__MANIFEST_HASH__', $ManifestHash)
+  $text = $text.Replace('__RESULT__', (ConvertTo-Base64Literal $ResultPath))
+  return $text
+}
+
 function Invoke-ElevatedManifest {
   param($Manifest)
 
@@ -1131,7 +1249,9 @@ function Invoke-ElevatedManifest {
   $tempRoot = [IO.Path]::GetTempPath()
   $manifestPath = Join-Path $tempRoot "$script:ToolName-manifest-$id.json"
   $resultPath = Join-Path $tempRoot "$script:ToolName-result-$id.json"
+  $helperPath = Join-Path $tempRoot "$script:ToolName-elevated-$id.ps1"
   Write-Utf8NoBom $manifestPath (($Manifest | ConvertTo-Json -Depth 8))
+  Write-Utf8NoBom $helperPath (New-ElevatedHelperText)
 
   try {
     $executable = ''
@@ -1142,15 +1262,26 @@ function Invoke-ElevatedManifest {
       $executable = Join-Path $PSHOME $name
     }
 
-    $arguments = '-NoProfile -ExecutionPolicy Bypass -File "{0}" -ElevatedManifest "{1}" -ElevatedResult "{2}"' -f `
-      $PSCommandPath, $manifestPath, $resultPath
+    $bootstrap = New-ElevatedBootstrap `
+      -HelperPath $helperPath `
+      -HelperHash (Get-FileSha256 $helperPath) `
+      -ManifestPath $manifestPath `
+      -ManifestHash (Get-FileSha256 $manifestPath) `
+      -ResultPath $resultPath
+    $encoded = [Convert]::ToBase64String([Text.Encoding]::Unicode.GetBytes($bootstrap))
+    $arguments = "-NoProfile -ExecutionPolicy Bypass -EncodedCommand $encoded"
 
     $startInfo = New-Object Diagnostics.ProcessStartInfo
     $startInfo.FileName = $executable
     $startInfo.Arguments = $arguments
-    $startInfo.UseShellExecute = $true
-    $startInfo.Verb = 'runas'
-    $startInfo.WindowStyle = 'Normal'
+    if ($script:TestElevationMode) {
+      $startInfo.UseShellExecute = $false
+      $startInfo.CreateNoWindow = $true
+    } else {
+      $startInfo.UseShellExecute = $true
+      $startInfo.Verb = 'runas'
+      $startInfo.WindowStyle = 'Normal'
+    }
 
     try {
       $process = [Diagnostics.Process]::Start($startInfo)
@@ -1172,16 +1303,20 @@ function Invoke-ElevatedManifest {
       Errors = @($result.errors | Where-Object { -not [string]::IsNullOrEmpty($_) })
     }
   } finally {
+    if (Test-Path -LiteralPath $helperPath) { Remove-Item -LiteralPath $helperPath -Force -ErrorAction SilentlyContinue }
     if (Test-Path -LiteralPath $manifestPath) { Remove-Item -LiteralPath $manifestPath -Force -ErrorAction SilentlyContinue }
     if (Test-Path -LiteralPath $resultPath) { Remove-Item -LiteralPath $resultPath -Force -ErrorAction SilentlyContinue }
   }
 }
 
 function Invoke-ElevatedChild {
-  param([string]$ManifestPath, [string]$ResultPath)
+  param([string]$ManifestPath, [string]$ResultPath, [string]$ManifestJson = '')
   $result = @{ success = $false; errors = @() }
   try {
-    $manifest = [IO.File]::ReadAllText($ManifestPath, [Text.UTF8Encoding]::new($false)) | ConvertFrom-Json
+    if ([string]::IsNullOrEmpty($ManifestJson)) {
+      $ManifestJson = [IO.File]::ReadAllText($ManifestPath, [Text.UTF8Encoding]::new($false))
+    }
+    $manifest = $ManifestJson | ConvertFrom-Json
     Invoke-ManifestOperations $manifest $true
     $result.success = $true
   } catch {
@@ -1195,10 +1330,14 @@ function Invoke-ElevatedChild {
 
 function Invoke-WriteManifest {
   param($Manifest)
-  if ($script:NeedsElevation) {
+  if ($script:NeedsElevation -or $script:TestElevationMode) {
     $root = ''
     if (@($Manifest.roots).Count -gt 0) { $root = [string]@($Manifest.roots)[0] }
-    Write-Note "$root is not writable; requesting one UAC prompt for the file operation."
+    if ($script:TestElevationMode) {
+      Write-Note 'test elevation mode: running the privileged helper without a UAC prompt.'
+    } else {
+      Write-Note "$root is not writable; requesting one UAC prompt for the file operation."
+    }
     $result = Invoke-ElevatedManifest $Manifest
     if ($result.Success) { return @{ Success = $true; Cancelled = $false } }
     return $result
@@ -2669,6 +2808,7 @@ function Invoke-Main {
   $script:PrintPathMode = $PrintPath.IsPresent
   $script:DryRunMode = $DryRun.IsPresent
   $script:NoEscalateMode = $NoEscalate.IsPresent
+  $script:TestElevationMode = $TestElevation.IsPresent
   $script:LegacyWindows = Test-LegacyWindows
 
   if ($Help) {
@@ -2806,5 +2946,13 @@ if ($MyInvocation.InvocationName -ne '.') {
       Remove-Item -LiteralPath $script:WorkDir -Recurse -Force -ErrorAction SilentlyContinue
     }
   }
-  exit $exitCode
+  if ([string]::IsNullOrEmpty($PSCommandPath)) {
+    # The script came from memory (irm ... | iex, Invoke-Expression, or a
+    # script block). Calling exit here would close the user's PowerShell
+    # window, so publish the status instead.
+    $global:LASTEXITCODE = $exitCode
+    [Environment]::ExitCode = $exitCode
+  } else {
+    exit $exitCode
+  }
 }

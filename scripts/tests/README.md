@@ -66,7 +66,14 @@ transient HTTP retries, install/skip/force/update flows, extras under
 `<InstallDir>\share`, persistent PATH updates (the real `User` scope,
 snapshotted and restored), uninstall (including empty-directory cleanup),
 `GITHUB_OUTPUT`/`GITHUB_PATH`, and the
-`HUGO_*`/`DART_SASS_*` environment variables. The helpers default
+`HUGO_*`/`DART_SASS_*` environment variables.
+
+The in-memory cases load the installer with `[scriptblock]::Create`, so
+`$PSCommandPath` is empty like `irm ... | iex`. They run the privileged helper
+through the hidden `-TestElevation` switch (no UAC prompt), assert that the
+`-File ''` failure is gone, and print a sentinel afterwards to prove the
+installer did not close the host. Real UAC still needs an interactive desktop
+and a person to approve the prompt. The helpers default
 `HUGO_NO_PATH`/`DART_SASS_NO_PATH` to `1` and clear the inherited
 `GITHUB_PATH`/`GITHUB_OUTPUT`, so a test run leaves the real PATH and the
 runner's workflow files unchanged.

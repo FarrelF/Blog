@@ -145,7 +145,8 @@ function Invoke-InstallerScript {
     [string]$ScriptPath,
     [string[]]$Arguments = @(),
     [string]$WorkDirectory = '',
-    [hashtable]$Environment = @{}
+    [hashtable]$Environment = @{},
+    [switch]$InMemory
   )
 
   if ([string]::IsNullOrEmpty($WorkDirectory)) {
@@ -154,14 +155,37 @@ function Invoke-InstallerScript {
   $id = [Guid]::NewGuid().ToString('N')
   $outFile = Join-Path $WorkDirectory "stdout-$id.txt"
   $errFile = Join-Path $WorkDirectory "stderr-$id.txt"
+  $wrapperPath = Join-Path $WorkDirectory "inmemory-$id.ps1"
 
   $quoted = @()
   foreach ($argument in $Arguments) {
     $quoted += (Quote-ProcessArgument ([string]$argument))
   }
-  $argumentLine = '-NoProfile -ExecutionPolicy Bypass -File ' + (Quote-ProcessArgument $ScriptPath)
-  if ($quoted.Count -gt 0) {
-    $argumentLine = $argumentLine + ' ' + ($quoted -join ' ')
+
+  if ($InMemory) {
+    # Run the installer through [ScriptBlock]::Create so $PSCommandPath is
+    # empty, like `irm ... | iex`. The sentinel after the call proves the
+    # installer did not terminate the host with exit.
+    $scriptLiteral = $ScriptPath.Replace("'", "''")
+    $invocation = '& ([ScriptBlock]::Create($code))'
+    if ($quoted.Count -gt 0) {
+      $invocation = $invocation + ' ' + ($quoted -join ' ')
+    }
+    $wrapper = @"
+`$ErrorActionPreference = 'Stop'
+`$code = [IO.File]::ReadAllText('$scriptLiteral', [Text.UTF8Encoding]::new(`$false))
+$invocation
+`$installerExit = `$LASTEXITCODE
+Write-Output 'IN-MEMORY-SENTINEL'
+exit `$installerExit
+"@
+    [IO.File]::WriteAllText($wrapperPath, $wrapper, [Text.UTF8Encoding]::new($false))
+    $argumentLine = '-NoProfile -ExecutionPolicy Bypass -File ' + (Quote-ProcessArgument $wrapperPath)
+  } else {
+    $argumentLine = '-NoProfile -ExecutionPolicy Bypass -File ' + (Quote-ProcessArgument $ScriptPath)
+    if ($quoted.Count -gt 0) {
+      $argumentLine = $argumentLine + ' ' + ($quoted -join ' ')
+    }
   }
 
   # Keep the suites from touching the real persistent PATH by default. The
@@ -192,6 +216,9 @@ function Invoke-InstallerScript {
   } finally {
     foreach ($key in $saved.Keys) {
       [Environment]::SetEnvironmentVariable($key, $saved[$key])
+    }
+    if ($InMemory -and (Test-Path -LiteralPath $wrapperPath)) {
+      Remove-Item -LiteralPath $wrapperPath -Force -ErrorAction SilentlyContinue
     }
   }
 
