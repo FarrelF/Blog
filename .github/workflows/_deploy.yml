@@ -53,12 +53,12 @@ jobs:
           name: ${{ inputs.artifact-name }}
 
       - name: Setup Mise
-        uses: jdx/mise-action@v4
+        uses: jdx/mise-action@v5
         with:
           install: false
 
       - name: Installing Thumper
-        run: mise use ubi:kaaveland/thumper@latest
+        run: mise use github:kaaveland/thumper@latest
 
       - name: Decompressing Files
         run: tar -I 'zstd -T0' -xvf files.tar.zst
