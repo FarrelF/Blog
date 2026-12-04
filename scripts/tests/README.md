@@ -60,12 +60,14 @@ Useful options:
 - `-Keep` keeps the temporary workspace for debugging.
 
 The suites cover help and validation errors, dry-run asset naming for old Hugo
-releases, the Extended/Deploy edition chain, latest resolution, checksum and
-GitHub digest verification, checksum/digest mismatches, zip-slip rejection,
-transient HTTP retries, install/skip/force/update flows, extras under
-`<InstallDir>\share`, persistent PATH updates (the real `User` scope,
-snapshotted and restored), uninstall (including empty-directory cleanup),
-`GITHUB_OUTPUT`/`GITHUB_PATH`, and the
+releases, the Extended/Deploy edition chain, latest resolution, the Windows 7
+version pin and `-AllowUnsupported` override, checksum and GitHub/embedded
+digest verification, checksum/digest mismatches, staged-before-write and
+installed-binary smoke tests, the PE subsystem pre-check, zip-slip
+rejection, transient HTTP retries,
+install/skip/force/update flows, extras under `<InstallDir>\share`, persistent
+PATH updates (the real `User` scope, snapshotted and restored), uninstall
+(including empty-directory cleanup), `GITHUB_OUTPUT`/`GITHUB_PATH`, and the
 `HUGO_*`/`DART_SASS_*` environment variables.
 
 The in-memory cases load the installer with `[scriptblock]::Create`, so

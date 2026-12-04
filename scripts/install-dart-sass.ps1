@@ -14,9 +14,11 @@
   silently.
 
   Downloads are verified against the SHA-256 digest that GitHub publishes for
-  the release asset (Dart Sass 1.89.1 and newer). A mismatch aborts before
-  extraction. The extracted sass.bat is smoke tested before success is
-  reported.
+  the release asset (Dart Sass 1.89.1 and newer). The Windows 7-tested 1.77.1
+  archive predates that field, so its official SHA-256 is embedded in this
+  script for each published Windows architecture. A mismatch aborts before
+  extraction. The staged sass.bat is smoke tested on this OS before it replaces
+  an existing install.
 
 .PARAMETER Version
   Dart Sass version, with or without the "v" prefix. Default: latest
@@ -50,6 +52,13 @@
 
 .PARAMETER NoVerify
   Skip SHA-256 digest verification. The smoke test still runs.
+
+.PARAMETER AllowUnsupported
+  On Windows 7 (and other pre-Windows 10 releases), allow an explicit Dart Sass
+  version newer than the newest one tested there. Without this switch the
+  installer pins "latest" to 1.77.1 and refuses a newer explicit version. The
+  staged binary is still smoke tested, so an incompatible build cannot replace
+  a working installation.
 
 .PARAMETER Force
   Reinstall even when the requested version is already installed.
@@ -119,6 +128,13 @@
   and [scriptblock]::Create). The elevated helper is generated in the temp
   directory, so it does not rely on $PSCommandPath, and the script does not
   call exit in that mode, which would close the user's PowerShell window.
+
+  Windows 7 is best effort: Dart Sass 1.77.1 is the newest release tested
+  there; 1.77.2 and newer fail to start because their Dart SDK 3.4 runtime
+  requires Windows 10 or newer. On pre-Windows 10 systems the installer pins
+  "latest" to 1.77.1 and refuses a newer explicit version unless
+  -AllowUnsupported is passed. The staged binary is smoke tested before an
+  existing installation is replaced.
 #>
 [CmdletBinding()]
 param(
@@ -136,6 +152,7 @@ param(
 
   [switch]$Verify,
   [switch]$NoVerify,
+  [switch]$AllowUnsupported,
   [switch]$Force,
   [switch]$NoForce,
   [switch]$Yes,
@@ -160,7 +177,8 @@ param(
   [Parameter(DontShow = $true)][string]$PathScope = '',
   [Parameter(DontShow = $true)][string]$RepoUrl = '',
   [Parameter(DontShow = $true)][string]$ApiBase = '',
-  [Parameter(DontShow = $true)][string]$ReleaseBase = ''
+  [Parameter(DontShow = $true)][string]$ReleaseBase = '',
+  [Parameter(DontShow = $true)][ValidateSet('auto', 'legacy', 'modern')][string]$TestOs = 'auto'
 )
 
 $ErrorActionPreference = 'Stop'
@@ -200,6 +218,20 @@ $script:LibcArg = 'auto'
 $script:DownloaderName = 'auto'
 $script:InstallDirExplicit = $false
 $script:VersionExplicit = $false
+$script:AllowUnsupported = $AllowUnsupported.IsPresent
+$script:LegacyWindows = $false
+$script:LegacyWindowsLastSupported = '1.77.1'
+$script:LegacyWindowsFirstUnsupported = '1.77.2'
+
+# GitHub started publishing release-asset digests after Dart Sass 1.77.1, and
+# the project publishes no checksum file. Embed the official archive hashes for
+# the newest release tested on Windows 7 so the pinned legacy install is still
+# verified when the API is unavailable (or has no digest for this release).
+$script:KnownAssetDigests = @{
+  'dart-sass-1.77.1-windows-x64.zip' = '60c11d4d7600d2b074e3e17f20a2b1db5ca99c006bd64444e02f902a127bc49a'
+  'dart-sass-1.77.1-windows-ia32.zip' = '6ecc15ad9901770b6f40576698aa7f8b9781f6f588f15a535ebce1a8ff9fc9fb'
+  'dart-sass-1.77.1-windows-arm64.zip' = 'da8a307b6c338328f3dea6fa8a26251a06bf35ed88494551ee9497e6828e9ddd'
+}
 
 $script:Usage = @'
 install-dart-sass.ps1 -- install the Dart Sass CLI on Windows.
@@ -229,6 +261,10 @@ Options:
   -Libc LIBC             Only "auto" is valid on Windows.
   -NoVerify              Skip SHA-256 digest verification. The smoke test
                          still runs.
+  -AllowUnsupported      On Windows 7 (and other pre-Windows 10 releases),
+                         allow an explicit version newer than 1.77.1, the
+                         newest release tested there. Without this switch,
+                         "latest" is pinned to 1.77.1.
   -Force                 Reinstall even when the version matches.
   -Yes                   Replace an installed version or remove it without
                          asking for confirmation. $env:DART_SASS_YES is the
@@ -280,6 +316,13 @@ Windows notes:
   helper is generated in the temp directory and launched through
   -EncodedCommand, so it does not depend on $PSCommandPath. The script also
   avoids exit in that mode, so the PowerShell window stays open.
+
+  Windows 7 is best effort: Dart Sass 1.77.1 is the newest release tested
+  there; 1.77.2 and newer fail to start because the Dart SDK 3.4 runtime no
+  longer works on Windows 7. The installer pins "latest" to 1.77.1 on
+  pre-Windows 10 systems instead of downloading a release that cannot run.
+  Pass -AllowUnsupported to try a newer explicit version; the staged binary is
+  smoke tested before an existing installation is replaced.
 
 Exit status: 0 on success, 1 on error.
 '@
@@ -370,6 +413,71 @@ function Test-VersionGe {
     if ($a[$i] -lt $b[$i]) { return $false }
   }
   return $true
+}
+
+function Test-LegacyWindows {
+  try {
+    return ([Environment]::OSVersion.Version.Major -lt 10)
+  } catch {
+    return $false
+  }
+}
+
+function Set-InstallerErrorMode {
+  param([uint32]$Mode)
+  if (-not ('DartSassInstaller.NativeMethods' -as [type])) {
+    Add-Type -Namespace DartSassInstaller -Name NativeMethods -MemberDefinition @'
+[System.Runtime.InteropServices.DllImport("kernel32.dll", SetLastError = true)]
+public static extern uint SetErrorMode(uint uMode);
+'@
+  }
+  return [DartSassInstaller.NativeMethods]::SetErrorMode($Mode)
+}
+
+function Get-PortableExecutableSubsystemVersion {
+  param([string]$Path)
+
+  # The Windows loader refuses an image whose subsystem version is newer than
+  # the running OS and reports ERROR_BAD_EXE_FORMAT ("not a valid Win32
+  # application"). Windows 7 shows that as a modal dialog, so read the header
+  # first and never launch a binary the loader cannot start.
+  $stream = $null
+  try {
+    $stream = [System.IO.File]::Open($Path, [System.IO.FileMode]::Open, [System.IO.FileAccess]::Read, [System.IO.FileShare]::ReadWrite)
+    if ($stream.Length -lt 64) { return $null }
+    $reader = New-Object System.IO.BinaryReader($stream)
+    $stream.Position = 0x3C
+    $peOffset = $reader.ReadInt32()
+    if ($peOffset -lt 0 -or ($peOffset + 84) -gt $stream.Length) { return $null }
+    $stream.Position = $peOffset
+    if ($reader.ReadUInt32() -ne 0x00004550) { return $null }
+    $stream.Position = $peOffset + 24
+    $magic = $reader.ReadUInt16()
+    if ($magic -ne 0x010B -and $magic -ne 0x020B) { return $null }
+    $stream.Position = $peOffset + 24 + 48
+    $major = $reader.ReadUInt16()
+    $minor = $reader.ReadUInt16()
+    if ($major -eq 0) { return $null }
+    return [version]::new([int]$major, [int]$minor)
+  } catch {
+    return $null
+  } finally {
+    if ($null -ne $stream) { $stream.Dispose() }
+  }
+}
+
+function Get-SassImageProblem {
+  param([string]$Bat)
+
+  $dart = Join-Path (Split-Path -Parent $Bat) 'src\dart.exe'
+  if (-not (Test-Path -LiteralPath $dart)) { return '' }
+  $image = Get-PortableExecutableSubsystemVersion $dart
+  if ($null -eq $image) { return '' }
+  $os = [Environment]::OSVersion.Version
+  if ($image.Major -gt $os.Major -or ($image.Major -eq $os.Major -and $image.Minor -gt $os.Minor)) {
+    return "src\dart.exe targets Windows $($image.Major).$($image.Minor), but this system is Windows $($os.Major).$($os.Minor)"
+  }
+  return ''
 }
 
 function Get-PlatformArch {
@@ -1125,11 +1233,28 @@ function Invoke-ElevatedManifest {
     try {
       $process = [Diagnostics.Process]::Start($startInfo)
       $process.WaitForExit()
-    } catch [System.ComponentModel.Win32Exception] {
-      if ($_.Exception.NativeErrorCode -eq 1223) {
+    } catch {
+      # PowerShell wraps a Win32Exception from Process.Start in a
+      # MethodInvocationException, so a typed catch never matches here.
+      # Unwrap the chain and turn a refused UAC prompt into a clean result.
+      $inner = $_.Exception
+      $native = 0
+      while ($null -ne $inner) {
+        if ($inner -is [System.ComponentModel.Win32Exception]) {
+          $native = $inner.NativeErrorCode
+          break
+        }
+        $inner = $inner.InnerException
+      }
+      if ($native -eq 1223) {
         return @{ Success = $false; Cancelled = $true; Errors = @('elevation was cancelled') }
       }
-      throw
+      $detail = ''
+      if ($native -ne 0) {
+        try { $detail = [System.ComponentModel.Win32Exception]::new($native).Message } catch { }
+      }
+      if ([string]::IsNullOrEmpty($detail)) { $detail = $_.Exception.Message }
+      return @{ Success = $false; Cancelled = $false; Errors = @("could not start the elevated helper: $detail") }
     }
 
     if (-not (Test-Path -LiteralPath $resultPath)) {
@@ -1245,11 +1370,23 @@ function Get-InstalledSassVersion {
   param([string]$Directory)
   $bat = Join-Path $Directory 'sass.bat'
   if (-not (Test-Path -LiteralPath $bat)) { return '' }
+  # Never probe a dart.exe the loader would reject: on Windows 7 the probe
+  # blocks behind a modal loader dialog until someone dismisses it.
+  if (-not [string]::IsNullOrEmpty((Get-SassImageProblem $bat))) { return '' }
+  $errorMode = $null
+  try { $errorMode = Set-InstallerErrorMode 0x8003 } catch { }
+  $previous = $ErrorActionPreference
+  $ErrorActionPreference = 'Continue'
   try {
     $output = & $bat --version 2>&1 | Out-String
     $match = [regex]::Match($output, '(?m)^(\d+\.\d+\.\d+)')
     if ($match.Success) { return $match.Groups[1].Value }
-  } catch { }
+  } catch { } finally {
+    if ($null -ne $errorMode) {
+      try { [void](Set-InstallerErrorMode $errorMode) } catch { }
+    }
+    $ErrorActionPreference = $previous
+  }
   return ''
 }
 
@@ -1257,6 +1394,64 @@ function Test-SassLayout {
   param([string]$Directory)
   return ((Test-Path -LiteralPath (Join-Path $Directory 'sass.bat')) -and
     (Test-Path -LiteralPath (Join-Path $Directory 'src\dart.exe')))
+}
+
+function Invoke-SassSmokeTest {
+  param([string]$Bat)
+  # Reject an image the loader cannot start before touching it. On Windows 7,
+  # dart.exe 1.77.2 and newer otherwise open a modal "not a valid Win32
+  # application" dialog and block the installer until it is dismissed.
+  $imageProblem = Get-SassImageProblem $Bat
+  if (-not [string]::IsNullOrEmpty($imageProblem)) {
+    return @{
+      Success = $false
+      Output = ''
+      Version = ''
+      Code = 1
+      Detail = $imageProblem
+    }
+  }
+  # Suppress the WER dialogs an incompatible dart.exe could still leave on
+  # screen after it starts.
+  $errorMode = $null
+  try { $errorMode = Set-InstallerErrorMode 0x8003 } catch { }
+  $previous = $ErrorActionPreference
+  $ErrorActionPreference = 'Continue'
+  try {
+    $output = ''
+    $code = 0
+    try {
+      $output = (& $Bat --version 2>&1 | Out-String).Trim()
+      $code = $LASTEXITCODE
+      if ($null -eq $code) { $code = 0 }
+    } catch {
+      $code = 1
+      $output = $_.Exception.Message
+    }
+
+    $version = ''
+    if ($code -eq 0) {
+      $match = [regex]::Match($output, '(?m)^(\d+\.\d+\.\d+)')
+      if ($match.Success) { $version = $match.Groups[1].Value }
+    }
+
+    $detail = "'sass --version' exited with code $code"
+    if (-not [string]::IsNullOrEmpty($output)) {
+      $detail = "$detail and printed: $(($output -split "`r?`n")[0])"
+    }
+    return @{
+      Success = ($code -eq 0 -and -not [string]::IsNullOrEmpty($version))
+      Output = $output
+      Version = $version
+      Code = $code
+      Detail = $detail
+    }
+  } finally {
+    if ($null -ne $errorMode) {
+      try { [void](Set-InstallerErrorMode $errorMode) } catch { }
+    }
+    $ErrorActionPreference = $previous
+  }
 }
 
 function Get-SassUninstallLayout {
@@ -1697,8 +1892,13 @@ function Invoke-SassInstall {
   $arch = Get-PlatformArch
 
   if ([string]::IsNullOrEmpty($script:Version) -or $script:Version -eq 'latest') {
-    Write-Note 'resolving the latest Dart Sass release'
-    $script:Version = Resolve-LatestTag
+    if ($script:LegacyWindows -and -not $script:AllowUnsupported) {
+      $script:Version = $script:LegacyWindowsLastSupported
+      Write-Warn "Windows 7 or another pre-Windows 10 release detected: the newest Dart Sass release tested there is $($script:LegacyWindowsLastSupported). Installing that instead of latest; $($script:LegacyWindowsFirstUnsupported) and newer fail to start. Pass -AllowUnsupported to install the actual latest release."
+    } else {
+      Write-Note 'resolving the latest Dart Sass release'
+      $script:Version = Resolve-LatestTag
+    }
   }
 
   $resolved = $script:Version.Trim()
@@ -1707,6 +1907,13 @@ function Invoke-SassInstall {
     throw "invalid Dart Sass version: '$resolved'"
   }
   $script:ResolvedVersion = $resolved
+
+  if ($script:LegacyWindows -and (Test-VersionGe $resolved $script:LegacyWindowsFirstUnsupported)) {
+    if (-not $script:AllowUnsupported) {
+      throw "Dart Sass $resolved is not supported on Windows 7 or another pre-Windows 10 release: the newest release tested there is $($script:LegacyWindowsLastSupported), and $($script:LegacyWindowsFirstUnsupported) and newer fail to start. Pass -AllowUnsupported to try it anyway."
+    }
+    Write-Warn "Windows 7 or another pre-Windows 10 release detected: Dart Sass $resolved is newer than the newest tested release ($($script:LegacyWindowsLastSupported)) and is expected to fail to start; continuing because -AllowUnsupported was passed."
+  }
 
   $plan = Get-InstallDirPlan $arch
   $script:InstallDir = $plan.Path
@@ -1781,6 +1988,11 @@ function Invoke-SassInstall {
         }
         Write-Note "replacing Dart Sass $current in $script:InstallDir with $($script:ResolvedVersion)."
       }
+    } elseif (Test-SassLayout $script:InstallDir) {
+      $imageProblem = Get-SassImageProblem (Join-Path $script:InstallDir 'sass.bat')
+      if (-not [string]::IsNullOrEmpty($imageProblem)) {
+        Write-Warn "the existing Dart Sass installation in $($script:InstallDir) cannot run on this system ($imageProblem); replacing it with $($script:ResolvedVersion)."
+      }
     }
   }
 
@@ -1792,7 +2004,14 @@ function Invoke-SassInstall {
   Get-RemoteFile "$script:ReleaseBase/$($script:ResolvedVersion)/$asset" $downloadPath
 
   if ($script:VerifyFile) {
-    if (Test-VersionGe $script:ResolvedVersion '1.89.1') {
+    $knownDigest = ''
+    if ($script:KnownAssetDigests.ContainsKey($asset)) { $knownDigest = [string]$script:KnownAssetDigests[$asset] }
+    if ($knownDigest) {
+      if (-not (Test-Sha256 $knownDigest $downloadPath)) {
+        throw "SHA-256 mismatch for $asset (the SHA-256 embedded for the Windows 7-tested release does not match the downloaded archive)."
+      }
+      Write-Note 'SHA-256 verification succeeded (embedded SHA-256 for this release).'
+    } elseif (Test-VersionGe $script:ResolvedVersion '1.89.1') {
       $digest = $null
       $digestError = $null
       try {
@@ -1832,6 +2051,25 @@ function Invoke-SassInstall {
   New-Item -ItemType Directory -Path $script:StageDir -Force | Out-Null
   Copy-TreeSafe $extracted $script:StageDir
   Write-Utf8NoBom (Join-Path $script:StageDir 'sass') "#!/bin/sh`nexec `"`$(dirname `"`$0`")/sass.bat`" `"`$@`"`n"
+
+  # Smoke test the staged payload before touching an existing installation. This
+  # keeps an incompatible release (for example, a Dart SDK 3.4 build on
+  # Windows 7) from replacing a working sass.bat.
+  $stagedSmoke = Invoke-SassSmokeTest (Join-Path $script:StageDir 'sass.bat')
+  if (-not $stagedSmoke.Success) {
+    if ($script:CrossArch) {
+      Write-Warn "the staged $arch build could not be executed on this machine (expected when a cross-architecture fallback is involved): $($stagedSmoke.Detail)"
+      Write-Warn 'install emulation support (Windows on ARM x64 emulation) or use a matching architecture.'
+    } elseif ($script:LegacyWindows) {
+      throw "the Dart Sass $($script:ResolvedVersion) binary cannot run on this Windows 7 (or other pre-Windows 10) system ($($stagedSmoke.Detail)). The newest release tested there is $($script:LegacyWindowsLastSupported); install that version instead. The existing installation was not changed."
+    } else {
+      throw "the downloaded Dart Sass $($script:ResolvedVersion) binary failed to execute ($($stagedSmoke.Detail)); the existing installation was not changed."
+    }
+  } elseif ($stagedSmoke.Version -ne $script:ResolvedVersion) {
+    throw "the staged sass.bat reports version $($stagedSmoke.Version), not the requested $($script:ResolvedVersion); the existing installation was not changed."
+  } else {
+    Write-Note "staged smoke test passed: Dart Sass $($stagedSmoke.Version)"
+  }
 
   $operations = @()
   $oldSrc = Join-Path $script:InstallDir 'src'
@@ -1900,6 +2138,7 @@ function Invoke-SassInstall {
     $result = Invoke-WriteManifest $manifest
   }
   if (-not $result.Success) {
+    if ($result.Cancelled) { throw 'elevation was cancelled; nothing was changed.' }
     $detail = ''
     if ($result.Errors) {
       $messages = @($result.Errors | Where-Object { -not [string]::IsNullOrEmpty($_) })
@@ -1918,32 +2157,18 @@ function Invoke-SassInstall {
 
   Write-Note "Dart Sass payload installed in $script:InstallDir."
 
-  $smokeOutput = ''
-  $smokeCode = 0
-  try {
-    $smokeOutput = (& $installedBat --version 2>&1 | Out-String).Trim()
-    $smokeCode = $LASTEXITCODE
-    if ($null -eq $smokeCode) { $smokeCode = 0 }
-  } catch {
-    $smokeCode = 1
-    $smokeOutput = $_.Exception.Message
-  }
-  $installedVersion = ''
-  if ($smokeCode -eq 0) {
-    $match = [regex]::Match($smokeOutput, '(?m)^(\d+\.\d+\.\d+)')
-    if ($match.Success) { $installedVersion = $match.Groups[1].Value }
-  }
-
-  if ($installedVersion -and $installedVersion -eq $script:ResolvedVersion) {
+  $installedSmoke = Invoke-SassSmokeTest $installedBat
+  $installedVersion = $installedSmoke.Version
+  if ($installedSmoke.Success -and $installedVersion -eq $script:ResolvedVersion) {
     Write-Note "smoke test passed: Dart Sass $installedVersion"
   } elseif ($script:CrossArch) {
-    Write-Warn "the installed $arch build could not be executed on this machine (expected when a cross-architecture fallback is involved): 'sass --version' exited with code $smokeCode."
+    Write-Warn "the installed $arch build could not be executed on this machine (expected when a cross-architecture fallback is involved): $($installedSmoke.Detail)"
     Write-Warn 'install emulation support (Windows on ARM x64 emulation) or use a matching architecture.'
     $installedVersion = $script:ResolvedVersion
-  } elseif ($smokeCode -ne 0) {
-    throw "the installed Dart Sass binary failed to execute ('sass --version' exited with code $smokeCode)."
+  } elseif (-not $installedSmoke.Success) {
+    throw "the installed Dart Sass binary failed to execute ($($installedSmoke.Detail))."
   } elseif (-not $installedVersion) {
-    throw "could not read the installed Dart Sass version from: $smokeOutput"
+    throw "could not read the installed Dart Sass version from: $($installedSmoke.Output)"
   } else {
     throw "installed version $installedVersion does not match the requested $($script:ResolvedVersion)."
   }
@@ -1961,6 +2186,14 @@ function Invoke-Main {
   $script:DryRunMode = $DryRun.IsPresent
   $script:NoEscalateMode = $NoEscalate.IsPresent
   $script:TestElevationMode = $TestElevation.IsPresent
+  $script:AllowUnsupported = $AllowUnsupported.IsPresent
+  if ($TestOs -eq 'legacy') {
+    $script:LegacyWindows = $true
+  } elseif ($TestOs -eq 'modern') {
+    $script:LegacyWindows = $false
+  } else {
+    $script:LegacyWindows = Test-LegacyWindows
+  }
 
   if ($Help) {
     [Console]::Out.WriteLine($script:Usage)

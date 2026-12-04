@@ -88,6 +88,9 @@ function Invoke-Sass {
     $all = @($baseArgs)
     if ($BaseArguments.Count -gt 0) { $all = @($BaseArguments) }
     $all += @($Arguments)
+    # Keep the fixture cases OS-independent. Cases that exercise the Windows 7
+    # gate pass their own -TestOs value.
+    if ($all -notcontains '-TestOs') { $all += @('-TestOs', 'modern') }
     return Invoke-InstallerScript -ScriptPath $installer -Arguments $all -WorkDirectory $work
   } finally {
     foreach ($key in @($Environment.Keys)) {
@@ -99,6 +102,7 @@ function Invoke-Sass {
 function Invoke-SassInMemory {
   param([string[]]$Arguments = @())
   $all = @($baseArgs) + @($Arguments)
+  if ($all -notcontains '-TestOs') { $all += @('-TestOs', 'modern') }
   return Invoke-InstallerScript -ScriptPath $installer -Arguments $all -WorkDirectory $work -InMemory
 }
 
@@ -165,6 +169,26 @@ Write-FixtureText $corrupt 'this is not a zip archive'
 Write-ReleaseJson '1.99.1' @(
   @{ name = "dart-sass-1.99.1-windows-$assetArch.zip"; digest = 'sha256:' + (Get-Sha256Hex $corrupt) }
 )
+
+# Windows 7 gate fixtures. 1.77.1 is the newest release tested there and 1.77.2
+# is the first that fails. The 1.100.0 archive has a sass.bat that exits
+# unsuccessfully, so its staged smoke test fails before an existing install is
+# touched.
+$null = New-SassAsset '1.77.1' '1.77.1'
+$null = New-SassAsset '1.77.2' '1.77.2'
+
+$failingSass = Join-Path (Join-Path (Join-Path $fixtures 'assets') '1.100.0') "dart-sass-1.100.0-windows-$assetArch.zip"
+New-Item -ItemType Directory -Path (Split-Path -Parent $failingSass) -Force | Out-Null
+New-FakeSassZip $failingSass '1.100.0' -Fail
+Add-DigestRelease '1.100.0' $failingSass
+
+# A payload whose dart.exe declares a subsystem version newer than any current
+# Windows release. The installer must reject it from the PE header instead of
+# launching it (Windows 7 would block on a loader dialog).
+$newerWindows = Join-Path (Join-Path (Join-Path $fixtures 'assets') '1.101.0') "dart-sass-1.101.0-windows-$assetArch.zip"
+New-Item -ItemType Directory -Path (Split-Path -Parent $newerWindows) -Force | Out-Null
+New-FakeSassZip $newerWindows '1.101.0' -DartSubsystemVersion '99.0'
+Add-DigestRelease '1.101.0' $newerWindows
 
 # ---------------------------------------------------------------------------
 # Server
@@ -262,6 +286,27 @@ try {
     Assert-ExitCode $result
     Assert-Contains $result.Output 'version=1.108.2'
     Assert-Contains $result.Output "asset=dart-sass-1.108.2-windows-$assetArch.zip"
+  }
+
+  Case 'pins latest to 1.77.1 on legacy Windows' {
+    $result = Invoke-Sass @('-User', '-DryRun', '-TestOs', 'legacy')
+    Assert-ExitCode $result
+    Assert-Contains $result.Output 'version=1.77.1'
+    Assert-Contains $result.Output 'newest Dart Sass release tested there is 1.77.1'
+  }
+
+  Case 'refuses an unsupported version on legacy Windows' {
+    $result = Invoke-Sass @('-Version', '1.77.2', '-User', '-DryRun', '-TestOs', 'legacy')
+    Assert-ExitCode $result 1
+    Assert-Contains $result.Output 'Dart Sass 1.77.2 is not supported'
+    Assert-Contains $result.Output '-AllowUnsupported'
+  }
+
+  Case '-AllowUnsupported permits a newer version on legacy Windows' {
+    $result = Invoke-Sass @('-Version', '1.77.2', '-User', '-DryRun', '-TestOs', 'legacy', '-AllowUnsupported')
+    Assert-ExitCode $result
+    Assert-Contains $result.Output 'version=1.77.2'
+    Assert-Contains $result.Output 'expected to fail to start'
   }
 
   Case 'strips a leading v from the version' {
@@ -368,6 +413,43 @@ try {
     Assert-ExitCode $result
     Assert-Contains $result.Output 'predates the first release with published SHA-256 asset digests'
     Assert-FileExists (Join-Path $oldDir 'sass.bat')
+  }
+
+  Case 'verifies the embedded SHA-256 for the Windows 7 release' {
+    $legacyDir = New-InstallDir 'install-legacy-digest'
+    $result = Invoke-Sass @('-Version', '1.77.1', '-InstallDir', $legacyDir, '-Yes')
+    Assert-ExitCode $result 1
+    Assert-Contains $result.Output 'SHA-256 mismatch'
+    Assert-Contains $result.Output 'embedded'
+    Assert-FileMissing (Join-Path $legacyDir 'sass.bat')
+  }
+
+  Case 'installs the pinned 1.77.1 when verification is skipped' {
+    $legacyDir = New-InstallDir 'install-legacy'
+    $result = Invoke-Sass @('-Version', '1.77.1', '-InstallDir', $legacyDir, '-Yes', '-NoVerify', '-TestOs', 'legacy')
+    Assert-ExitCode $result
+    Assert-Contains $result.Output 'smoke test passed'
+    Assert-Contains $result.Output 'Dart Sass 1.77.1 installed at'
+  }
+
+  Case 'keeps a working install when the staged smoke test fails' {
+    $dir = New-InstallDir 'install-staged-smoke'
+    $good = Invoke-Sass @('-Version', '1.108.2', '-InstallDir', $dir, '-Yes')
+    Assert-ExitCode $good
+    $before = Get-Sha256Hex (Join-Path $dir 'sass.bat')
+    $result = Invoke-Sass @('-Version', '1.100.0', '-InstallDir', $dir, '-Yes')
+    Assert-ExitCode $result 1
+    Assert-Contains $result.Output 'existing installation was not changed'
+    Assert-Equal (Get-Sha256Hex (Join-Path $dir 'sass.bat')) $before 'sass.bat hash'
+  }
+
+  Case 'rejects a dart.exe that targets a newer Windows before running it' {
+    $dir = New-InstallDir 'install-newer-windows'
+    $result = Invoke-Sass @('-Version', '1.101.0', '-InstallDir', $dir, '-Yes')
+    Assert-ExitCode $result 1
+    Assert-Contains $result.Output 'src\dart.exe targets Windows 99.0'
+    Assert-Contains $result.Output 'existing installation was not changed'
+    Assert-FileMissing (Join-Path $dir 'sass.bat')
   }
 
   Case 'aborts on a digest mismatch' {

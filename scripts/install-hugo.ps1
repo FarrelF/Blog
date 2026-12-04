@@ -14,8 +14,8 @@
 
   Downloads are verified against the checksum file published with the release
   and, for v0.147.7 and newer, against the SHA-256 digest that GitHub publishes
-  for the release asset. A mismatch aborts before extraction. The extracted
-  hugo.exe is smoke tested before success is reported.
+  for the release asset. A mismatch aborts before extraction. The staged
+  hugo.exe is smoke tested on this OS before it replaces an existing install.
 
   The Extended and Deploy editions follow the same rules as the POSIX
   installer: Extended exists from v0.43.0 and was folded into the standard
@@ -70,6 +70,13 @@
 
 .PARAMETER NoVerify
   Skip checksum verification. The smoke test still runs.
+
+.PARAMETER AllowUnsupported
+  On Windows 7 (and other pre-Windows 10 releases), allow an explicit Hugo
+  version newer than the newest one tested there. Without this switch the
+  installer pins "latest" to v0.121.0 and refuses a newer explicit version.
+  The staged binary is still smoke tested, so an incompatible build cannot
+  replace a working installation.
 
 .PARAMETER Force
   Reinstall even when the requested version is already installed.
@@ -158,10 +165,12 @@
   directory, so it does not rely on $PSCommandPath, and the script does not
   call exit in that mode, which would close the user's PowerShell window.
 
-  Windows 7 is best effort: Windows PowerShell 5.1 runs, but Hugo releases
-  after v0.118.2 and current Dart Sass builds generally require Windows 10 or
-  newer. The script warns instead of refusing so an old, working release can
-  still be installed.
+  Windows 7 is best effort: Windows PowerShell 5.1 runs, but Hugo v0.121.1 and
+  newer fail to start because their Go 1.21.5 runtime requires Windows 10 or
+  newer. On pre-Windows 10 systems the installer pins "latest" to v0.121.0,
+  the newest release tested there, and refuses a newer explicit version unless
+  -AllowUnsupported is passed. The staged binary is smoke tested before an
+  existing installation is replaced.
 #>
 [CmdletBinding()]
 param(
@@ -184,6 +193,7 @@ param(
 
   [switch]$Verify,
   [switch]$NoVerify,
+  [switch]$AllowUnsupported,
   [switch]$Force,
   [switch]$NoForce,
   [switch]$Yes,
@@ -215,7 +225,8 @@ param(
   [Parameter(DontShow = $true)][string]$PathScope = '',
   [Parameter(DontShow = $true)][string]$RepoUrl = '',
   [Parameter(DontShow = $true)][string]$ApiBase = '',
-  [Parameter(DontShow = $true)][string]$ReleaseBase = ''
+  [Parameter(DontShow = $true)][string]$ReleaseBase = '',
+  [Parameter(DontShow = $true)][ValidateSet('auto', 'legacy', 'modern')][string]$TestOs = 'auto'
 )
 
 $ErrorActionPreference = 'Stop'
@@ -268,7 +279,10 @@ $script:CompletionsSet = $false
 $script:CompletionsOff = $false
 $script:ExtrasPlan = $null
 $script:ExtrasInstalled = @()
+$script:AllowUnsupported = $AllowUnsupported.IsPresent
 $script:LegacyWindows = $false
+$script:LegacyWindowsLastSupported = '0.121.0'
+$script:LegacyWindowsFirstUnsupported = '0.121.1'
 $script:EscalationLabel = 'none'
 
 $script:Usage = @'
@@ -304,6 +318,10 @@ Options:
   -Method METHOD         Only "auto" and "binary" are valid on Windows.
   -NoVerify              Skip checksum verification. The smoke test still
                          runs.
+  -AllowUnsupported      On Windows 7 (and other pre-Windows 10 releases),
+                         allow an explicit version newer than v0.121.0, the
+                         newest release tested there. Without this switch,
+                         "latest" is pinned to v0.121.0.
   -Force                 Reinstall even when the version matches.
   -Yes                   Replace an installed version or remove it without
                          asking for confirmation. $env:HUGO_YES is the
@@ -366,8 +384,12 @@ Windows notes:
   -EncodedCommand, so it does not depend on $PSCommandPath. The script also
   avoids exit in that mode, so the PowerShell window stays open.
 
-  Windows 7 is best effort: Hugo releases after v0.118.2 generally require
-  Windows 10 or newer. The script warns instead of refusing.
+  Windows 7 is best effort: Hugo v0.121.0 is the newest release tested there;
+  v0.121.1 and newer fail to start because the Go 1.21.5 runtime they embed no
+  longer works on Windows 7. The installer pins "latest" to v0.121.0 on
+  pre-Windows 10 systems instead of downloading a release that cannot run.
+  Pass -AllowUnsupported to try a newer explicit version; the staged binary is
+  smoke tested before an existing installation is replaced.
 
 Exit status: 0 on success, 1 on error.
 '@
@@ -507,6 +529,61 @@ function Test-LegacyWindows {
   } catch {
     return $false
   }
+}
+
+function Set-InstallerErrorMode {
+  param([uint32]$Mode)
+  if (-not ('HugoInstaller.NativeMethods' -as [type])) {
+    Add-Type -Namespace HugoInstaller -Name NativeMethods -MemberDefinition @'
+[System.Runtime.InteropServices.DllImport("kernel32.dll", SetLastError = true)]
+public static extern uint SetErrorMode(uint uMode);
+'@
+  }
+  return [HugoInstaller.NativeMethods]::SetErrorMode($Mode)
+}
+
+function Get-PortableExecutableSubsystemVersion {
+  param([string]$Path)
+
+  # The Windows loader refuses an image whose subsystem version is newer than
+  # the running OS and reports ERROR_BAD_EXE_FORMAT ("not a valid Win32
+  # application"). Windows 7 shows that as a modal dialog, so read the header
+  # first and never launch a binary the loader cannot start.
+  $stream = $null
+  try {
+    $stream = [System.IO.File]::Open($Path, [System.IO.FileMode]::Open, [System.IO.FileAccess]::Read, [System.IO.FileShare]::ReadWrite)
+    if ($stream.Length -lt 64) { return $null }
+    $reader = New-Object System.IO.BinaryReader($stream)
+    $stream.Position = 0x3C
+    $peOffset = $reader.ReadInt32()
+    if ($peOffset -lt 0 -or ($peOffset + 84) -gt $stream.Length) { return $null }
+    $stream.Position = $peOffset
+    if ($reader.ReadUInt32() -ne 0x00004550) { return $null }
+    $stream.Position = $peOffset + 24
+    $magic = $reader.ReadUInt16()
+    if ($magic -ne 0x010B -and $magic -ne 0x020B) { return $null }
+    $stream.Position = $peOffset + 24 + 48
+    $major = $reader.ReadUInt16()
+    $minor = $reader.ReadUInt16()
+    if ($major -eq 0) { return $null }
+    return [version]::new([int]$major, [int]$minor)
+  } catch {
+    return $null
+  } finally {
+    if ($null -ne $stream) { $stream.Dispose() }
+  }
+}
+
+function Get-HugoImageProblem {
+  param([string]$Binary)
+
+  $image = Get-PortableExecutableSubsystemVersion $Binary
+  if ($null -eq $image) { return '' }
+  $os = [Environment]::OSVersion.Version
+  if ($image.Major -gt $os.Major -or ($image.Major -eq $os.Major -and $image.Minor -gt $os.Minor)) {
+    return "hugo.exe targets Windows $($image.Major).$($image.Minor), but this system is Windows $($os.Major).$($os.Minor)"
+  }
+  return ''
 }
 
 function Get-PlatformArch {
@@ -1286,11 +1363,28 @@ function Invoke-ElevatedManifest {
     try {
       $process = [Diagnostics.Process]::Start($startInfo)
       $process.WaitForExit()
-    } catch [System.ComponentModel.Win32Exception] {
-      if ($_.Exception.NativeErrorCode -eq 1223) {
+    } catch {
+      # PowerShell wraps a Win32Exception from Process.Start in a
+      # MethodInvocationException, so a typed catch never matches here.
+      # Unwrap the chain and turn a refused UAC prompt into a clean result.
+      $inner = $_.Exception
+      $native = 0
+      while ($null -ne $inner) {
+        if ($inner -is [System.ComponentModel.Win32Exception]) {
+          $native = $inner.NativeErrorCode
+          break
+        }
+        $inner = $inner.InnerException
+      }
+      if ($native -eq 1223) {
         return @{ Success = $false; Cancelled = $true; Errors = @('elevation was cancelled') }
       }
-      throw
+      $detail = ''
+      if ($native -ne 0) {
+        try { $detail = [System.ComponentModel.Win32Exception]::new($native).Message } catch { }
+      }
+      if ([string]::IsNullOrEmpty($detail)) { $detail = $_.Exception.Message }
+      return @{ Success = $false; Cancelled = $false; Errors = @("could not start the elevated helper: $detail") }
     }
 
     if (-not (Test-Path -LiteralPath $resultPath)) {
@@ -2069,9 +2163,14 @@ function Get-InstalledHugoVersion {
   param([string]$Directory)
   $bin = Join-Path $Directory 'hugo.exe'
   if (-not (Test-Path -LiteralPath $bin)) { return '' }
+  # Never probe a hugo.exe the loader would reject: on Windows 7 the probe
+  # blocks behind a modal loader dialog until someone dismisses it.
+  if (-not [string]::IsNullOrEmpty((Get-HugoImageProblem $bin))) { return '' }
   # Windows PowerShell 5.1 turns redirected native stderr into a terminating
   # NativeCommandError while the preference is 'Stop' (the script default), and
   # Hugo v0.7/v0.8 write their help banner to stderr. Probe with 'Continue'.
+  $errorMode = $null
+  try { $errorMode = Set-InstallerErrorMode 0x8003 } catch { }
   $previous = $ErrorActionPreference
   $ErrorActionPreference = 'Continue'
   try {
@@ -2079,6 +2178,9 @@ function Get-InstalledHugoVersion {
     $match = [regex]::Match($output, 'v([0-9][0-9.]*)')
     if ($match.Success) { return $match.Groups[1].Value.TrimEnd('.') }
   } catch { } finally {
+    if ($null -ne $errorMode) {
+      try { [void](Set-InstallerErrorMode $errorMode) } catch { }
+    }
     $ErrorActionPreference = $previous
   }
   return ''
@@ -2092,10 +2194,22 @@ function Test-HugoLayout {
 function Invoke-HugoSmokeTest {
   param([string]$Binary)
 
+  # Reject an image the loader cannot start before touching it. On Windows 7,
+  # a binary built for Windows 10 otherwise opens a modal "not a valid Win32
+  # application" dialog and blocks the installer until it is dismissed.
+  $imageProblem = Get-HugoImageProblem $Binary
+  if (-not [string]::IsNullOrEmpty($imageProblem)) {
+    return @{ Success = $false; Output = ''; Version = ''; Detail = $imageProblem }
+  }
+
   # Windows PowerShell 5.1 turns redirected native stderr into a terminating
   # NativeCommandError while the preference is 'Stop' (the script default).
   # Hugo v0.7/v0.8 have no "version" subcommand and write the help banner to
   # stderr, so capture the probes with 'Continue' and restore afterwards.
+  # Suppress the WER dialogs an incompatible binary could still leave on
+  # screen after it starts.
+  $errorMode = $null
+  try { $errorMode = Set-InstallerErrorMode 0x8003 } catch { }
   $previous = $ErrorActionPreference
   $ErrorActionPreference = 'Continue'
   try {
@@ -2135,6 +2249,9 @@ function Invoke-HugoSmokeTest {
     } catch { }
     return @{ Success = $false; Output = ''; Version = ''; Detail = "$detail; 'hugo -h' did not print 'usage: hugo'" }
   } finally {
+    if ($null -ne $errorMode) {
+      try { [void](Set-InstallerErrorMode $errorMode) } catch { }
+    }
     $ErrorActionPreference = $previous
   }
 }
@@ -2229,7 +2346,7 @@ function Test-HugoDownload {
       $digestError = $_.Exception.Message
     }
     if ($digestError) {
-      Write-Warn "the GitHub API could not be queried for the SHA-256 digest of $AssetName (network or rate limiting); skipping verification. Pass -GitHubToken to avoid rate limits."
+      Write-Warn "the GitHub API could not be queried for the SHA-256 digest of $AssetName ($digestError); skipping verification. Pass -GitHubToken to avoid rate limits."
     } elseif (-not $digest) {
       Write-Warn "the GitHub release for v$AssetVersion publishes no SHA-256 digest for $AssetName; skipping verification."
     } elseif (-not (Test-Sha256 $digest $DownloadPath)) {
@@ -2482,9 +2599,15 @@ function Resolve-HugoInstallDir {
 function Invoke-HugoInstall {
   $arch = Get-PlatformArch
 
-  if ([string]::IsNullOrEmpty($script:Version) -or $script:Version -eq 'latest') {
-    Write-Note 'resolving the latest Hugo release'
-    $script:Version = Resolve-LatestTag
+  $latestRequested = [string]::IsNullOrEmpty($script:Version) -or $script:Version -eq 'latest'
+  if ($latestRequested) {
+    if ($script:LegacyWindows -and -not $script:AllowUnsupported) {
+      $script:Version = $script:LegacyWindowsLastSupported
+      Write-Warn "Windows 7 or another pre-Windows 10 release detected: the newest Hugo release tested there is v$($script:LegacyWindowsLastSupported). Installing that instead of latest; v$($script:LegacyWindowsFirstUnsupported) and newer fail to start. Pass -AllowUnsupported to install the actual latest release."
+    } else {
+      Write-Note 'resolving the latest Hugo release'
+      $script:Version = Resolve-LatestTag
+    }
   }
 
   $requested = $script:Version.Trim()
@@ -2494,8 +2617,11 @@ function Invoke-HugoInstall {
   }
   $script:Version = $requested
 
-  if ($script:LegacyWindows -and (Test-VersionGe $requested '0.118.3')) {
-    Write-Warn "Windows 7 detected: Hugo v$requested is built with a Go release that generally requires Windows 10 or newer; the binary may not run. Windows 7 is best effort only."
+  if ($script:LegacyWindows -and (Test-VersionGe $requested $script:LegacyWindowsFirstUnsupported)) {
+    if (-not $script:AllowUnsupported) {
+      throw "Hugo v$requested is not supported on Windows 7 or another pre-Windows 10 release: the newest release tested there is v$($script:LegacyWindowsLastSupported), and v$($script:LegacyWindowsFirstUnsupported) and newer fail to start. Pass -AllowUnsupported to try it anyway."
+    }
+    Write-Warn "Windows 7 or another pre-Windows 10 release detected: Hugo v$requested is newer than the newest tested release (v$($script:LegacyWindowsLastSupported)) and is expected to fail to start; continuing because -AllowUnsupported was passed."
   }
 
   $plan = Resolve-HugoInstallDir $arch
@@ -2616,6 +2742,11 @@ function Invoke-HugoInstall {
         }
         Write-Note "replacing Hugo v$current in $script:InstallDir with v$($script:ResolvedVersion)."
       }
+    } elseif (Test-HugoLayout $script:InstallDir) {
+      $imageProblem = Get-HugoImageProblem $binPath
+      if (-not [string]::IsNullOrEmpty($imageProblem)) {
+        Write-Warn "the existing Hugo installation in $($script:InstallDir) cannot run on this system ($imageProblem); replacing it with v$($script:ResolvedVersion)."
+      }
     }
   }
 
@@ -2663,6 +2794,23 @@ function Invoke-HugoInstall {
 
   $stagedBin = Join-Path $script:StageDir 'hugo.exe'
   Write-Note "Hugo payload staged in $script:StageDir."
+
+  # Smoke test the staged binary before touching an existing installation. This
+  # keeps an incompatible release (for example, a Go 1.21.5 Hugo build on
+  # Windows 7) from replacing a working hugo.exe.
+  $stagedSmoke = Invoke-HugoSmokeTest $stagedBin
+  if (-not $stagedSmoke.Success) {
+    if ($script:CrossArch) {
+      Write-Warn "the staged $arch build could not be executed on this machine (expected when a cross-architecture fallback is involved): $($stagedSmoke.Detail)"
+      Write-Warn 'install emulation support (Windows on ARM x64 emulation) or use a matching architecture.'
+    } elseif ($script:LegacyWindows) {
+      throw "the Hugo v$($script:ResolvedVersion) binary cannot run on this Windows 7 (or other pre-Windows 10) system ($($stagedSmoke.Detail)). The newest release tested there is v$($script:LegacyWindowsLastSupported); install that version instead. The existing installation was not changed."
+    } else {
+      throw "the downloaded Hugo v$($script:ResolvedVersion) binary failed to execute ($($stagedSmoke.Detail)); the existing installation was not changed."
+    }
+  } else {
+    Write-Note "staged smoke test passed: $($stagedSmoke.Output)"
+  }
 
   $extrasPlan = $null
   if (Test-HugoExtrasRequested) {
@@ -2760,6 +2908,7 @@ function Invoke-HugoInstall {
     $result = Invoke-WriteManifest $manifest
   }
   if (-not $result.Success) {
+    if ($result.Cancelled) { throw 'elevation was cancelled; nothing was changed.' }
     $detail = ''
     if ($result.Errors) {
       $messages = @($result.Errors | Where-Object { -not [string]::IsNullOrEmpty($_) })
@@ -2809,7 +2958,14 @@ function Invoke-Main {
   $script:DryRunMode = $DryRun.IsPresent
   $script:NoEscalateMode = $NoEscalate.IsPresent
   $script:TestElevationMode = $TestElevation.IsPresent
-  $script:LegacyWindows = Test-LegacyWindows
+  $script:AllowUnsupported = $AllowUnsupported.IsPresent
+  if ($TestOs -eq 'legacy') {
+    $script:LegacyWindows = $true
+  } elseif ($TestOs -eq 'modern') {
+    $script:LegacyWindows = $false
+  } else {
+    $script:LegacyWindows = Test-LegacyWindows
+  }
 
   if ($Help) {
     [Console]::Out.WriteLine($script:Usage)

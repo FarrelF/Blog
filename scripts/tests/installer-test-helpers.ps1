@@ -155,6 +155,7 @@ function Invoke-InstallerScript {
   $id = [Guid]::NewGuid().ToString('N')
   $outFile = Join-Path $WorkDirectory "stdout-$id.txt"
   $errFile = Join-Path $WorkDirectory "stderr-$id.txt"
+  $inFile = Join-Path $WorkDirectory "stdin-$id.txt"
   $wrapperPath = Join-Path $WorkDirectory "inmemory-$id.ps1"
 
   $quoted = @()
@@ -210,13 +211,19 @@ exit `$installerExit
   }
 
   try {
+    # Redirect stdin as well: without it a console-hosted test run inherits the
+    # console, the installer sees an interactive session, and any confirmation
+    # prompt blocks the suite forever.
+    [IO.File]::WriteAllText($inFile, '')
     $process = Start-Process -FilePath (Get-TestPowerShell) -ArgumentList $argumentLine `
+      -RedirectStandardInput $inFile `
       -RedirectStandardOutput $outFile -RedirectStandardError $errFile `
       -NoNewWindow -Wait -PassThru
   } finally {
     foreach ($key in $saved.Keys) {
       [Environment]::SetEnvironmentVariable($key, $saved[$key])
     }
+    Remove-Item -LiteralPath $inFile -Force -ErrorAction SilentlyContinue
     if ($InMemory -and (Test-Path -LiteralPath $wrapperPath)) {
       Remove-Item -LiteralPath $wrapperPath -Force -ErrorAction SilentlyContinue
     }
@@ -274,6 +281,28 @@ function New-ZipSlipFixture {
   } finally {
     $archive.Dispose()
   }
+}
+
+function Set-PeSubsystemVersion {
+  param([string]$Path, [string]$Version)
+
+  $parts = $Version.Split('.')
+  if ($parts.Count -ne 2) {
+    throw "subsystem version must be '<major>.<minor>': $Version"
+  }
+  $bytes = [IO.File]::ReadAllBytes($Path)
+  $peOffset = [BitConverter]::ToInt32($bytes, 0x3C)
+  if ([BitConverter]::ToUInt32($bytes, $peOffset) -ne 0x00004550) {
+    throw "not a PE image: $Path"
+  }
+  $optional = $peOffset + 24
+  $magic = [BitConverter]::ToUInt16($bytes, $optional)
+  if ($magic -ne 0x010B -and $magic -ne 0x020B) {
+    throw "not a PE32/PE32+ image: $Path"
+  }
+  [BitConverter]::GetBytes([uint16][int]$parts[0]).CopyTo($bytes, $optional + 48)
+  [BitConverter]::GetBytes([uint16][int]$parts[1]).CopyTo($bytes, $optional + 50)
+  [IO.File]::WriteAllBytes($Path, $bytes)
 }
 
 function New-FakeHugoExe {
@@ -356,16 +385,39 @@ $helpCode
 }
 
 function New-FakeSassZip {
-  param([string]$ZipPath, [string]$Version)
+  param([string]$ZipPath, [string]$Version, [switch]$Fail, [string]$DartSubsystemVersion = '')
 
   $source = Join-Path ([IO.Path]::GetTempPath()) ("fake-sass-" + [Guid]::NewGuid().ToString('N'))
   $root = Join-Path $source 'dart-sass'
   $src = Join-Path $root 'src'
   New-Item -ItemType Directory -Path $src -Force | Out-Null
 
-  $bat = "@echo off`r`necho $Version`r`n"
+  if ($Fail) {
+    $bat = "@echo off`r`nexit /b 1`r`n"
+  } else {
+    $bat = "@echo off`r`necho $Version`r`n"
+  }
   [IO.File]::WriteAllText((Join-Path $root 'sass.bat'), $bat, [Text.ASCIIEncoding]::new())
-  [IO.File]::WriteAllText((Join-Path $src 'dart.exe'), '', [Text.ASCIIEncoding]::new())
+  if ([string]::IsNullOrEmpty($DartSubsystemVersion)) {
+    [IO.File]::WriteAllText((Join-Path $src 'dart.exe'), '', [Text.ASCIIEncoding]::new())
+  } else {
+    # Minimal PE32 image with the requested subsystem version, so the
+    # installer's pre-flight header check can be exercised on any OS.
+    $parts = $DartSubsystemVersion.Split('.')
+    if ($parts.Count -ne 2) {
+      throw "DartSubsystemVersion must be '<major>.<minor>': $DartSubsystemVersion"
+    }
+    $image = [byte[]]::new(512)
+    $image[0] = 0x4D
+    $image[1] = 0x5A
+    [BitConverter]::GetBytes([int]0x80).CopyTo($image, 0x3C)
+    $image[0x80] = 0x50
+    $image[0x81] = 0x45
+    [BitConverter]::GetBytes([uint16]0x010B).CopyTo($image, 0x80 + 24)
+    [BitConverter]::GetBytes([uint16][int]$parts[0]).CopyTo($image, 0x80 + 24 + 48)
+    [BitConverter]::GetBytes([uint16][int]$parts[1]).CopyTo($image, 0x80 + 24 + 50)
+    [IO.File]::WriteAllBytes((Join-Path $src 'dart.exe'), $image)
+  }
   [IO.File]::WriteAllText((Join-Path $src 'sass.snapshot'), '', [Text.ASCIIEncoding]::new())
 
   New-FixtureZip $source $ZipPath

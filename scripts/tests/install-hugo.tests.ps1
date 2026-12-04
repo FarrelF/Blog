@@ -108,6 +108,9 @@ function Invoke-Hugo {
     $all = @($baseArgs)
     if ($BaseArguments.Count -gt 0) { $all = @($BaseArguments) }
     $all += @($Arguments)
+    # Keep the fixture cases OS-independent. Cases that exercise the Windows 7
+    # gate pass their own -TestOs value.
+    if ($all -notcontains '-TestOs') { $all += @('-TestOs', 'modern') }
     return Invoke-InstallerScript -ScriptPath $installer -Arguments $all -WorkDirectory $work
   } finally {
     foreach ($key in @($Environment.Keys)) {
@@ -119,6 +122,7 @@ function Invoke-Hugo {
 function Invoke-HugoInMemory {
   param([string[]]$Arguments = @())
   $all = @($baseArgs) + @($Arguments)
+  if ($all -notcontains '-TestOs') { $all += @('-TestOs', 'modern') }
   return Invoke-InstallerScript -ScriptPath $installer -Arguments $all -WorkDirectory $work -InMemory
 }
 
@@ -216,6 +220,28 @@ Add-ChecksumFile 'v0.151.0' @($zipSlip)
 # A release tag that exists but publishes no Hugo archive for Windows.
 $emptyRelease = Join-Path (Join-Path (Join-Path $fixtures 'assets') 'v0.148.0') 'README.txt'
 Write-FixtureText $emptyRelease 'no Windows assets in this release'
+
+# Windows 7 gate fixtures. v0.121.0 is the newest release tested there; the
+# v0.152.3 asset contains a file that cannot execute, so the staged smoke test
+# fails after checksum verification and before an existing install is touched.
+$bin1210 = Join-Path $work 'fake-hugo-0.121.0.exe'
+New-FakeHugoExe $bin1210 '0.121.0'
+$asset1210 = New-ReleaseAsset 'v0.121.0' "hugo_0.121.0_windows-$arch.zip" $bin1210
+Add-ChecksumFile 'v0.121.0' @($asset1210)
+
+$brokenBin = Join-Path $work 'broken-hugo.exe'
+Write-FixtureText $brokenBin 'this is not a Windows executable'
+$assetBroken = New-ReleaseAsset 'v0.152.3' "hugo_0.152.3_windows-$arch.zip" $brokenBin
+Add-ChecksumFile 'v0.152.3' @($assetBroken)
+
+# A valid Hugo binary whose PE header declares a subsystem newer than any
+# current Windows release. The installer must reject it from the header
+# instead of launching it (Windows 7 would block on a loader dialog).
+$binNewerWindows = Join-Path $work 'fake-hugo-0.152.4.exe'
+New-FakeHugoExe $binNewerWindows '0.152.4'
+Set-PeSubsystemVersion $binNewerWindows '99.0'
+$assetNewerWindows = New-ReleaseAsset 'v0.152.4' "hugo_0.152.4_windows-$arch.zip" $binNewerWindows
+Add-ChecksumFile 'v0.152.4' @($assetNewerWindows)
 
 # ---------------------------------------------------------------------------
 # Server
@@ -325,6 +351,27 @@ try {
     Assert-ExitCode $result
     Assert-Contains $result.Output 'version=0.152.2'
     Assert-Contains $result.Output "asset=hugo_0.152.2_windows-$arch.zip"
+  }
+
+  Case 'pins latest to v0.121.0 on legacy Windows' {
+    $result = Invoke-Hugo @('-User', '-DryRun', '-NoMan', '-NoCompletions', '-TestOs', 'legacy')
+    Assert-ExitCode $result
+    Assert-Contains $result.Output 'version=0.121.0'
+    Assert-Contains $result.Output 'newest Hugo release tested there is v0.121.0'
+  }
+
+  Case 'refuses an unsupported version on legacy Windows' {
+    $result = Invoke-Hugo @('-Version', '0.121.1', '-User', '-DryRun', '-NoMan', '-NoCompletions', '-TestOs', 'legacy')
+    Assert-ExitCode $result 1
+    Assert-Contains $result.Output 'Hugo v0.121.1 is not supported'
+    Assert-Contains $result.Output '-AllowUnsupported'
+  }
+
+  Case '-AllowUnsupported permits a newer version on legacy Windows' {
+    $result = Invoke-Hugo @('-Version', '0.152.2', '-User', '-DryRun', '-NoMan', '-NoCompletions', '-TestOs', 'legacy', '-AllowUnsupported')
+    Assert-ExitCode $result
+    Assert-Contains $result.Output 'version=0.152.2'
+    Assert-Contains $result.Output 'expected to fail to start'
   }
 
   Case 'resolves the standard edition' {
@@ -464,6 +511,26 @@ try {
     Assert-FileExists (Join-Path $mainDir 'share\man\man1\hugo-version.1.gz')
     Assert-FileExists (Join-Path $mainDir 'share\bash-completion\completions\hugo')
     Assert-FileExists (Join-Path $mainDir 'share\powershell\completions\hugo.ps1')
+  }
+
+  Case 'keeps a working install when the staged smoke test fails' {
+    $dir = New-InstallDir 'install-staged-smoke'
+    $good = Invoke-Hugo @('-Version', '0.152.2', '-InstallDir', $dir, '-Yes', '-NoMan', '-NoCompletions')
+    Assert-ExitCode $good
+    $before = Get-Sha256Hex (Join-Path $dir 'hugo.exe')
+    $result = Invoke-Hugo @('-Version', '0.152.3', '-InstallDir', $dir, '-Yes', '-NoMan', '-NoCompletions')
+    Assert-ExitCode $result 1
+    Assert-Contains $result.Output 'existing installation was not changed'
+    Assert-Equal (Get-Sha256Hex (Join-Path $dir 'hugo.exe')) $before 'hugo.exe hash'
+  }
+
+  Case 'rejects a hugo.exe that targets a newer Windows before running it' {
+    $dir = New-InstallDir 'install-newer-windows'
+    $result = Invoke-Hugo @('-Version', '0.152.4', '-InstallDir', $dir, '-Yes', '-NoMan', '-NoCompletions')
+    Assert-ExitCode $result 1
+    Assert-Contains $result.Output 'hugo.exe targets Windows 99.0'
+    Assert-Contains $result.Output 'existing installation was not changed'
+    Assert-FileMissing (Join-Path $dir 'hugo.exe')
   }
 
   Case 'skips an already installed version' {
