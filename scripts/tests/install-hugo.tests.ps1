@@ -153,16 +153,18 @@ function New-InstallDir {
 # ---------------------------------------------------------------------------
 
 $bin152 = Join-Path $work 'fake-hugo-0.152.2.exe'
+$bin152ext = Join-Path $work 'fake-hugo-0.152.2-extended.exe'
 $bin150 = Join-Path $work 'fake-hugo-0.150.0.exe'
 $bin1503 = Join-Path $work 'fake-hugo-0.150.3.exe'
 New-FakeHugoExe $bin152 '0.152.2'
+New-FakeHugoExe $bin152ext '0.152.2' -Edition 'extended'
 New-FakeHugoExe $bin150 '0.150.0'
 New-FakeHugoExe $bin1503 '0.150.3'
 
 $assets152 = @()
 $assets152 += New-ReleaseAsset 'v0.152.2' "hugo_0.152.2_windows-$arch.zip" $bin152
-$assets152 += New-ReleaseAsset 'v0.152.2' "hugo_extended_0.152.2_windows-$arch.zip" $bin152
-$assets152 += New-ReleaseAsset 'v0.152.2' "hugo_extended_withdeploy_0.152.2_windows-$arch.zip" $bin152
+$assets152 += New-ReleaseAsset 'v0.152.2' "hugo_extended_0.152.2_windows-$arch.zip" $bin152ext
+$assets152 += New-ReleaseAsset 'v0.152.2' "hugo_extended_withdeploy_0.152.2_windows-$arch.zip" $bin152ext
 Add-ChecksumFile 'v0.152.2' $assets152
 Write-ReleaseJson 'v0.152.2' @(
   @{ name = "hugo_0.152.2_windows-$arch.zip"; digest = 'sha256:' + (Get-Sha256Hex $assets152[0]) }
@@ -202,6 +204,20 @@ Add-ChecksumFile 'v0.170.0' @($asset170)
 
 $asset102 = New-ReleaseAsset 'v0.102.3' 'hugo_0.102.3_Windows-64bit.zip' $bin152
 Add-ChecksumFile 'v0.102.3' @($asset102)
+
+# Proxy-only releases: these tags do not exist on the real GitHub, so a
+# successful install through the loopback proxy proves the proxy was used.
+$bin999 = Join-Path $work 'fake-hugo-9.9.9.exe'
+New-FakeHugoExe $bin999 '9.9.9'
+$asset999 = New-ReleaseAsset 'v9.9.9' "hugo_9.9.9_windows-$arch.zip" $bin999
+Add-ChecksumFile 'v9.9.9' @($asset999)
+
+$bin998 = Join-Path $work 'fake-hugo-9.9.8.exe'
+New-FakeHugoExe $bin998 '9.9.8'
+$asset998 = New-ReleaseAsset 'v9.9.8' "hugo_9.9.8_windows-$arch.zip" $bin998
+Write-ReleaseJson 'v9.9.8' @(
+  @{ name = "hugo_9.9.8_windows-$arch.zip"; digest = 'sha256:' + (Get-Sha256Hex $asset998) }
+)
 
 $null = New-ReleaseAsset 'v0.16' 'hugo_0.16_windows-64bit.zip' $bin152
 # v0.8 behaves like v0.7: no "version" subcommand and help on stderr.
@@ -448,12 +464,19 @@ try {
   }
 
   Case 'dry-run prints the manpage and completion targets' {
-    $result = Invoke-Hugo @('-Version', '0.152.2', '-User', '-DryRun', '-Completions', 'bash,powershell')
+    $result = Invoke-Hugo @('-Version', '0.152.2', '-User', '-DryRun', '-Man', '-Completions', 'bash,powershell')
     Assert-ExitCode $result
     Assert-Contains $result.Output 'manpages='
     Assert-Contains $result.Output 'completion.bash='
     Assert-Contains $result.Output 'completion.powershell='
     Assert-NotContains $result.Output 'completion.zsh='
+  }
+
+  Case 'dry-run omits manpages by default on Windows' {
+    $result = Invoke-Hugo @('-Version', '0.152.2', '-User', '-DryRun')
+    Assert-ExitCode $result
+    Assert-NotContains $result.Output 'manpages='
+    Assert-Contains $result.Output 'completion.'
   }
 
   Case 'dry-run honors -Completions none' {
@@ -498,12 +521,95 @@ try {
 
   $mainDir = New-InstallDir 'install-main'
   Case 'installs the binary and verifies the checksum' {
-    $result = Invoke-Hugo @('-Version', '0.152.2', '-InstallDir', $mainDir, '-Yes', '-Completions', 'bash,powershell')
+    $result = Invoke-Hugo @('-Version', '0.152.2', '-InstallDir', $mainDir, '-Yes', '-Man', '-Completions', 'bash,powershell')
     Assert-ExitCode $result
     Assert-FileExists (Join-Path $mainDir 'hugo.exe')
     Assert-Contains $result.Output 'checksum verification succeeded'
     Assert-Contains $result.Output 'smoke test passed'
     Assert-Contains $result.Output 'Hugo v0.152.2 installed at'
+  }
+
+  Case 'downloads through an explicit GitHub proxy' {
+    $proxyDir = New-InstallDir 'install-proxy'
+    $proxyArgs = @(
+      '-RepoUrl', 'https://github.com/gohugoio/hugo',
+      '-ApiBase', 'https://api.github.com',
+      '-ReleaseBase', 'https://github.com/gohugoio/hugo/releases/download'
+    )
+    $result = Invoke-Hugo @(
+      '-Version', '9.9.9', '-InstallDir', $proxyDir, '-Yes', '-NoMan', '-NoCompletions',
+      '-GitHubProxy', ($server.BaseUrl + '/proxy')
+    ) @{} $proxyArgs
+    Assert-ExitCode $result
+    Assert-FileExists (Join-Path $proxyDir 'hugo.exe')
+    Assert-Contains $result.Output 'checksum verification succeeded'
+  }
+
+  Case 'uses the API proxy when the official API has no release' {
+    $proxyDir = New-InstallDir 'install-api-proxy'
+    $proxyArgs = @(
+      '-RepoUrl', 'https://github.com/gohugoio/hugo',
+      '-ApiBase', 'http://127.0.0.1:1/api',
+      '-ReleaseBase', 'https://github.com/gohugoio/hugo/releases/download'
+    )
+    $result = Invoke-Hugo @(
+      '-Version', '9.9.8', '-InstallDir', $proxyDir, '-Yes', '-NoMan', '-NoCompletions',
+      '-GitHubProxy', ($server.BaseUrl + '/proxy'),
+      '-GitHubApiProxy', ($server.BaseUrl + '/proxy')
+    ) @{} $proxyArgs
+    Assert-ExitCode $result
+    Assert-FileExists (Join-Path $proxyDir 'hugo.exe')
+    Assert-Contains $result.Output 'GitHub release asset digest'
+  }
+
+  Case 'does not use an automatic API proxy when a token is set' {
+    $proxyDir = New-InstallDir 'install-api-proxy-token-auto'
+    $proxyArgs = @(
+      '-RepoUrl', 'https://github.com/gohugoio/hugo',
+      '-ApiBase', 'http://127.0.0.1:1/api',
+      '-ReleaseBase', 'https://github.com/gohugoio/hugo/releases/download'
+    )
+    $result = Invoke-Hugo @(
+      '-Version', '9.9.8', '-InstallDir', $proxyDir, '-Yes', '-NoMan', '-NoCompletions',
+      '-GitHubToken', 'test-token',
+      '-GitHubProxy', ($server.BaseUrl + '/proxy'),
+      '-GitHubApiProxy', 'auto'
+    ) @{} $proxyArgs
+    Assert-ExitCode $result
+    Assert-FileExists (Join-Path $proxyDir 'hugo.exe')
+    Assert-Contains $result.Output 'skipping verification'
+    Assert-NotContains $result.Output 'GitHub release asset digest'
+  }
+
+  Case 'uses an explicit API proxy with a token but never forwards the token' {
+    $proxyDir = New-InstallDir 'install-api-proxy-token-explicit'
+    $proxyArgs = @(
+      '-RepoUrl', 'https://github.com/gohugoio/hugo',
+      '-ApiBase', 'http://127.0.0.1:1/api',
+      '-ReleaseBase', 'https://github.com/gohugoio/hugo/releases/download'
+    )
+    $result = Invoke-Hugo @(
+      '-Version', '9.9.8', '-InstallDir', $proxyDir, '-Yes', '-NoMan', '-NoCompletions',
+      '-GitHubToken', 'test-token',
+      '-GitHubProxy', ($server.BaseUrl + '/proxy'),
+      '-GitHubApiProxy', ($server.BaseUrl + '/proxy')
+    ) @{} $proxyArgs
+    Assert-ExitCode $result
+    Assert-FileExists (Join-Path $proxyDir 'hugo.exe')
+    Assert-Contains $result.Output 'GitHub release asset digest'
+    Assert-NotContains $result.Output 'a proxy received an Authorization header'
+  }
+
+  Case 'rejects a download-only service for the API proxy' {
+    $result = Invoke-Hugo @('-Version', '0.152.2', '-User', '-DryRun', '-GitHubApiProxy', 'ghfast')
+    Assert-ExitCode $result 1
+    Assert-Contains $result.Output "does not proxy the GitHub API"
+  }
+
+  Case 'rejects an invalid GitHub proxy URL' {
+    $result = Invoke-Hugo @('-Version', '0.152.2', '-User', '-DryRun', '-GitHubProxy', 'ftp://example.test')
+    Assert-ExitCode $result 1
+    Assert-Contains $result.Output 'invalid GitHub proxy value'
   }
 
   Case 'installs the manpages and completions under share' {
@@ -540,6 +646,39 @@ try {
     Assert-NotContains $result.Output 'downloading'
   }
 
+  Case 'switches from the standard to the Extended build of the same version' {
+    $editionDir = New-InstallDir 'install-edition-switch'
+    $standard = Invoke-Hugo @('-Version', '0.152.2', '-InstallDir', $editionDir, '-Yes', '-NoMan', '-NoCompletions')
+    Assert-ExitCode $standard
+    $extended = Invoke-Hugo @('-Version', '0.152.2', '-Extended', '-InstallDir', $editionDir, '-Yes', '-NoMan', '-NoCompletions')
+    Assert-ExitCode $extended
+    Assert-Contains $extended.Output 'replacing the standard build of Hugo v0.152.2'
+    Assert-Contains $extended.Output 'with the Extended build'
+    $output = (& (Join-Path $editionDir 'hugo.exe') version 2>&1 | Out-String)
+    Assert-Contains $output 'v0.152.2+extended'
+  }
+
+  Case 'switches from the Extended build back to standard' {
+    $editionDir = New-InstallDir 'install-edition-switch-back'
+    $extended = Invoke-Hugo @('-Version', '0.152.2', '-Extended', '-InstallDir', $editionDir, '-Yes', '-NoMan', '-NoCompletions')
+    Assert-ExitCode $extended
+    $standard = Invoke-Hugo @('-Version', '0.152.2', '-NoExtended', '-InstallDir', $editionDir, '-Yes', '-NoMan', '-NoCompletions')
+    Assert-ExitCode $standard
+    Assert-Contains $standard.Output 'replacing the Extended build of Hugo v0.152.2'
+    Assert-Contains $standard.Output 'with the standard build'
+    $output = (& (Join-Path $editionDir 'hugo.exe') version 2>&1 | Out-String)
+    Assert-NotContains $output '+extended'
+  }
+
+  Case 'requires -Yes to replace the edition of an installed version' {
+    $editionDir = New-InstallDir 'install-edition-noninteractive'
+    $standard = Invoke-Hugo @('-Version', '0.152.2', '-InstallDir', $editionDir, '-Yes', '-NoMan', '-NoCompletions')
+    Assert-ExitCode $standard
+    $extended = Invoke-Hugo @('-Version', '0.152.2', '-Extended', '-InstallDir', $editionDir, '-NoMan', '-NoCompletions')
+    Assert-ExitCode $extended 1
+    Assert-Contains $extended.Output 'pass -Yes to replace it with the Extended build'
+  }
+
   Case 'reinstalls with -Force' {
     $result = Invoke-Hugo @('-Version', '0.152.2', '-InstallDir', $mainDir, '-Yes', '-Force', '-NoMan', '-NoCompletions')
     Assert-ExitCode $result
@@ -561,7 +700,7 @@ try {
   }
 
   Case 'replaces another version with -Yes' {
-    $result = Invoke-Hugo @('-Version', '0.150.0', '-InstallDir', $mainDir, '-Yes', '-NoMan', '-NoCompletions')
+    $result = Invoke-Hugo @('-Version', '0.150.0', '-InstallDir', $mainDir, '-Yes', '-Man', '-NoCompletions')
     Assert-ExitCode $result
     Assert-Contains $result.Output 'replacing Hugo v0.152.2'
     Assert-Contains $result.Output 'Hugo v0.150.0 installed at'
@@ -587,7 +726,7 @@ try {
     $target = New-InstallDir 'install-custom-share'
     $share = Join-Path $work 'custom-share'
     if (Test-Path -LiteralPath $share) { Remove-Item -LiteralPath $share -Recurse -Force }
-    $result = Invoke-Hugo @('-Version', '0.152.2', '-InstallDir', $target, '-ShareDir', $share, '-Yes', '-Completions', 'bash')
+    $result = Invoke-Hugo @('-Version', '0.152.2', '-InstallDir', $target, '-ShareDir', $share, '-Yes', '-Man', '-Completions', 'bash')
     Assert-ExitCode $result
     Assert-FileExists (Join-Path $share 'man\man1\hugo.1.gz')
     Assert-FileExists (Join-Path $share 'bash-completion\completions\hugo')

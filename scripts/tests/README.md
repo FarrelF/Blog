@@ -18,8 +18,8 @@ The suite installs real release assets into a temporary directory (roughly
 covers defaults, opt-outs, machine-readable output, idempotency, old releases,
 failure isolation, Debian `.deb` extraction, escalation ordering (`run0` on
 systemd with polkit, then `sudo`/`doas`/`pfexec`), explicit
-`--escalation-tool` selection and validation, and Dart Sass libc/asset
-naming.
+`--escalation-tool` selection and validation, Dart Sass libc/asset
+naming, and the GitHub proxy dry-run contract and validation.
 
 Run the focused no-gzip regression check separately:
 
@@ -60,7 +60,8 @@ Useful options:
 - `-Keep` keeps the temporary workspace for debugging.
 
 The suites cover help and validation errors, dry-run asset naming for old Hugo
-releases, the Extended/Deploy edition chain, latest resolution, the Windows 7
+releases, the Extended/Deploy edition chain, latest resolution, same-version
+edition replacement, the opt-in Windows manpages default, the Windows 7
 version pin and `-AllowUnsupported` override, checksum and GitHub/embedded
 digest verification, checksum/digest mismatches, staged-before-write and
 installed-binary smoke tests, the PE subsystem pre-check, zip-slip
@@ -68,7 +69,13 @@ rejection, transient HTTP retries,
 install/skip/force/update flows, extras under `<InstallDir>\share`, persistent
 PATH updates (the real `User` scope, snapshotted and restored), uninstall
 (including empty-directory cleanup), `GITHUB_OUTPUT`/`GITHUB_PATH`, and the
-`HUGO_*`/`DART_SASS_*` environment variables.
+`HUGO_*`/`DART_SASS_*` environment variables. GitHub proxy cases cover an
+explicit proxy, automatic download fallback, API-proxy fallback after a failed
+official API, the rule that `auto` never uses an API proxy when a token is set,
+and rejection of download-only services for `-GitHubApiProxy`. The fixture
+server emulates the `{base}/https://github.com/...` prefix and rejects any
+proxied request that carries an `Authorization` header, so a token leak fails
+the test.
 
 The in-memory cases load the installer with `[scriptblock]::Create`, so
 `$PSCommandPath` is empty like `irm ... | iex`. They run the privileged helper

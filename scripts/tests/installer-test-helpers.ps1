@@ -306,7 +306,7 @@ function Set-PeSubsystemVersion {
 }
 
 function New-FakeHugoExe {
-  param([string]$Path, [string]$Version, [switch]$LegacyHelp)
+  param([string]$Path, [string]$Version, [switch]$LegacyHelp, [string]$Edition = '')
 
   $csc = Join-Path $env:WINDIR 'Microsoft.NET\Framework64\v4.0.30319\csc.exe'
   if (-not (Test-Path -LiteralPath $csc)) {
@@ -324,7 +324,9 @@ function New-FakeHugoExe {
     $versionCode = 'Console.WriteLine("config file not found at: C:/temp/config.json using defaults instead"); return 1;'
     $helpCode = 'Console.Error.WriteLine("usage: hugo [flags]"); return 0;'
   } else {
-    $versionCode = "Console.WriteLine(`"hugo v$Version windows/amd64`"); return 0;"
+    $suffix = ''
+    if (-not [string]::IsNullOrEmpty($Edition)) { $suffix = "+$Edition" }
+    $versionCode = "Console.WriteLine(`"hugo v$Version$suffix windows/amd64`"); return 0;"
     $helpCode = 'Console.WriteLine("usage: hugo"); return 0;'
   }
 

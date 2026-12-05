@@ -71,14 +71,33 @@
 #   --downloader NAME       auto, aria2/2c, curl, wget, axel, or mwget.
 #   --downloader-args ARGS  Arguments for the downloader (word-split).
 #   --github-token TOKEN    GitHub API token for latest/digest lookups.
+#                           The token is never sent to a proxy.
+#   --github-proxy VALUE    Release download proxy: auto (default), off, a
+#                           known service name, or an https:// base URL. auto
+#                           tries GitHub directly first and falls back to the
+#                           built-in list. An explicit service or URL is
+#                           tried first. $DART_SASS_GITHUB_PROXY is the
+#                           environment equivalent.
+#   --github-api-proxy VALUE
+#                           GitHub API proxy: auto (default), off, an
+#                           API-capable service name, or an https:// base URL.
+#                           The official API is always tried first. With
+#                           GITHUB_TOKEN set, auto does not use an API proxy;
+#                           an explicit proxy still falls back after a failed
+#                           direct request. $DART_SASS_GITHUB_API_PROXY is the
+#                           environment equivalent.
+#   Proxy services: gh-proxy, gh-proxy-org, gh-proxy-cc, nxnow, cnxiaobai,
+#   yylx, jiashu, dpik, and geekertao-file proxy the API; ghfast, chjina,
+#   monlor, fastgit, ghproxy-net, xzhouqd, mlmle, and boringhex are download
+#   only. Any service name may also be given as an https:// base URL.
 #   -h, --help              Show this help.
 #
 # Environment:
 #   DART_SASS_ESCALATE (auto|never|always), DART_SASS_ESCALATION_TOOL
 #   (auto|run0|sudo|doas|pfexec), DART_SASS_VERSION,
 #   DART_SASS_INSTALL_DIR, DART_SASS_LIBC, DART_SASS_VERIFY,
-#   DART_SASS_FORCE, DART_SASS_YES, GITHUB_TOKEN, DOWNLOADER,
-#   DOWNLOADER_ARGS.
+#   DART_SASS_FORCE, DART_SASS_YES, GITHUB_TOKEN, DART_SASS_GITHUB_PROXY,
+#   DART_SASS_GITHUB_API_PROXY, DOWNLOADER, DOWNLOADER_ARGS.
 #
 # BSD and Solaris notes:
 #   Dart Sass publishes no native binary for FreeBSD, OpenBSD, NetBSD,
@@ -132,6 +151,13 @@ DART_SASS_VERIFY="${DART_SASS_VERIFY:-1}"
 DART_SASS_FORCE="${DART_SASS_FORCE:-0}"
 DART_SASS_YES="${DART_SASS_YES:-0}"
 GITHUB_TOKEN="${GITHUB_TOKEN:-}"
+DART_SASS_GITHUB_PROXY="${DART_SASS_GITHUB_PROXY:-auto}"
+DART_SASS_GITHUB_API_PROXY="${DART_SASS_GITHUB_API_PROXY:-auto}"
+GITHUB_PROXY_MODE=''
+GITHUB_PROXY_BASES=''
+GITHUB_API_PROXY_MODE=''
+GITHUB_API_PROXY_BASES=''
+GITHUB_ACTIVE_DOWNLOAD_BASE=''
 DOWNLOADER="${DOWNLOADER:-auto}"
 DOWNLOADER_ARGS="${DOWNLOADER_ARGS:-}"
 
@@ -215,59 +241,326 @@ version_ge() {
 # HTTP helpers
 # ---------------------------------------------------------------------------
 
-# http_get URL -- print the response body
-http_get() {
-  ds_http_url="$1"
-  if command -v curl >/dev/null 2>&1; then
-    if [ -n "${GITHUB_TOKEN}" ]; then
-      curl -fsSL --retry 2 --connect-timeout 15 \
-        -H "Authorization: Bearer ${GITHUB_TOKEN}" "${ds_http_url}"
+# Public GitHub proxies are prefix services: a GitHub URL is appended to the
+# service base. Only API-capable services may be used for the API. The GitHub
+# token is never forwarded to any of them.
+GITHUB_DEFAULT_API_PROXIES='gh-proxy gh-proxy-org nxnow cnxiaobai jiashu yylx'
+GITHUB_DEFAULT_DOWNLOAD_PROXIES='gh-proxy ghfast chjina monlor fastgit dpik nxnow ghproxy-net'
+
+# github_proxy_service_base NAME -- print the base URL for a known service
+github_proxy_service_base() {
+  case "$1" in
+    gh-proxy)        printf '%s' 'https://gh-proxy.com' ;;
+    gh-proxy-org)    printf '%s' 'https://gh-proxy.org' ;;
+    gh-proxy-cc)     printf '%s' 'https://gh-proxy.cc' ;;
+    nxnow)           printf '%s' 'https://gh.nxnow.top' ;;
+    cnxiaobai)       printf '%s' 'https://github.cnxiaobai.com' ;;
+    yylx)            printf '%s' 'https://git.yylx.win' ;;
+    jiashu)          printf '%s' 'https://jiashu.1win.eu.org' ;;
+    dpik)            printf '%s' 'https://gh.dpik.top' ;;
+    geekertao-file)  printf '%s' 'https://ghfile.geekertao.top' ;;
+    ghfast)          printf '%s' 'https://ghfast.top' ;;
+    chjina)          printf '%s' 'https://gh.chjina.com' ;;
+    monlor)          printf '%s' 'https://gh.monlor.com' ;;
+    fastgit)         printf '%s' 'https://fastgit.cc' ;;
+    ghproxy-net)     printf '%s' 'https://ghproxy.net' ;;
+    xzhouqd)         printf '%s' 'https://ghproxy.xzhouqd.com' ;;
+    mlmle)           printf '%s' 'https://github.mlmle.cn' ;;
+    boringhex)       printf '%s' 'https://github.boringhex.top' ;;
+    *) return 1 ;;
+  esac
+}
+
+# github_proxy_service_is_api NAME -- true when the service proxies the API
+github_proxy_service_is_api() {
+  case "$1" in
+    gh-proxy | gh-proxy-org | gh-proxy-cc | nxnow | cnxiaobai | yylx | \
+      jiashu | dpik | geekertao-file)
+      return 0
+      ;;
+  esac
+  return 1
+}
+
+# github_proxy_url_ok VALUE -- require https, or http only for loopback tests.
+github_proxy_url_ok() {
+  ghp_url="$1"
+  case "${ghp_url}" in
+    *[[:space:]]* | *\?* | *'#'*) return 1 ;;
+  esac
+  case "${ghp_url}" in
+    https://?*) ghp_rest="${ghp_url#https://}" ;;
+    http://?*) ghp_rest="${ghp_url#http://}" ;;
+    *) return 1 ;;
+  esac
+  ghp_host="${ghp_rest%%/*}"
+  [ -n "${ghp_host}" ] || return 1
+  case "${ghp_host}" in
+    *@*) return 1 ;;
+  esac
+  if [ "${ghp_url#https://}" != "${ghp_url}" ]; then
+    return 0
+  fi
+  case "${ghp_host}" in
+    127.0.0.1 | 127.0.0.1:* | localhost | localhost:* | '[::1]' | '[::1]':*)
+      return 0
+      ;;
+  esac
+  return 1
+}
+
+# github_proxy_parse VALUE FOR_API -- set GHP_MODE and GHP_BASES
+github_proxy_parse() {
+  ghp_value="$1"
+  ghp_for_api="$2"
+  [ -n "${ghp_value}" ] || ghp_value='auto'
+  ghp_key="$(printf '%s' "${ghp_value}" | tr '[:upper:]' '[:lower:]')"
+  case "${ghp_key}" in
+    '') ghp_key='auto' ;;
+    none | direct | false | 0) ghp_key='off' ;;
+    ghproxy | gh-proxy.com | ghproxy.com) ghp_key='gh-proxy' ;;
+    gh-proxy.org) ghp_key='gh-proxy-org' ;;
+    gh-proxy.cc) ghp_key='gh-proxy-cc' ;;
+    gh.nxnow.top) ghp_key='nxnow' ;;
+    github.cnxiaobai.com) ghp_key='cnxiaobai' ;;
+    git.yylx.win) ghp_key='yylx' ;;
+    jiashu.1win.eu.org) ghp_key='jiashu' ;;
+    geekertao | geekertao.top | gh.dpik.top) ghp_key='dpik' ;;
+    ghfile.geekertao.top) ghp_key='geekertao-file' ;;
+    ghfast.top) ghp_key='ghfast' ;;
+    gh.chjina.com) ghp_key='chjina' ;;
+    gh.monlor.com) ghp_key='monlor' ;;
+    fastgit.cc) ghp_key='fastgit' ;;
+    ghproxy.net) ghp_key='ghproxy-net' ;;
+    ghproxy.xzhouqd.com) ghp_key='xzhouqd' ;;
+    github.mlmle.cn) ghp_key='mlmle' ;;
+    github.boringhex.top) ghp_key='boringhex' ;;
+  esac
+
+  if [ "${ghp_key}" = 'auto' ]; then
+    GHP_MODE='auto'
+    GHP_BASES=''
+    if [ "${ghp_for_api}" -eq 1 ]; then
+      ghp_names="${GITHUB_DEFAULT_API_PROXIES}"
     else
-      curl -fsSL --retry 2 --connect-timeout 15 "${ds_http_url}"
+      ghp_names="${GITHUB_DEFAULT_DOWNLOAD_PROXIES}"
+    fi
+    for ghp_name in ${ghp_names}; do
+      if [ "${ghp_for_api}" -eq 0 ] || github_proxy_service_is_api "${ghp_name}"; then
+        ghp_base="$(github_proxy_service_base "${ghp_name}")"
+        GHP_BASES="${GHP_BASES}${GHP_BASES:+ }${ghp_base}"
+      fi
+    done
+    return 0
+  fi
+  if [ "${ghp_key}" = 'off' ]; then
+    GHP_MODE='off'
+    GHP_BASES=''
+    return 0
+  fi
+
+  ghp_base="$(github_proxy_service_base "${ghp_key}" || true)"
+  if [ -n "${ghp_base}" ]; then
+    if [ "${ghp_for_api}" -eq 1 ] && ! github_proxy_service_is_api "${ghp_key}"; then
+      die "the '${ghp_key}' GitHub proxy does not proxy the GitHub API. Choose an API-capable service (gh-proxy, gh-proxy-org, gh-proxy-cc, nxnow, cnxiaobai, yylx, jiashu, dpik, or geekertao-file) or pass an https:// API proxy URL."
+    fi
+    GHP_MODE='explicit'
+    GHP_BASES="${ghp_base}"
+    return 0
+  fi
+
+  if ! github_proxy_url_ok "${ghp_value}"; then
+    die "invalid GitHub proxy value: '${ghp_value}' (use auto, off, a known service name, or an https:// base URL; http:// is accepted only for loopback test servers)"
+  fi
+  ghp_base="${ghp_value%/}"
+  GHP_MODE='explicit'
+  GHP_BASES="${ghp_base}"
+}
+
+resolve_github_download_proxy() {
+  github_proxy_parse "$1" 0
+  GITHUB_PROXY_MODE="${GHP_MODE}"
+  GITHUB_PROXY_BASES="${GHP_BASES}"
+}
+
+resolve_github_api_proxy() {
+  github_proxy_parse "$1" 1
+  GITHUB_API_PROXY_MODE="${GHP_MODE}"
+  GITHUB_API_PROXY_BASES="${GHP_BASES}"
+  if [ -n "${GITHUB_TOKEN}" ] && [ "${GITHUB_API_PROXY_MODE}" = 'auto' ]; then
+    # With a token the official API is preferred; auto must not fall back to a
+    # third-party proxy. An explicit --github-api-proxy still falls back after
+    # a failed direct request.
+    GITHUB_API_PROXY_BASES=''
+  fi
+}
+
+# github_url_is_github URL -- true for the hosts a prefix proxy can serve
+github_url_is_github() {
+  case "$1" in
+    https://github.com/* | https://api.github.com/* | \
+      https://raw.githubusercontent.com/* | https://objects.githubusercontent.com/*)
+      return 0
+      ;;
+  esac
+  return 1
+}
+
+# github_download_candidates URL -- one candidate per line, preferred first
+github_download_candidates() {
+  ghp_url="$1"
+  if [ "${GITHUB_PROXY_MODE}" = 'explicit' ]; then
+    for ghp_base in ${GITHUB_PROXY_BASES}; do
+      printf '%s/%s\n' "${ghp_base}" "${ghp_url}"
+    done
+    printf '%s\n' "${ghp_url}"
+    return 0
+  fi
+  printf '%s\n' "${ghp_url}"
+  if [ "${GITHUB_PROXY_MODE}" = 'auto' ] && github_url_is_github "${ghp_url}"; then
+    for ghp_base in ${GITHUB_PROXY_BASES}; do
+      printf '%s/%s\n' "${ghp_base}" "${ghp_url}"
+    done
+  fi
+}
+
+# github_api_candidates URL -- the official API first, then the proxies
+github_api_candidates() {
+  ghp_url="$1"
+  printf '%s\n' "${ghp_url}"
+  if [ "${GITHUB_API_PROXY_MODE}" = 'explicit' ] \
+    || { [ "${GITHUB_API_PROXY_MODE}" = 'auto' ] && github_url_is_github "${ghp_url}"; }; then
+    for ghp_base in ${GITHUB_API_PROXY_BASES}; do
+      printf '%s/%s\n' "${ghp_base}" "${ghp_url}"
+    done
+  fi
+}
+
+# github_download_active_set URL CANDIDATE -- remember the base that worked
+github_download_active_set() {
+  if [ "$2" = "$1" ]; then
+    GITHUB_ACTIVE_DOWNLOAD_BASE='direct'
+    return 0
+  fi
+  case "$2" in
+    *"/$1") GITHUB_ACTIVE_DOWNLOAD_BASE="${2%/$1}" ;;
+  esac
+}
+
+# github_download_candidates_ordered URL -- put the last working base first
+github_download_candidates_ordered() {
+  ghp_url="$1"
+  ghp_list="$(github_download_candidates "${ghp_url}")"
+  if [ -n "${GITHUB_ACTIVE_DOWNLOAD_BASE}" ]; then
+    if [ "${GITHUB_ACTIVE_DOWNLOAD_BASE}" = 'direct' ]; then
+      ghp_preferred="${ghp_url}"
+    else
+      ghp_preferred="${GITHUB_ACTIVE_DOWNLOAD_BASE}/${ghp_url}"
+    fi
+    ghp_found=0
+    ghp_rest=''
+    while IFS= read -r ghp_line; do
+      if [ "${ghp_line}" = "${ghp_preferred}" ]; then
+        ghp_found=1
+      else
+        ghp_rest="${ghp_rest}${ghp_line}
+"
+      fi
+    done <<EOF
+${ghp_list}
+EOF
+    if [ "${ghp_found}" -eq 1 ]; then
+      printf '%s\n' "${ghp_preferred}"
+    fi
+    [ -z "${ghp_rest}" ] || printf '%s' "${ghp_rest}"
+    return 0
+  fi
+  printf '%s\n' "${ghp_list}"
+}
+
+# http_get_one URL [token] DIRECT -- fetch one URL with curl or wget
+http_get_one() {
+  ds_one_url="$1"
+  ds_one_token="${2:-}"
+  ds_one_direct="$3"
+  if command -v curl >/dev/null 2>&1; then
+    if [ "${ds_one_token}" = 'token' ] && [ "${ds_one_direct}" -eq 1 ] && [ -n "${GITHUB_TOKEN}" ]; then
+      curl -fsSL --retry 2 --connect-timeout 15 \
+        -H "Authorization: Bearer ${GITHUB_TOKEN}" "${ds_one_url}"
+    else
+      curl -fsSL --retry 2 --connect-timeout 15 "${ds_one_url}"
     fi
     return
   fi
   if command -v wget >/dev/null 2>&1; then
-    if [ -n "${GITHUB_TOKEN}" ]; then
+    if [ "${ds_one_token}" = 'token' ] && [ "${ds_one_direct}" -eq 1 ] && [ -n "${GITHUB_TOKEN}" ]; then
       wget -q -t 2 -T 15 --header="Authorization: Bearer ${GITHUB_TOKEN}" \
-        -O - "${ds_http_url}"
+        -O - "${ds_one_url}"
     else
-      wget -q -t 2 -T 15 -O - "${ds_http_url}"
+      wget -q -t 2 -T 15 -O - "${ds_one_url}"
     fi
     return
   fi
   return 1
 }
 
+# http_get URL [token] -- print the response body; token only goes direct
+http_get() {
+  ds_http_url="$1"
+  ds_http_token="${2:-}"
+  ds_http_candidates="$(github_api_candidates "${ds_http_url}")"
+  ds_http_count="$(printf '%s\n' "${ds_http_candidates}" | wc -l | tr -d ' ')"
+  ds_http_warned=0
+  while IFS= read -r ds_http_candidate; do
+    [ -n "${ds_http_candidate}" ] || continue
+    ds_http_direct=0
+    [ "${ds_http_candidate}" = "${ds_http_url}" ] && ds_http_direct=1
+    if http_get_one "${ds_http_candidate}" "${ds_http_token}" "${ds_http_direct}"; then
+      return 0
+    fi
+    if [ "${ds_http_direct}" -eq 1 ] && [ "${ds_http_count}" -gt 1 ] && [ "${ds_http_warned}" -eq 0 ]; then
+      warn "the GitHub API request failed; trying the configured proxy."
+      ds_http_warned=1
+    fi
+  done <<EOF
+${ds_http_candidates}
+EOF
+  return 1
+}
+
 # resolve_latest -- print the latest release tag (for example 1.108.2)
 resolve_latest() {
   if command -v curl >/dev/null 2>&1; then
-    ds_tag="$(curl -sIL -o /dev/null -w '%{url_effective}' \
-      "${DART_SASS_REPO_URL}/releases/latest" 2>/dev/null \
-      | sed -n 's#.*/tag/##p')"
-    if [ -n "${ds_tag}" ]; then
-      printf '%s\n' "${ds_tag}"
-      return 0
-    fi
+    ds_redirect="${DART_SASS_REPO_URL}/releases/latest"
+    ds_candidates="$(github_download_candidates "${ds_redirect}")"
+    while IFS= read -r ds_candidate; do
+      [ -n "${ds_candidate}" ] || continue
+      ds_tag="$(curl -sIL -o /dev/null -w '%{url_effective}' \
+        "${ds_candidate}" 2>/dev/null \
+        | sed -n 's#.*/tag/##p')"
+      if [ -n "${ds_tag}" ]; then
+        github_download_active_set "${ds_redirect}" "${ds_candidate}"
+        printf '%s\n' "${ds_tag}"
+        return 0
+      fi
+    done <<EOF
+${ds_candidates}
+EOF
   fi
   warn "could not resolve 'latest' through the releases redirect; falling back to the GitHub API"
-  ds_json="$(http_get "${DART_SASS_API}/releases/latest")" || return 1
+  ds_json="$(http_get "${DART_SASS_API}/releases/latest" token)" || return 1
   printf '%s\n' "${ds_json}" | grep '"tag_name"' | head -n 1 | cut -d'"' -f4
 }
 
-# probe_url URL -- succeeds when the URL exists (final HTTP status 2xx/3xx).
-# ds_probe_status keeps the HTTP status of the last probe (curl only).
-# 404/410 mean the URL is definitely absent; anything else (000, 403, 429,
-# 5xx, or a non-standard proxy code such as 618) can be transient, so retry it
-# a few times instead of reporting a missing asset.
-probe_url() {
-  ds_probe_url="$1"
+# probe_url_once URL -- one probe; sets ds_probe_status (curl only)
+probe_url_once() {
+  ds_probe_once_url="$1"
   ds_probe_status=''
   if command -v curl >/dev/null 2>&1; then
     ds_probe_attempt=1
     while [ "${ds_probe_attempt}" -le 3 ]; do
       ds_code="$(curl -sIL --retry 2 --retry-connrefused --connect-timeout 10 \
-        -o /dev/null -w '%{http_code}' "${ds_probe_url}" 2>/dev/null || true)"
+        -o /dev/null -w '%{http_code}' "${ds_probe_once_url}" 2>/dev/null || true)"
       ds_probe_status="${ds_code}"
       case "${ds_code}" in
         2?? | 3??) return 0 ;;
@@ -281,11 +574,36 @@ probe_url() {
     return 1
   fi
   if command -v wget >/dev/null 2>&1; then
-    wget --spider -q --tries=2 --timeout=15 "${ds_probe_url}" 2>/dev/null \
+    wget --spider -q --tries=2 --timeout=15 "${ds_probe_once_url}" 2>/dev/null \
       && return 0
     return 1
   fi
   die "either curl or wget is required to probe Dart Sass release assets."
+}
+
+# probe_url URL -- succeeds when a candidate exists (final status 2xx/3xx).
+# ds_probe_status keeps the HTTP status of the last probe (curl only).
+# 404/410 on the direct URL mean the asset is definitely absent; a proxy 404
+# may just mean the proxy does not serve the path, so keep trying.
+probe_url() {
+  ds_probe_target="$1"
+  ds_probe_status=''
+  ds_probe_list="$(github_download_candidates "${ds_probe_target}")"
+  while IFS= read -r ds_probe_candidate; do
+    [ -n "${ds_probe_candidate}" ] || continue
+    if probe_url_once "${ds_probe_candidate}"; then
+      github_download_active_set "${ds_probe_target}" "${ds_probe_candidate}"
+      return 0
+    fi
+    if [ "${ds_probe_candidate}" = "${ds_probe_target}" ]; then
+      case "${ds_probe_status}" in
+        404 | 410) return 1 ;;
+      esac
+    fi
+  done <<EOF
+${ds_probe_list}
+EOF
+  return 1
 }
 
 # missing_version_message VERSION STATUS -- explain a tag that does not exist.
@@ -364,26 +682,7 @@ release_asset_sha256() {
   ds_asset="$3"
   ds_url="https://api.github.com/repos/${ds_repo}/releases/tags/${ds_tag}"
 
-  if command -v curl >/dev/null 2>&1; then
-    if [ -n "${GITHUB_TOKEN}" ]; then
-      ds_json="$(curl -fsSL --retry 2 --connect-timeout 15 \
-        -H "Authorization: Bearer ${GITHUB_TOKEN}" "${ds_url}" 2>/dev/null)" \
-        || return 2
-    else
-      ds_json="$(curl -fsSL --retry 2 --connect-timeout 15 \
-        "${ds_url}" 2>/dev/null)" || return 2
-    fi
-  elif command -v wget >/dev/null 2>&1; then
-    if [ -n "${GITHUB_TOKEN}" ]; then
-      ds_json="$(wget -q -t 2 -T 15 \
-        --header="Authorization: Bearer ${GITHUB_TOKEN}" -O - "${ds_url}" 2>/dev/null)" \
-        || return 2
-    else
-      ds_json="$(wget -q -t 2 -T 15 -O - "${ds_url}" 2>/dev/null)" || return 2
-    fi
-  else
-    return 2
-  fi
+  ds_json="$(http_get "${ds_url}" token 2>/dev/null)" || return 2
 
   # The API answers with pretty-printed JSON (one field per line), so a small
   # state machine is enough and jq is not needed. Asset objects start with a
@@ -862,6 +1161,24 @@ while [ $# -gt 0 ]; do
       GITHUB_TOKEN="${1#*=}"
       shift
       ;;
+    --github-proxy)
+      [ $# -ge 2 ] || die '--github-proxy requires an argument'
+      DART_SASS_GITHUB_PROXY="$2"
+      shift 2
+      ;;
+    --github-proxy=*)
+      DART_SASS_GITHUB_PROXY="${1#*=}"
+      shift
+      ;;
+    --github-api-proxy)
+      [ $# -ge 2 ] || die '--github-api-proxy requires an argument'
+      DART_SASS_GITHUB_API_PROXY="$2"
+      shift 2
+      ;;
+    --github-api-proxy=*)
+      DART_SASS_GITHUB_API_PROXY="${1#*=}"
+      shift
+      ;;
     -h | --help)
       usage
       exit 0
@@ -886,6 +1203,9 @@ while [ $# -gt 0 ]; do
       ;;
   esac
 done
+
+resolve_github_download_proxy "${DART_SASS_GITHUB_PROXY}"
+resolve_github_api_proxy "${DART_SASS_GITHUB_API_PROXY}"
 
 if [ "${OS_NAME}" = 'unsupported' ] && [ "${UNINSTALL}" -ne 1 ]; then
   die "Dart Sass publishes no official binary for ${UNSUPPORTED_OS_NAME}. Install Node.js and run 'npm install -g sass' (or 'bun add -g sass' / 'pnpm add -g sass'), or use the OS package manager when it packages Dart Sass."
@@ -1056,20 +1376,38 @@ fi
 download() {
   ds_url="$1"
   ds_name="$2"
-  ds_attempt=1
-  while [ "${ds_attempt}" -le 2 ]; do
-    # The argument list is intentionally word-split, matching the composite
-    # action's downloader-args contract.
-    # shellcheck disable=SC2086
-    if ${DOWNLOADER_CMD} ${DOWNLOADER_ARGS} "${ds_url}"; then
-      if [ -s "${ds_name}" ]; then
-        return 0
-      fi
+  ds_candidates="$(github_download_candidates_ordered "${ds_url}")"
+  ds_proxy_warned=0
+  ds_previous_candidate=''
+  while IFS= read -r ds_candidate; do
+    [ -n "${ds_candidate}" ] || continue
+    if [ "${ds_candidate}" != "${ds_url}" ] \
+      && [ "${ds_previous_candidate}" = "${ds_url}" ] \
+      && [ "${ds_proxy_warned}" -eq 0 ] \
+      && [ "${GITHUB_PROXY_MODE}" = 'auto' ]; then
+      ds_proxy_base="${ds_candidate%/${ds_url}}"
+      warn "direct GitHub download failed; retrying through ${ds_proxy_base}."
+      ds_proxy_warned=1
     fi
-    warn "download attempt ${ds_attempt} failed for ${ds_name}."
-    rm -f "${ds_name}" 2>/dev/null || true
-    ds_attempt=$((ds_attempt + 1))
-  done
+    ds_attempt=1
+    while [ "${ds_attempt}" -le 2 ]; do
+      # The argument list is intentionally word-split, matching the composite
+      # action's downloader-args contract.
+      # shellcheck disable=SC2086
+      if ${DOWNLOADER_CMD} ${DOWNLOADER_ARGS} "${ds_candidate}"; then
+        if [ -s "${ds_name}" ]; then
+          github_download_active_set "${ds_url}" "${ds_candidate}"
+          return 0
+        fi
+      fi
+      warn "download attempt ${ds_attempt} failed for ${ds_name}."
+      rm -f "${ds_name}" 2>/dev/null || true
+      ds_attempt=$((ds_attempt + 1))
+    done
+    ds_previous_candidate="${ds_candidate}"
+  done <<EOF
+${ds_candidates}
+EOF
   return 1
 }
 
@@ -1565,6 +1903,8 @@ if [ "${DRY_RUN}" -eq 1 ]; then
   else
     dry_line "asset=${ASSET}"
     dry_line "url=${URL}"
+    dry_line "download_proxy=${GITHUB_PROXY_MODE}"
+    dry_line "api_proxy=${GITHUB_API_PROXY_MODE}"
     dry_line "method=binary"
   fi
   dry_line "os=${ASSET_OS}"
@@ -1885,7 +2225,7 @@ if [ "${VERIFY}" -eq 1 ]; then
         warn "the GitHub release for Dart Sass ${RESOLVED_VERSION} publishes no SHA-256 digest for ${ASSET}; skipping verification."
         ;;
       *)
-        warn "the GitHub API could not be queried for the SHA-256 digest of ${ASSET} (network or rate limiting); skipping verification. Pass --github-token to avoid rate limits."
+        warn "the GitHub API could not be queried for the SHA-256 digest of ${ASSET} (network or rate limiting); skipping verification. Pass --github-token to avoid rate limits, or --github-api-proxy to use an API-capable proxy."
         ;;
     esac
   else

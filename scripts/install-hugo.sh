@@ -99,6 +99,25 @@
 #   --downloader NAME       aria2/2c, curl, wget, axel, or mwget.
 #   --downloader-args ARGS  Arguments for the downloader (word-split).
 #   --github-token TOKEN    GitHub API token for latest/digest lookups.
+#                           The token is never sent to a proxy.
+#   --github-proxy VALUE    Release download proxy: auto (default), off, a
+#                           known service name, or an https:// base URL. auto
+#                           tries GitHub directly first and falls back to the
+#                           built-in list. An explicit service or URL is
+#                           tried first. $HUGO_GITHUB_PROXY is the environment
+#                           equivalent.
+#   --github-api-proxy VALUE
+#                           GitHub API proxy: auto (default), off, an
+#                           API-capable service name, or an https:// base URL.
+#                           The official API is always tried first. With
+#                           GITHUB_TOKEN set, auto does not use an API proxy;
+#                           an explicit proxy still falls back after a failed
+#                           direct request. $HUGO_GITHUB_API_PROXY is the
+#                           environment equivalent.
+#   Proxy services: gh-proxy, gh-proxy-org, gh-proxy-cc, nxnow, cnxiaobai,
+#   yylx, jiashu, dpik, and geekertao-file proxy the API; ghfast, chjina,
+#   monlor, fastgit, ghproxy-net, xzhouqd, mlmle, and boringhex are download
+#   only. Any service name may also be given as an https:// base URL.
 #   -h, --help              Show this help.
 #
 # Environment:
@@ -106,7 +125,7 @@
 #   (auto|run0|sudo|doas|pfexec), HUGO_VERSION, HUGO_INSTALL_DIR,
 #   HUGO_METHOD, HUGO_VERIFY, HUGO_EXTENDED, HUGO_WITHDEPLOY, HUGO_FORCE,
 #   HUGO_YES, HUGO_MANPAGES, HUGO_COMPLETIONS, HUGO_SHARE_DIR, GITHUB_TOKEN,
-#   DOWNLOADER, DOWNLOADER_ARGS.
+#   HUGO_GITHUB_PROXY, HUGO_GITHUB_API_PROXY, DOWNLOADER, DOWNLOADER_ARGS.
 #
 # Extras notes:
 #   Manpages and completions are installed by default after a successful
@@ -191,6 +210,14 @@ HUGO_MANPAGES="${HUGO_MANPAGES:-1}"
 HUGO_COMPLETIONS="${HUGO_COMPLETIONS:-auto}"
 HUGO_SHARE_DIR="${HUGO_SHARE_DIR:-}"
 GITHUB_TOKEN="${GITHUB_TOKEN:-}"
+HUGO_GITHUB_PROXY="${HUGO_GITHUB_PROXY:-auto}"
+HUGO_GITHUB_API_PROXY="${HUGO_GITHUB_API_PROXY:-auto}"
+
+GITHUB_PROXY_MODE=''
+GITHUB_PROXY_BASES=''
+GITHUB_API_PROXY_MODE=''
+GITHUB_API_PROXY_BASES=''
+GITHUB_ACTIVE_DOWNLOAD_BASE=''
 
 QUIET=0
 DRY_RUN=0
@@ -349,27 +376,290 @@ version_ge() {
 # HTTP helpers
 # ---------------------------------------------------------------------------
 
-# http_get URL -- print the response body
-http_get() {
-  hugo_http_url="$1"
-  if command -v curl >/dev/null 2>&1; then
-    if [ -n "${GITHUB_TOKEN}" ]; then
-      curl -fsSL --retry 2 --connect-timeout 15 \
-        -H "Authorization: Bearer ${GITHUB_TOKEN}" "${hugo_http_url}"
+# Public GitHub proxies are prefix services: a GitHub URL is appended to the
+# service base. Only API-capable services may be used for the API. The GitHub
+# token is never forwarded to any of them.
+GITHUB_DEFAULT_API_PROXIES='gh-proxy gh-proxy-org nxnow cnxiaobai jiashu yylx'
+GITHUB_DEFAULT_DOWNLOAD_PROXIES='gh-proxy ghfast chjina monlor fastgit dpik nxnow ghproxy-net'
+
+# github_proxy_service_base NAME -- print the base URL for a known service
+github_proxy_service_base() {
+  case "$1" in
+    gh-proxy)        printf '%s' 'https://gh-proxy.com' ;;
+    gh-proxy-org)    printf '%s' 'https://gh-proxy.org' ;;
+    gh-proxy-cc)     printf '%s' 'https://gh-proxy.cc' ;;
+    nxnow)           printf '%s' 'https://gh.nxnow.top' ;;
+    cnxiaobai)       printf '%s' 'https://github.cnxiaobai.com' ;;
+    yylx)            printf '%s' 'https://git.yylx.win' ;;
+    jiashu)          printf '%s' 'https://jiashu.1win.eu.org' ;;
+    dpik)            printf '%s' 'https://gh.dpik.top' ;;
+    geekertao-file)  printf '%s' 'https://ghfile.geekertao.top' ;;
+    ghfast)          printf '%s' 'https://ghfast.top' ;;
+    chjina)          printf '%s' 'https://gh.chjina.com' ;;
+    monlor)          printf '%s' 'https://gh.monlor.com' ;;
+    fastgit)         printf '%s' 'https://fastgit.cc' ;;
+    ghproxy-net)     printf '%s' 'https://ghproxy.net' ;;
+    xzhouqd)         printf '%s' 'https://ghproxy.xzhouqd.com' ;;
+    mlmle)           printf '%s' 'https://github.mlmle.cn' ;;
+    boringhex)       printf '%s' 'https://github.boringhex.top' ;;
+    *) return 1 ;;
+  esac
+}
+
+# github_proxy_service_is_api NAME -- true when the service proxies the API
+github_proxy_service_is_api() {
+  case "$1" in
+    gh-proxy | gh-proxy-org | gh-proxy-cc | nxnow | cnxiaobai | yylx | \
+      jiashu | dpik | geekertao-file)
+      return 0
+      ;;
+  esac
+  return 1
+}
+
+# github_proxy_url_ok VALUE -- require https, or http only for loopback tests.
+github_proxy_url_ok() {
+  ghp_url="$1"
+  case "${ghp_url}" in
+    *[[:space:]]* | *\?* | *'#'*) return 1 ;;
+  esac
+  case "${ghp_url}" in
+    https://?*) ghp_rest="${ghp_url#https://}" ;;
+    http://?*) ghp_rest="${ghp_url#http://}" ;;
+    *) return 1 ;;
+  esac
+  ghp_host="${ghp_rest%%/*}"
+  [ -n "${ghp_host}" ] || return 1
+  case "${ghp_host}" in
+    *@*) return 1 ;;
+  esac
+  if [ "${ghp_url#https://}" != "${ghp_url}" ]; then
+    return 0
+  fi
+  case "${ghp_host}" in
+    127.0.0.1 | 127.0.0.1:* | localhost | localhost:* | '[::1]' | '[::1]':*)
+      return 0
+      ;;
+  esac
+  return 1
+}
+
+# github_proxy_parse VALUE FOR_API -- set GHP_MODE and GHP_BASES
+github_proxy_parse() {
+  ghp_value="$1"
+  ghp_for_api="$2"
+  [ -n "${ghp_value}" ] || ghp_value='auto'
+  ghp_key="$(printf '%s' "${ghp_value}" | tr '[:upper:]' '[:lower:]')"
+  case "${ghp_key}" in
+    '') ghp_key='auto' ;;
+    none | direct | false | 0) ghp_key='off' ;;
+    ghproxy | gh-proxy.com | ghproxy.com) ghp_key='gh-proxy' ;;
+    gh-proxy.org) ghp_key='gh-proxy-org' ;;
+    gh-proxy.cc) ghp_key='gh-proxy-cc' ;;
+    gh.nxnow.top) ghp_key='nxnow' ;;
+    github.cnxiaobai.com) ghp_key='cnxiaobai' ;;
+    git.yylx.win) ghp_key='yylx' ;;
+    jiashu.1win.eu.org) ghp_key='jiashu' ;;
+    geekertao | geekertao.top | gh.dpik.top) ghp_key='dpik' ;;
+    ghfile.geekertao.top) ghp_key='geekertao-file' ;;
+    ghfast.top) ghp_key='ghfast' ;;
+    gh.chjina.com) ghp_key='chjina' ;;
+    gh.monlor.com) ghp_key='monlor' ;;
+    fastgit.cc) ghp_key='fastgit' ;;
+    ghproxy.net) ghp_key='ghproxy-net' ;;
+    ghproxy.xzhouqd.com) ghp_key='xzhouqd' ;;
+    github.mlmle.cn) ghp_key='mlmle' ;;
+    github.boringhex.top) ghp_key='boringhex' ;;
+  esac
+
+  if [ "${ghp_key}" = 'auto' ]; then
+    GHP_MODE='auto'
+    GHP_BASES=''
+    if [ "${ghp_for_api}" -eq 1 ]; then
+      ghp_names="${GITHUB_DEFAULT_API_PROXIES}"
     else
-      curl -fsSL --retry 2 --connect-timeout 15 "${hugo_http_url}"
+      ghp_names="${GITHUB_DEFAULT_DOWNLOAD_PROXIES}"
+    fi
+    for ghp_name in ${ghp_names}; do
+      if [ "${ghp_for_api}" -eq 0 ] || github_proxy_service_is_api "${ghp_name}"; then
+        ghp_base="$(github_proxy_service_base "${ghp_name}")"
+        GHP_BASES="${GHP_BASES}${GHP_BASES:+ }${ghp_base}"
+      fi
+    done
+    return 0
+  fi
+  if [ "${ghp_key}" = 'off' ]; then
+    GHP_MODE='off'
+    GHP_BASES=''
+    return 0
+  fi
+
+  ghp_base="$(github_proxy_service_base "${ghp_key}" || true)"
+  if [ -n "${ghp_base}" ]; then
+    if [ "${ghp_for_api}" -eq 1 ] && ! github_proxy_service_is_api "${ghp_key}"; then
+      die "the '${ghp_key}' GitHub proxy does not proxy the GitHub API. Choose an API-capable service (gh-proxy, gh-proxy-org, gh-proxy-cc, nxnow, cnxiaobai, yylx, jiashu, dpik, or geekertao-file) or pass an https:// API proxy URL."
+    fi
+    GHP_MODE='explicit'
+    GHP_BASES="${ghp_base}"
+    return 0
+  fi
+
+  if ! github_proxy_url_ok "${ghp_value}"; then
+    die "invalid GitHub proxy value: '${ghp_value}' (use auto, off, a known service name, or an https:// base URL; http:// is accepted only for loopback test servers)"
+  fi
+  ghp_base="${ghp_value%/}"
+  GHP_MODE='explicit'
+  GHP_BASES="${ghp_base}"
+}
+
+resolve_github_download_proxy() {
+  github_proxy_parse "$1" 0
+  GITHUB_PROXY_MODE="${GHP_MODE}"
+  GITHUB_PROXY_BASES="${GHP_BASES}"
+}
+
+resolve_github_api_proxy() {
+  github_proxy_parse "$1" 1
+  GITHUB_API_PROXY_MODE="${GHP_MODE}"
+  GITHUB_API_PROXY_BASES="${GHP_BASES}"
+  if [ -n "${GITHUB_TOKEN}" ] && [ "${GITHUB_API_PROXY_MODE}" = 'auto' ]; then
+    # With a token the official API is preferred; auto must not fall back to a
+    # third-party proxy. An explicit --github-api-proxy still falls back after
+    # a failed direct request.
+    GITHUB_API_PROXY_BASES=''
+  fi
+}
+
+# github_url_is_github URL -- true for the hosts a prefix proxy can serve
+github_url_is_github() {
+  case "$1" in
+    https://github.com/* | https://api.github.com/* | \
+      https://raw.githubusercontent.com/* | https://objects.githubusercontent.com/*)
+      return 0
+      ;;
+  esac
+  return 1
+}
+
+# github_download_candidates URL -- one candidate per line, preferred first
+github_download_candidates() {
+  ghp_url="$1"
+  if [ "${GITHUB_PROXY_MODE}" = 'explicit' ]; then
+    for ghp_base in ${GITHUB_PROXY_BASES}; do
+      printf '%s/%s\n' "${ghp_base}" "${ghp_url}"
+    done
+    printf '%s\n' "${ghp_url}"
+    return 0
+  fi
+  printf '%s\n' "${ghp_url}"
+  if [ "${GITHUB_PROXY_MODE}" = 'auto' ] && github_url_is_github "${ghp_url}"; then
+    for ghp_base in ${GITHUB_PROXY_BASES}; do
+      printf '%s/%s\n' "${ghp_base}" "${ghp_url}"
+    done
+  fi
+}
+
+# github_api_candidates URL -- the official API first, then the proxies
+github_api_candidates() {
+  ghp_url="$1"
+  printf '%s\n' "${ghp_url}"
+  if [ "${GITHUB_API_PROXY_MODE}" = 'explicit' ] \
+    || { [ "${GITHUB_API_PROXY_MODE}" = 'auto' ] && github_url_is_github "${ghp_url}"; }; then
+    for ghp_base in ${GITHUB_API_PROXY_BASES}; do
+      printf '%s/%s\n' "${ghp_base}" "${ghp_url}"
+    done
+  fi
+}
+
+# github_download_active_set URL CANDIDATE -- remember the base that worked
+github_download_active_set() {
+  if [ "$2" = "$1" ]; then
+    GITHUB_ACTIVE_DOWNLOAD_BASE='direct'
+    return 0
+  fi
+  case "$2" in
+    *"/$1") GITHUB_ACTIVE_DOWNLOAD_BASE="${2%/$1}" ;;
+  esac
+}
+
+# github_download_candidates_ordered URL -- put the last working base first
+github_download_candidates_ordered() {
+  ghp_url="$1"
+  ghp_list="$(github_download_candidates "${ghp_url}")"
+  if [ -n "${GITHUB_ACTIVE_DOWNLOAD_BASE}" ]; then
+    if [ "${GITHUB_ACTIVE_DOWNLOAD_BASE}" = 'direct' ]; then
+      ghp_preferred="${ghp_url}"
+    else
+      ghp_preferred="${GITHUB_ACTIVE_DOWNLOAD_BASE}/${ghp_url}"
+    fi
+    ghp_found=0
+    ghp_rest=''
+    while IFS= read -r ghp_line; do
+      if [ "${ghp_line}" = "${ghp_preferred}" ]; then
+        ghp_found=1
+      else
+        ghp_rest="${ghp_rest}${ghp_line}
+"
+      fi
+    done <<EOF
+${ghp_list}
+EOF
+    if [ "${ghp_found}" -eq 1 ]; then
+      printf '%s\n' "${ghp_preferred}"
+    fi
+    [ -z "${ghp_rest}" ] || printf '%s' "${ghp_rest}"
+    return 0
+  fi
+  printf '%s\n' "${ghp_list}"
+}
+
+# http_get_one URL [token] DIRECT -- fetch one URL with curl or wget
+http_get_one() {
+  hugo_one_url="$1"
+  hugo_one_token="${2:-}"
+  hugo_one_direct="$3"
+  if command -v curl >/dev/null 2>&1; then
+    if [ "${hugo_one_token}" = 'token' ] && [ "${hugo_one_direct}" -eq 1 ] && [ -n "${GITHUB_TOKEN}" ]; then
+      curl -fsSL --retry 2 --connect-timeout 15 \
+        -H "Authorization: Bearer ${GITHUB_TOKEN}" "${hugo_one_url}"
+    else
+      curl -fsSL --retry 2 --connect-timeout 15 "${hugo_one_url}"
     fi
     return
   fi
   if command -v wget >/dev/null 2>&1; then
-    if [ -n "${GITHUB_TOKEN}" ]; then
+    if [ "${hugo_one_token}" = 'token' ] && [ "${hugo_one_direct}" -eq 1 ] && [ -n "${GITHUB_TOKEN}" ]; then
       wget -q -t 2 -T 15 --header="Authorization: Bearer ${GITHUB_TOKEN}" \
-        -O - "${hugo_http_url}"
+        -O - "${hugo_one_url}"
     else
-      wget -q -t 2 -T 15 -O - "${hugo_http_url}"
+      wget -q -t 2 -T 15 -O - "${hugo_one_url}"
     fi
     return
   fi
+  return 1
+}
+
+# http_get URL [token] -- print the response body; token only goes direct
+http_get() {
+  hugo_http_url="$1"
+  hugo_http_token="${2:-}"
+  hugo_http_candidates="$(github_api_candidates "${hugo_http_url}")"
+  hugo_http_count="$(printf '%s\n' "${hugo_http_candidates}" | wc -l | tr -d ' ')"
+  hugo_http_warned=0
+  while IFS= read -r hugo_http_candidate; do
+    [ -n "${hugo_http_candidate}" ] || continue
+    hugo_http_direct=0
+    [ "${hugo_http_candidate}" = "${hugo_http_url}" ] && hugo_http_direct=1
+    if http_get_one "${hugo_http_candidate}" "${hugo_http_token}" "${hugo_http_direct}"; then
+      return 0
+    fi
+    if [ "${hugo_http_direct}" -eq 1 ] && [ "${hugo_http_count}" -gt 1 ] && [ "${hugo_http_warned}" -eq 0 ]; then
+      warn "the GitHub API request failed; trying the configured proxy."
+      hugo_http_warned=1
+    fi
+  done <<EOF
+${hugo_http_candidates}
+EOF
   return 1
 }
 
@@ -377,32 +667,38 @@ http_get() {
 resolve_latest() {
   hugo_repo="$1"
   if command -v curl >/dev/null 2>&1; then
-    hugo_tag="$(curl -sIL -o /dev/null -w '%{url_effective}' \
-      "https://github.com/${hugo_repo}/releases/latest" 2>/dev/null \
-      | sed -n 's#.*/tag/##p')"
-    if [ -n "${hugo_tag}" ]; then
-      printf '%s\n' "${hugo_tag}"
-      return 0
-    fi
+    hugo_redirect="https://github.com/${hugo_repo}/releases/latest"
+    hugo_candidates="$(github_download_candidates "${hugo_redirect}")"
+    while IFS= read -r hugo_candidate; do
+      [ -n "${hugo_candidate}" ] || continue
+      hugo_tag="$(curl -sIL -o /dev/null -w '%{url_effective}' \
+        "${hugo_candidate}" 2>/dev/null \
+        | sed -n 's#.*/tag/##p')"
+      if [ -n "${hugo_tag}" ]; then
+        github_download_active_set "${hugo_redirect}" "${hugo_candidate}"
+        printf '%s\n' "${hugo_tag}"
+        return 0
+      fi
+    done <<EOF
+${hugo_candidates}
+EOF
   fi
   warn "could not resolve 'latest' through the releases redirect; falling back to the GitHub API"
-  hugo_json="$(http_get "https://api.github.com/repos/${hugo_repo}/releases/latest")" || return 1
+  hugo_json="$(http_get "https://api.github.com/repos/${hugo_repo}/releases/latest" token)" || return 1
   printf '%s\n' "${hugo_json}" | grep '"tag_name"' | head -n 1 | cut -d'"' -f4
 }
 
-# probe_url URL -- succeeds when the URL exists (final HTTP status 2xx/3xx).
-# hugo_probe_status keeps the HTTP status of the last probe (curl only).
-# 404/410 mean the URL is definitely absent; anything else (000, 403, 429,
-# 5xx, or a non-standard proxy code such as 618) can be transient, so retry it
-# a few times instead of reporting a missing asset.
-probe_url() {
-  hugo_probe_url="$1"
+# probe_url_once URL -- one probe; sets hugo_probe_status (curl only).
+# Deliberately avoids hugo_probe_url: probe_url keeps the original URL there,
+# and a callee must not overwrite its caller's state.
+probe_url_once() {
+  hugo_probe_once_url="$1"
   hugo_probe_status=''
   if command -v curl >/dev/null 2>&1; then
     hugo_probe_attempt=1
     while [ "${hugo_probe_attempt}" -le 3 ]; do
       hugo_code="$(curl -sIL --retry 2 --retry-connrefused --connect-timeout 10 \
-        -o /dev/null -w '%{http_code}' "${hugo_probe_url}" 2>/dev/null || true)"
+        -o /dev/null -w '%{http_code}' "${hugo_probe_once_url}" 2>/dev/null || true)"
       hugo_probe_status="${hugo_code}"
       case "${hugo_code}" in
         2?? | 3??) return 0 ;;
@@ -416,11 +712,36 @@ probe_url() {
     return 1
   fi
   if command -v wget >/dev/null 2>&1; then
-    wget --spider -q --tries=2 --timeout=15 "${hugo_probe_url}" 2>/dev/null \
+    wget --spider -q --tries=2 --timeout=15 "${hugo_probe_once_url}" 2>/dev/null \
       && return 0
     return 1
   fi
   die "either curl or wget is required to probe Hugo release assets."
+}
+
+# probe_url URL -- succeeds when a candidate exists (final status 2xx/3xx).
+# hugo_probe_status keeps the HTTP status of the last probe (curl only).
+# 404/410 on the direct URL mean the asset is definitely absent; a proxy 404
+# may just mean the proxy does not serve the path, so keep trying.
+probe_url() {
+  hugo_probe_target="$1"
+  hugo_probe_status=''
+  hugo_probe_list="$(github_download_candidates "${hugo_probe_target}")"
+  while IFS= read -r hugo_probe_candidate; do
+    [ -n "${hugo_probe_candidate}" ] || continue
+    if probe_url_once "${hugo_probe_candidate}"; then
+      github_download_active_set "${hugo_probe_target}" "${hugo_probe_candidate}"
+      return 0
+    fi
+    if [ "${hugo_probe_candidate}" = "${hugo_probe_target}" ]; then
+      case "${hugo_probe_status}" in
+        404 | 410) return 1 ;;
+      esac
+    fi
+  done <<EOF
+${hugo_probe_list}
+EOF
+  return 1
 }
 
 # ---------------------------------------------------------------------------
@@ -475,26 +796,7 @@ release_asset_sha256() {
   hugo_asset="$3"
   hugo_url="https://api.github.com/repos/${hugo_repo}/releases/tags/${hugo_tag}"
 
-  if command -v curl >/dev/null 2>&1; then
-    if [ -n "${GITHUB_TOKEN}" ]; then
-      hugo_json="$(curl -fsSL --retry 2 --connect-timeout 15 \
-        -H "Authorization: Bearer ${GITHUB_TOKEN}" "${hugo_url}" 2>/dev/null)" \
-        || return 2
-    else
-      hugo_json="$(curl -fsSL --retry 2 --connect-timeout 15 \
-        "${hugo_url}" 2>/dev/null)" || return 2
-    fi
-  elif command -v wget >/dev/null 2>&1; then
-    if [ -n "${GITHUB_TOKEN}" ]; then
-      hugo_json="$(wget -q -t 2 -T 15 \
-        --header="Authorization: Bearer ${GITHUB_TOKEN}" -O - "${hugo_url}" 2>/dev/null)" \
-        || return 2
-    else
-      hugo_json="$(wget -q -t 2 -T 15 -O - "${hugo_url}" 2>/dev/null)" || return 2
-    fi
-  else
-    return 2
-  fi
+  hugo_json="$(http_get "${hugo_url}" token 2>/dev/null)" || return 2
 
   # The API answers with pretty-printed JSON (one field per line), so a small
   # state machine is enough and jq is not needed. Asset objects start with a
@@ -1018,6 +1320,24 @@ while [ $# -gt 0 ]; do
       GITHUB_TOKEN="${1#*=}"
       shift
       ;;
+    --github-proxy)
+      [ $# -ge 2 ] || die '--github-proxy requires an argument'
+      HUGO_GITHUB_PROXY="$2"
+      shift 2
+      ;;
+    --github-proxy=*)
+      HUGO_GITHUB_PROXY="${1#*=}"
+      shift
+      ;;
+    --github-api-proxy)
+      [ $# -ge 2 ] || die '--github-api-proxy requires an argument'
+      HUGO_GITHUB_API_PROXY="$2"
+      shift 2
+      ;;
+    --github-api-proxy=*)
+      HUGO_GITHUB_API_PROXY="${1#*=}"
+      shift
+      ;;
     -h | --help)
       usage
       exit 0
@@ -1042,6 +1362,9 @@ while [ $# -gt 0 ]; do
       ;;
   esac
 done
+
+resolve_github_download_proxy "${HUGO_GITHUB_PROXY}"
+resolve_github_api_proxy "${HUGO_GITHUB_API_PROXY}"
 
 case "$(printf '%s' "${ESCALATE_MODE}" | tr '[:upper:]' '[:lower:]')" in
   auto)   ESCALATE_MODE='auto' ;;
@@ -1552,20 +1875,38 @@ fi
 download() {
   hugo_url="$1"
   hugo_name="$2"
-  hugo_attempt=1
-  while [ "${hugo_attempt}" -le 2 ]; do
-    # The argument list is intentionally word-split, matching the composite
-    # action's downloader-args contract.
-    # shellcheck disable=SC2086
-    if ${DOWNLOADER_CMD} ${DOWNLOADER_ARGS} "${hugo_url}"; then
-      if [ -s "${hugo_name}" ]; then
-        return 0
-      fi
+  hugo_candidates="$(github_download_candidates_ordered "${hugo_url}")"
+  hugo_proxy_warned=0
+  hugo_previous_candidate=''
+  while IFS= read -r hugo_candidate; do
+    [ -n "${hugo_candidate}" ] || continue
+    if [ "${hugo_candidate}" != "${hugo_url}" ] \
+      && [ "${hugo_previous_candidate}" = "${hugo_url}" ] \
+      && [ "${hugo_proxy_warned}" -eq 0 ] \
+      && [ "${GITHUB_PROXY_MODE}" = 'auto' ]; then
+      hugo_proxy_base="${hugo_candidate%/${hugo_url}}"
+      warn "direct GitHub download failed; retrying through ${hugo_proxy_base}."
+      hugo_proxy_warned=1
     fi
-    warn "download attempt ${hugo_attempt} failed for ${hugo_name}."
-    rm -f "${hugo_name}" 2>/dev/null || true
-    hugo_attempt=$((hugo_attempt + 1))
-  done
+    hugo_attempt=1
+    while [ "${hugo_attempt}" -le 2 ]; do
+      # The argument list is intentionally word-split, matching the composite
+      # action's downloader-args contract.
+      # shellcheck disable=SC2086
+      if ${DOWNLOADER_CMD} ${DOWNLOADER_ARGS} "${hugo_candidate}"; then
+        if [ -s "${hugo_name}" ]; then
+          github_download_active_set "${hugo_url}" "${hugo_candidate}"
+          return 0
+        fi
+      fi
+      warn "download attempt ${hugo_attempt} failed for ${hugo_name}."
+      rm -f "${hugo_name}" 2>/dev/null || true
+      hugo_attempt=$((hugo_attempt + 1))
+    done
+    hugo_previous_candidate="${hugo_candidate}"
+  done <<EOF
+${hugo_candidates}
+EOF
   return 1
 }
 
@@ -2432,6 +2773,37 @@ can_prompt_update() {
   [ -t 0 ]
 }
 
+# edition_label EDITION -- human-readable label for the three release variants
+edition_label() {
+  case "$1" in
+    extended)             printf '%s' 'Extended' ;;
+    withdeploy)           printf '%s' 'Deploy' ;;
+    extended_withdeploy)  printf '%s' 'Extended+Deploy' ;;
+    *)                    printf '%s' 'standard' ;;
+  esac
+}
+
+# installed_edition BIN -- read the edition suffix from "hugo version".
+# Extended builds print "+extended", Deploy builds "+withdeploy", and builds
+# that combine both print "+extended+withdeploy" (in either order).
+installed_edition() {
+  hugo_ie_output="$("$1" version 2>/dev/null || true)"
+  case "${hugo_ie_output}" in
+    *+extended+withdeploy* | *+withdeploy+extended*)
+      printf '%s' 'extended_withdeploy'
+      ;;
+    *+extended*)
+      printf '%s' 'extended'
+      ;;
+    *+withdeploy*)
+      printf '%s' 'withdeploy'
+      ;;
+    *)
+      printf '%s' 'standard'
+      ;;
+  esac
+}
+
 # confirm_replace CURRENT REQUESTED -- ask before replacing a different
 # installed version. --yes and --force skip the question. Without a terminal
 # the caller must pass --yes, so automated runs never replace an installation
@@ -2447,6 +2819,26 @@ confirm_replace() {
   cr_answer=''
   IFS= read -r cr_answer || cr_answer=''
   case "${cr_answer}" in
+    y | Y | yes | YES | Yes) return 0 ;;
+  esac
+  return 1
+}
+
+# confirm_replace_edition CURRENT CURRENT_EDITION WANTED_EDITION -- ask before
+# swapping the edition of an already installed version.
+confirm_replace_edition() {
+  cre_current="$1"
+  cre_current_edition="$2"
+  cre_wanted_edition="$3"
+  [ "${ASSUME_YES}" -eq 1 ] && return 0
+  [ "${FORCE}" -eq 1 ] && return 0
+  can_prompt_update || return 1
+  printf 'Hugo v%s is installed with the %s build in %s. Replace it with the %s build? [y/N] ' \
+    "${cre_current}" "$(edition_label "${cre_current_edition}")" "${INSTALL_DIR}" \
+    "$(edition_label "${cre_wanted_edition}")" >&2
+  cre_answer=''
+  IFS= read -r cre_answer || cre_answer=''
+  case "${cre_answer}" in
     y | Y | yes | YES | Yes) return 0 ;;
   esac
   return 1
@@ -2875,17 +3267,17 @@ RESOLVED_VERSION=''
 RESOLVED_ASSET=''
 hugo_asset_probe_status=''
 
-for hugo_candidate in ${VERSION_CANDIDATES}; do
+for hugo_version_candidate in ${VERSION_CANDIDATES}; do
   for hugo_edition in ${EDITION_CHAIN}; do
     hugo_sfx="$(edition_suffix "${hugo_edition}")"
     if [ "${HUGO_METHOD}" = 'deb' ]; then
-      hugo_names="$(deb_names "${GO_OS}" "${hugo_sfx}" "${hugo_candidate}" "${GO_ARCH}")"
+      hugo_names="$(deb_names "${GO_OS}" "${hugo_sfx}" "${hugo_version_candidate}" "${GO_ARCH}")"
     else
-      hugo_names="$(asset_names "${GO_OS}" "${hugo_sfx}" "${hugo_candidate}" "${GO_ARCH}")"
+      hugo_names="$(asset_names "${GO_OS}" "${hugo_sfx}" "${hugo_version_candidate}" "${GO_ARCH}")"
     fi
     for hugo_name in ${hugo_names}; do
-      if probe_url "${RELEASE_BASE}/v${hugo_candidate}/${hugo_name}"; then
-        RESOLVED_VERSION="${hugo_candidate}"
+      if probe_url "${RELEASE_BASE}/v${hugo_version_candidate}/${hugo_name}"; then
+        RESOLVED_VERSION="${hugo_version_candidate}"
         RESOLVED_ASSET="${hugo_name}"
         break 3
       fi
@@ -3034,6 +3426,8 @@ if [ "${DRY_RUN}" -eq 1 ]; then
   dry_line "version=${RESOLVED_VERSION}"
   dry_line "asset=${RESOLVED_ASSET}"
   dry_line "url=${RELEASE_BASE}/v${RESOLVED_VERSION}/${RESOLVED_ASSET}"
+  dry_line "download_proxy=${GITHUB_PROXY_MODE}"
+  dry_line "api_proxy=${GITHUB_API_PROXY_MODE}"
   dry_line "method=${HUGO_METHOD}"
   dry_line "install_dir=${INSTALL_DIR}"
   dry_line "escalation=$(escalation_label)"
@@ -3061,18 +3455,32 @@ if [ "${FORCE}" -ne 1 ] && [ -x "${HUGO_BIN_PATH}" ]; then
   hugo_current="$("${HUGO_BIN_PATH}" version 2>/dev/null \
     | sed -n 's/.*v\([0-9][0-9.]*\).*/\1/p' | head -n 1 || true)"
   if [ -n "${hugo_current}" ]; then
-    if [ "${hugo_current}" = "${RESOLVED_VERSION}" ]; then
-      note "Hugo v${hugo_current} is already installed in ${INSTALL_DIR}; nothing to do."
+    hugo_current_edition="$(installed_edition "${HUGO_BIN_PATH}")"
+    if [ "${hugo_current}" = "${RESOLVED_VERSION}" ] \
+      && [ "${hugo_current_edition}" = "${ASSET_EDITION}" ]; then
+      note "Hugo v${hugo_current} (${hugo_current_edition}) is already installed in ${INSTALL_DIR}; nothing to do."
       finish
     fi
-    if ! confirm_replace "${hugo_current}" "${RESOLVED_VERSION}"; then
-      if ! can_prompt_update; then
-        die "Hugo v${hugo_current} is already installed in ${INSTALL_DIR}; pass --yes to replace it with v${RESOLVED_VERSION} without confirmation."
+    if [ "${hugo_current}" = "${RESOLVED_VERSION}" ]; then
+      if ! confirm_replace_edition "${hugo_current}" \
+        "${hugo_current_edition}" "${ASSET_EDITION}"; then
+        if ! can_prompt_update; then
+          die "Hugo v${hugo_current} is already installed with the $(edition_label "${hugo_current_edition}") build in ${INSTALL_DIR}; pass --yes to replace it with the $(edition_label "${ASSET_EDITION}") build without confirmation."
+        fi
+        note "update cancelled; Hugo v${hugo_current} ($(edition_label "${hugo_current_edition}")) remains installed in ${INSTALL_DIR}."
+        exit 0
       fi
-      note "update cancelled; Hugo v${hugo_current} remains installed in ${INSTALL_DIR}."
-      exit 0
+      note "replacing the $(edition_label "${hugo_current_edition}") build of Hugo v${hugo_current} in ${INSTALL_DIR} with the $(edition_label "${ASSET_EDITION}") build."
+    else
+      if ! confirm_replace "${hugo_current}" "${RESOLVED_VERSION}"; then
+        if ! can_prompt_update; then
+          die "Hugo v${hugo_current} is already installed in ${INSTALL_DIR}; pass --yes to replace it with v${RESOLVED_VERSION} without confirmation."
+        fi
+        note "update cancelled; Hugo v${hugo_current} remains installed in ${INSTALL_DIR}."
+        exit 0
+      fi
+      note "replacing Hugo v${hugo_current} in ${INSTALL_DIR} with v${RESOLVED_VERSION}."
     fi
-    note "replacing Hugo v${hugo_current} in ${INSTALL_DIR} with v${RESOLVED_VERSION}."
   fi
 fi
 

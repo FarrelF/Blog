@@ -336,6 +336,27 @@ t "dry-run reports the binary method" has_line 'method=binary' "$WORK/d1.out"
 t "dry-run reports the host libc" has_line 'libc=glibc' "$WORK/d1.out"
 t "dry-run reports the install dir" has_line "install_dir=$BIN" "$WORK/d1.out"
 t "dry-run reports the sass entry point" has_line "bin=$BIN/sass" "$WORK/d1.out"
+t "dry-run reports the default download proxy plan" \
+  has_line 'download_proxy=auto' "$WORK/d1.out"
+t "dry-run reports the default API proxy plan" has_line 'api_proxy=auto' "$WORK/d1.out"
+
+run_sass "$WORK/d1-off.out" "$WORK/d1-off.err" --dry-run --version 1.108.2 \
+  --install-dir "$BIN" --github-proxy off --github-api-proxy off
+t "explicit proxy off exits 0" rc_is "$RS_RC" 0
+t "download proxy off is reported" has_line 'download_proxy=off' "$WORK/d1-off.out"
+t "API proxy off is reported" has_line 'api_proxy=off' "$WORK/d1-off.out"
+
+run_sass "$WORK/d1-badproxy.out" "$WORK/d1-badproxy.err" --dry-run \
+  --version 1.108.2 --install-dir "$BIN" --github-proxy 'ftp://example.test'
+t "invalid GitHub proxy URL is rejected" rc_is "$RS_RC" 1
+t "invalid GitHub proxy URL is explained" \
+  has_text 'invalid GitHub proxy value' "$WORK/d1-badproxy.err"
+
+run_sass "$WORK/d1-badapiproxy.out" "$WORK/d1-badapiproxy.err" --dry-run \
+  --version 1.108.2 --install-dir "$BIN" --github-api-proxy ghfast
+t "download-only API proxy is rejected" rc_is "$RS_RC" 1
+t "download-only API proxy is explained" \
+  has_text 'does not proxy the GitHub API' "$WORK/d1-badapiproxy.err"
 
 run_sass "$WORK/d2.out" "$WORK/d2.err" --dry-run --version v1.108.2 --install-dir "$BIN"
 t "v-prefixed version is accepted" rc_is "$RS_RC" 0

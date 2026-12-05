@@ -105,8 +105,21 @@
 
 .PARAMETER GitHubToken
   GitHub API token for latest/digest lookups. $env:GITHUB_TOKEN is used when
-  this parameter is omitted. The token is never written to logs or passed to an
-  elevated child process.
+  this parameter is omitted. The token is never written to logs, passed to a
+  proxy, or passed to an elevated child process.
+
+.PARAMETER GitHubProxy
+  Release download proxy: auto (default), off, a known service name, or an
+  https:// base URL. auto tries GitHub directly first and falls back to the
+  built-in proxy list when a download fails. An explicit service or URL is
+  tried first. $env:DART_SASS_GITHUB_PROXY is the environment equivalent.
+
+.PARAMETER GitHubApiProxy
+  GitHub API proxy: auto (default), off, an API-capable service name, or an
+  https:// base URL. The official API is always tried first. With
+  $env:GITHUB_TOKEN set, auto does not use an API proxy at all; an explicit
+  proxy is then used only after the official API fails. The token is never sent
+  to a proxy. $env:DART_SASS_GITHUB_API_PROXY is the environment equivalent.
 
 .PARAMETER Help
   Show the full usage text.
@@ -166,6 +179,8 @@ param(
   [string]$Downloader = '',
   [string[]]$DownloaderArgs = @(),
   [string]$GitHubToken = '',
+  [string]$GitHubProxy = '',
+  [string]$GitHubApiProxy = '',
 
   [switch]$Help,
 
@@ -204,6 +219,10 @@ $script:NeedsElevation = $false
 $script:TestElevationMode = $false
 $script:ResolvedVersion = ''
 $script:ResolvedAsset = ''
+$script:DownloadProxyPlan = $null
+$script:ApiProxyPlan = $null
+$script:ActiveDownloadBase = ''
+$script:LastUrlStatus = ''
 $script:CrossArch = $false
 $script:StageDir = ''
 $script:PrintEnvMode = $false
@@ -288,13 +307,25 @@ Options:
                          array; $env:DOWNLOADER_ARGS is split on whitespace.
   -GitHubToken TOKEN     GitHub API token for latest/digest lookups. Prefer
                          $env:GITHUB_TOKEN so the token is not in the command
-                         line.
+                         line. The token is never sent to a proxy.
+  -GitHubProxy VALUE     Release download proxy: auto (default), off, a known
+                         service name, or an https:// base URL. auto tries
+                         GitHub directly first, then the built-in list.
+  -GitHubApiProxy VALUE  GitHub API proxy: auto (default), off, an
+                         API-capable service name, or an https:// base URL.
+                         The official API is always tried first, and auto
+                         never uses a proxy when GITHUB_TOKEN is set.
+  Proxy services: gh-proxy, gh-proxy-org, gh-proxy-cc, nxnow, cnxiaobai,
+  yylx, jiashu, dpik, and geekertao-file proxy the API; ghfast, chjina,
+  monlor, fastgit, ghproxy-net, xzhouqd, mlmle, and boringhex are download
+  only. Any service name may also be given as an https:// base URL.
   -Help                  Show this help.
 
 Environment:
   DART_SASS_ESCALATE (auto|never|always), DART_SASS_VERSION,
   DART_SASS_INSTALL_DIR, DART_SASS_LIBC, DART_SASS_VERIFY, DART_SASS_FORCE,
-  DART_SASS_YES, DART_SASS_NO_PATH, GITHUB_TOKEN, DOWNLOADER, DOWNLOADER_ARGS.
+  DART_SASS_YES, DART_SASS_NO_PATH, GITHUB_TOKEN, DART_SASS_GITHUB_PROXY,
+  DART_SASS_GITHUB_API_PROXY, DOWNLOADER, DOWNLOADER_ARGS.
 
 Windows notes:
   The archive is extracted into the install directory as-is (sass.bat and
@@ -338,6 +369,172 @@ function Get-EnvValue {
   return $value
 }
 
+# ---------------------------------------------------------------------------
+# GitHub proxies
+# ---------------------------------------------------------------------------
+# Public GitHub proxies are prefix services: a GitHub URL is appended to the
+# service base. Only API-capable services may be selected for -GitHubApiProxy.
+# The token is never forwarded to any of them; see Get-GitHubApiCandidates.
+$script:GitHubProxyServices = [ordered]@{
+  'gh-proxy'       = @{ Base = 'https://gh-proxy.com'; Api = $true }
+  'gh-proxy-org'   = @{ Base = 'https://gh-proxy.org'; Api = $true }
+  'gh-proxy-cc'    = @{ Base = 'https://gh-proxy.cc'; Api = $true }
+  'nxnow'          = @{ Base = 'https://gh.nxnow.top'; Api = $true }
+  'cnxiaobai'      = @{ Base = 'https://github.cnxiaobai.com'; Api = $true }
+  'yylx'           = @{ Base = 'https://git.yylx.win'; Api = $true }
+  'jiashu'         = @{ Base = 'https://jiashu.1win.eu.org'; Api = $true }
+  'dpik'           = @{ Base = 'https://gh.dpik.top'; Api = $true }
+  'geekertao-file' = @{ Base = 'https://ghfile.geekertao.top'; Api = $true }
+  'ghfast'         = @{ Base = 'https://ghfast.top'; Api = $false }
+  'chjina'         = @{ Base = 'https://gh.chjina.com'; Api = $false }
+  'monlor'         = @{ Base = 'https://gh.monlor.com'; Api = $false }
+  'fastgit'        = @{ Base = 'https://fastgit.cc'; Api = $false }
+  'ghproxy-net'    = @{ Base = 'https://ghproxy.net'; Api = $false }
+  'xzhouqd'        = @{ Base = 'https://ghproxy.xzhouqd.com'; Api = $false }
+  'mlmle'          = @{ Base = 'https://github.mlmle.cn'; Api = $false }
+  'boringhex'      = @{ Base = 'https://github.boringhex.top'; Api = $false }
+}
+
+# Fallback order for "auto". The API list only contains services that proxy
+# the GitHub API; the download list may use download-only services.
+$script:DefaultApiProxies = @('gh-proxy', 'gh-proxy-org', 'nxnow', 'cnxiaobai', 'jiashu', 'yylx')
+$script:DefaultDownloadProxies = @('gh-proxy', 'ghfast', 'chjina', 'monlor', 'fastgit', 'dpik', 'nxnow', 'ghproxy-net')
+
+function Test-GitHubProxyUrl {
+  param([string]$Value)
+  $uri = $null
+  if (-not [Uri]::TryCreate($Value, [UriKind]::Absolute, [ref]$uri)) { return $false }
+  if (-not [string]::IsNullOrEmpty($uri.UserInfo)) { return $false }
+  if (-not [string]::IsNullOrEmpty($uri.Query) -or -not [string]::IsNullOrEmpty($uri.Fragment)) { return $false }
+  if ($uri.Scheme -eq 'https') { return $true }
+  # Plain HTTP is accepted only for a loopback test server, never for a public
+  # proxy that could expose or modify the download in transit.
+  if ($uri.Scheme -eq 'http' -and $uri.IsLoopback) { return $true }
+  return $false
+}
+
+function Resolve-GitHubProxyPlan {
+  param([string]$Value, [bool]$ForApi)
+
+  $value = $Value
+  if ([string]::IsNullOrEmpty($value)) { $value = 'auto' }
+  $key = $value.Trim().ToLowerInvariant()
+  switch ($key) {
+    '' { $key = 'auto' }
+    'none' { $key = 'off' }
+    'direct' { $key = 'off' }
+    'false' { $key = 'off' }
+    '0' { $key = 'off' }
+    'ghproxy' { $key = 'gh-proxy' }
+    'gh-proxy.com' { $key = 'gh-proxy' }
+    'ghproxy.com' { $key = 'gh-proxy' }
+    'gh-proxy.org' { $key = 'gh-proxy-org' }
+    'gh-proxy.cc' { $key = 'gh-proxy-cc' }
+    'gh.nxnow.top' { $key = 'nxnow' }
+    'github.cnxiaobai.com' { $key = 'cnxiaobai' }
+    'git.yylx.win' { $key = 'yylx' }
+    'jiashu.1win.eu.org' { $key = 'jiashu' }
+    'geekertao' { $key = 'dpik' }
+    'geekertao.top' { $key = 'dpik' }
+    'gh.dpik.top' { $key = 'dpik' }
+    'ghfile.geekertao.top' { $key = 'geekertao-file' }
+    'ghfast.top' { $key = 'ghfast' }
+    'gh.chjina.com' { $key = 'chjina' }
+    'gh.monlor.com' { $key = 'monlor' }
+    'fastgit.cc' { $key = 'fastgit' }
+    'ghproxy.net' { $key = 'ghproxy-net' }
+    'ghproxy.xzhouqd.com' { $key = 'xzhouqd' }
+    'github.mlmle.cn' { $key = 'mlmle' }
+    'github.boringhex.top' { $key = 'boringhex' }
+  }
+
+  if ($key -eq 'auto') {
+    $names = if ($ForApi) { $script:DefaultApiProxies } else { $script:DefaultDownloadProxies }
+    $bases = @()
+    foreach ($name in $names) {
+      $service = $script:GitHubProxyServices[$name]
+      if ($null -ne $service -and (-not $ForApi -or $service.Api)) {
+        $bases += $service.Base
+      }
+    }
+    return @{ Mode = 'auto'; Bases = $bases }
+  }
+  if ($key -eq 'off') {
+    return @{ Mode = 'off'; Bases = @() }
+  }
+
+  $service = $script:GitHubProxyServices[$key]
+  if ($null -ne $service) {
+    if ($ForApi -and -not $service.Api) {
+      throw "the '$key' GitHub proxy does not proxy the GitHub API. Choose an API-capable service (gh-proxy, gh-proxy-org, gh-proxy-cc, nxnow, cnxiaobai, yylx, jiashu, dpik, or geekertao-file) or pass an https:// API proxy URL."
+    }
+    return @{ Mode = 'explicit'; Bases = @($service.Base) }
+  }
+
+  if (-not (Test-GitHubProxyUrl $value)) {
+    throw "invalid GitHub proxy value: '$value' (use auto, off, a known service name, or an https:// base URL; http:// is accepted only for loopback test servers)"
+  }
+  return @{ Mode = 'explicit'; Bases = @($value.TrimEnd('/')) }
+}
+
+function Test-GitHubHost {
+  param([string]$Url)
+  $uri = $null
+  if (-not [Uri]::TryCreate($Url, [UriKind]::Absolute, [ref]$uri)) { return $false }
+  return ($uri.Host -eq 'github.com' -or $uri.Host -eq 'api.github.com' -or
+    $uri.Host -eq 'raw.githubusercontent.com' -or $uri.Host -eq 'objects.githubusercontent.com')
+}
+
+function Get-GitHubDownloadCandidates {
+  param([string]$Url)
+
+  $plan = $script:DownloadProxyPlan
+  if ($null -eq $plan) { $plan = Resolve-GitHubProxyPlan 'auto' $false }
+  $apply = ($plan.Mode -eq 'explicit') -or (Test-GitHubHost $Url)
+  $urls = @()
+  if ($plan.Mode -eq 'explicit') {
+    foreach ($base in @($plan.Bases)) { $urls += "$base/$Url" }
+    $urls += $Url
+  } else {
+    $urls += $Url
+    if ($apply) {
+      foreach ($base in @($plan.Bases)) { $urls += "$base/$Url" }
+    }
+  }
+
+  if (-not [string]::IsNullOrEmpty($script:ActiveDownloadBase)) {
+    $preferred = if ($script:ActiveDownloadBase -eq 'direct') { $Url } else { "$script:ActiveDownloadBase/$Url" }
+    if ($urls -contains $preferred) {
+      $urls = @($preferred) + @($urls | Where-Object { $_ -ne $preferred })
+    }
+  }
+  return $urls
+}
+
+function Get-GitHubApiCandidates {
+  param([string]$Url)
+
+  $plan = $script:ApiProxyPlan
+  if ($null -eq $plan) { $plan = Resolve-GitHubProxyPlan 'auto' $true }
+  $urls = @($Url)
+  $apply = ($plan.Mode -eq 'explicit') -or (Test-GitHubHost $Url)
+  if ($apply) {
+    foreach ($base in @($plan.Bases)) { $urls += "$base/$Url" }
+  }
+  return $urls
+}
+
+function Set-ActiveDownloadBase {
+  param([string]$Url, [string]$Candidate)
+  if ($Candidate -eq $Url) {
+    $script:ActiveDownloadBase = 'direct'
+    return
+  }
+  if ($Candidate.EndsWith('/' + $Url, [StringComparison]::Ordinal)) {
+    $script:ActiveDownloadBase = $Candidate.Substring(0, $Candidate.Length - $Url.Length - 1)
+  }
+}
+
 function Initialize-Options {
   $script:VersionExplicit = -not [string]::IsNullOrEmpty($Version)
   $script:Version = if ($Version) { $Version } else { Get-EnvValue 'DART_SASS_VERSION' 'latest' }
@@ -348,6 +545,16 @@ function Initialize-Options {
   $script:LibcArg = if ($Libc) { $Libc } else { Get-EnvValue 'DART_SASS_LIBC' 'auto' }
   $script:DownloaderName = if ($Downloader) { $Downloader } else { Get-EnvValue 'DOWNLOADER' 'auto' }
   $script:GitHubToken = if ($GitHubToken) { $GitHubToken } else { Get-EnvValue 'GITHUB_TOKEN' '' }
+  $downloadProxy = if ($GitHubProxy) { $GitHubProxy } else { Get-EnvValue 'DART_SASS_GITHUB_PROXY' 'auto' }
+  $apiProxy = if ($GitHubApiProxy) { $GitHubApiProxy } else { Get-EnvValue 'DART_SASS_GITHUB_API_PROXY' 'auto' }
+  $script:DownloadProxyPlan = Resolve-GitHubProxyPlan $downloadProxy $false
+  $script:ApiProxyPlan = Resolve-GitHubProxyPlan $apiProxy $true
+  if (-not [string]::IsNullOrEmpty($script:GitHubToken) -and $script:ApiProxyPlan.Mode -eq 'auto') {
+    # With a token the official API is preferred; auto must not fall back to a
+    # third-party proxy. An explicit -GitHubApiProxy still falls back after a
+    # failed direct request.
+    $script:ApiProxyPlan = @{ Mode = 'auto'; Bases = @() }
+  }
   $script:InstallDirExplicit = -not [string]::IsNullOrEmpty($script:InstallDirArg)
 
   if (@($script:DownloaderArgs).Count -eq 0) {
@@ -704,44 +911,91 @@ function Invoke-HttpText {
   }
 }
 
-function Test-UrlExists {
+function Invoke-GitHubApiText {
   param([string]$Url)
+
+  $candidates = @(Get-GitHubApiCandidates $Url)
+  $lastError = ''
+  for ($index = 0; $index -lt $candidates.Count; $index++) {
+    $candidate = $candidates[$index]
+    $isDirect = ($candidate -eq $Url)
+    try {
+      # The token is attached only to the official API request. A proxy gets
+      # an unauthenticated request so a third party can never see the token.
+      return (Invoke-HttpText $candidate $isDirect)
+    } catch {
+      $lastError = $_.Exception.Message
+      if ($isDirect -and $candidates.Count -gt 1) {
+        Write-Warn "the GitHub API request failed ($lastError); trying the configured proxy."
+      }
+    }
+  }
+  throw "the GitHub API could not be queried ($lastError)."
+}
+
+function Test-SingleUrlExists {
+  param([string]$Url)
+  $script:LastUrlStatus = ''
   $client = New-HttpClient $false
   try {
     $request = New-Object System.Net.Http.HttpRequestMessage -ArgumentList ([System.Net.Http.HttpMethod]::Head), $Url
     $response = $client.SendAsync($request).GetAwaiter().GetResult()
     $code = [int]$response.StatusCode
+    $script:LastUrlStatus = $code
     if ($code -ge 200 -and $code -lt 400) { return $true }
     if ($code -eq 405 -or $code -eq 501) {
       $request2 = New-Object System.Net.Http.HttpRequestMessage -ArgumentList ([System.Net.Http.HttpMethod]::Get), $Url
       $request2.Headers.Range = New-Object System.Net.Http.Headers.RangeHeaderValue -ArgumentList 0, 0
       $response2 = $client.SendAsync($request2).GetAwaiter().GetResult()
       $code2 = [int]$response2.StatusCode
+      $script:LastUrlStatus = $code2
       return ($code2 -ge 200 -and $code2 -lt 400)
     }
     return $false
   } catch {
+    $script:LastUrlStatus = ''
     return $false
   } finally {
     $client.Dispose()
   }
 }
 
+function Test-UrlExists {
+  param([string]$Url)
+  foreach ($candidate in @(Get-GitHubDownloadCandidates $Url)) {
+    if (Test-SingleUrlExists $candidate) {
+      Set-ActiveDownloadBase $Url $candidate
+      return $true
+    }
+    # A direct 404/410 is authoritative: the asset is absent. A proxy 404 may
+    # just mean that the proxy does not serve this path, so keep trying.
+    if ($candidate -eq $Url -and ($script:LastUrlStatus -eq 404 -or $script:LastUrlStatus -eq 410)) {
+      return $false
+    }
+  }
+  return $false
+}
+
 function Resolve-LatestTag {
   $redirectUrl = "$script:RepoUrl/releases/latest"
-  try {
-    $client = New-HttpClient $false
+  foreach ($candidate in @(Get-GitHubDownloadCandidates $redirectUrl)) {
     try {
-      $response = $client.GetAsync($redirectUrl, [System.Net.Http.HttpCompletionOption]::ResponseHeadersRead).GetAwaiter().GetResult()
-      $final = $response.RequestMessage.RequestUri.AbsoluteUri
-      $match = [regex]::Match($final, '/tag/([^/?#]+)')
-      if ($match.Success) { return $match.Groups[1].Value }
-    } finally {
-      $client.Dispose()
-    }
-  } catch { }
+      $client = New-HttpClient $false
+      try {
+        $response = $client.GetAsync($candidate, [System.Net.Http.HttpCompletionOption]::ResponseHeadersRead).GetAwaiter().GetResult()
+        $final = $response.RequestMessage.RequestUri.AbsoluteUri
+        $match = [regex]::Match($final, '/tag/([^/?#]+)')
+        if ($match.Success) {
+          Set-ActiveDownloadBase $redirectUrl $candidate
+          return $match.Groups[1].Value
+        }
+      } finally {
+        $client.Dispose()
+      }
+    } catch { }
+  }
   Write-Warn "could not resolve 'latest' through the releases redirect; falling back to the GitHub API"
-  $json = Invoke-HttpText "$script:ApiBase/repos/$script:Repo/releases/latest" $true
+  $json = Invoke-GitHubApiText "$script:ApiBase/repos/$script:Repo/releases/latest"
   $release = $json | ConvertFrom-Json
   if ([string]::IsNullOrEmpty($release.tag_name)) { throw 'the GitHub API returned no tag_name for the latest release.' }
   return $release.tag_name
@@ -750,7 +1004,7 @@ function Resolve-LatestTag {
 function Get-ReleaseAssetDigest {
   param([string]$Tag, [string]$AssetName)
   $url = "$script:ApiBase/repos/$script:Repo/releases/tags/$Tag"
-  $json = Invoke-HttpText $url $true
+  $json = Invoke-GitHubApiText $url
   $release = $json | ConvertFrom-Json
   foreach ($asset in @($release.assets)) {
     if ($asset.name -eq $AssetName) {
@@ -825,48 +1079,66 @@ function Get-RemoteFile {
   $extra = @($script:DownloaderArgs)
   if ($extra.Count -eq 0) { $extra = Get-DefaultDownloaderArgs $downloader }
 
-  $attempt = 1
-  while ($attempt -le 2) {
-    try {
-      if ($downloader -eq 'httpclient') {
-        $client = New-HttpClient $WithToken
-        try {
-          $response = $client.GetAsync($Url, [System.Net.Http.HttpCompletionOption]::ResponseHeadersRead).GetAwaiter().GetResult()
-          if (-not $response.IsSuccessStatusCode) {
-            throw "HTTP $([int]$response.StatusCode)"
-          }
-          $inputStream = $response.Content.ReadAsStreamAsync().GetAwaiter().GetResult()
-          $outputStream = [IO.File]::Create($Destination)
-          try { $inputStream.CopyTo($outputStream) } finally { $outputStream.Dispose(); $inputStream.Dispose() }
-        } finally {
-          $client.Dispose()
-        }
-      } else {
-        $arguments = @()
-        if ($downloader -eq 'curl') {
-          $arguments = @($extra) + @('-o', $Destination, $Url)
-        } elseif ($downloader -eq 'wget') {
-          $arguments = @($extra) + @('-O', $Destination, $Url)
-        } elseif ($downloader -eq 'aria2c') {
-          $arguments = @($extra) + @('-d', [IO.Path]::GetDirectoryName($Destination), '-o', [IO.Path]::GetFileName($Destination), $Url)
-        } else {
-          $arguments = @($extra) + @('-o', $Destination, $Url)
-        }
-        & $downloader @arguments
-        if ($LASTEXITCODE -ne 0) { throw "downloader exited with code $LASTEXITCODE" }
-      }
-
-      if ((Test-Path -LiteralPath $Destination) -and ((Get-Item -LiteralPath $Destination).Length -gt 0)) {
-        return
-      }
-      throw 'the downloaded file is empty.'
-    } catch {
-      Write-Warn "download attempt $attempt failed for $([IO.Path]::GetFileName($Destination)): $($_.Exception.Message)"
-      if (Test-Path -LiteralPath $Destination) { Remove-Item -LiteralPath $Destination -Force -ErrorAction SilentlyContinue }
-      $attempt++
+  $candidates = @(Get-GitHubDownloadCandidates $Url)
+  $lastError = ''
+  $proxyWarned = $false
+  $previousCandidate = ''
+  foreach ($candidate in $candidates) {
+    if ($candidate -ne $Url -and $previousCandidate -eq $Url -and -not $proxyWarned -and
+      $null -ne $script:DownloadProxyPlan -and $script:DownloadProxyPlan.Mode -ne 'explicit') {
+      $proxyBase = $candidate.Substring(0, $candidate.Length - $Url.Length - 1)
+      Write-Warn "direct GitHub download failed; retrying through $proxyBase."
+      $proxyWarned = $true
     }
+    $attempt = 1
+    while ($attempt -le 2) {
+      try {
+        if ($downloader -eq 'httpclient') {
+          # A token is never sent to a proxy. Release assets are public, so the
+          # direct request does not need one either.
+          $useToken = $WithToken -and ($candidate -eq $Url)
+          $client = New-HttpClient $useToken
+          try {
+            $response = $client.GetAsync($candidate, [System.Net.Http.HttpCompletionOption]::ResponseHeadersRead).GetAwaiter().GetResult()
+            if (-not $response.IsSuccessStatusCode) {
+              throw "HTTP $([int]$response.StatusCode)"
+            }
+            $inputStream = $response.Content.ReadAsStreamAsync().GetAwaiter().GetResult()
+            $outputStream = [IO.File]::Create($Destination)
+            try { $inputStream.CopyTo($outputStream) } finally { $outputStream.Dispose(); $inputStream.Dispose() }
+          } finally {
+            $client.Dispose()
+          }
+        } else {
+          $arguments = @()
+          if ($downloader -eq 'curl') {
+            $arguments = @($extra) + @('-o', $Destination, $candidate)
+          } elseif ($downloader -eq 'wget') {
+            $arguments = @($extra) + @('-O', $Destination, $candidate)
+          } elseif ($downloader -eq 'aria2c') {
+            $arguments = @($extra) + @('-d', [IO.Path]::GetDirectoryName($Destination), '-o', [IO.Path]::GetFileName($Destination), $candidate)
+          } else {
+            $arguments = @($extra) + @('-o', $Destination, $candidate)
+          }
+          & $downloader @arguments
+          if ($LASTEXITCODE -ne 0) { throw "downloader exited with code $LASTEXITCODE" }
+        }
+
+        if ((Test-Path -LiteralPath $Destination) -and ((Get-Item -LiteralPath $Destination).Length -gt 0)) {
+          Set-ActiveDownloadBase $Url $candidate
+          return
+        }
+        throw 'the downloaded file is empty.'
+      } catch {
+        $lastError = $_.Exception.Message
+        Write-Warn "download attempt $attempt failed for $([IO.Path]::GetFileName($Destination)): $lastError"
+        if (Test-Path -LiteralPath $Destination) { Remove-Item -LiteralPath $Destination -Force -ErrorAction SilentlyContinue }
+        $attempt++
+      }
+    }
+    $previousCandidate = $candidate
   }
-  throw "failed to download $Url."
+  throw "failed to download $Url ($lastError)."
 }
 
 # ---------------------------------------------------------------------------
@@ -1932,6 +2204,8 @@ function Invoke-SassInstall {
     Write-DryLine "version=$script:ResolvedVersion"
     Write-DryLine "asset=$asset"
     Write-DryLine "url=$script:ReleaseBase/$script:ResolvedVersion/$asset"
+    Write-DryLine "download_proxy=$($script:DownloadProxyPlan.Mode)"
+    Write-DryLine "api_proxy=$($script:ApiProxyPlan.Mode)"
     Write-DryLine 'method=binary'
     Write-DryLine 'os=windows'
     Write-DryLine "arch=$(Get-AssetArch $arch)"
@@ -2020,7 +2294,7 @@ function Invoke-SassInstall {
         $digestError = $_.Exception.Message
       }
       if ($digestError) {
-        Write-Warn "the GitHub API could not be queried for the SHA-256 digest of $asset (network or rate limiting); skipping verification. Pass -GitHubToken to avoid rate limits."
+        Write-Warn "the GitHub API could not be queried for the SHA-256 digest of $asset (network or rate limiting); skipping verification. Pass -GitHubToken to avoid rate limits, or -GitHubApiProxy to use an API-capable proxy."
       } elseif (-not $digest) {
         Write-Warn "the GitHub release for Dart Sass $($script:ResolvedVersion) publishes no SHA-256 digest for $asset; skipping verification."
       } elseif (-not (Test-Sha256 $digest $downloadPath)) {

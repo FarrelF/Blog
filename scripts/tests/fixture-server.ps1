@@ -131,9 +131,13 @@ while ($true) {
     $target = $parts[1]
     $headOnly = ($method -eq 'HEAD')
 
+    $authorization = ''
     while ($true) {
       $line = $reader.ReadLine()
       if ($null -eq $line -or $line -eq '') { break }
+      if ($line -match '^(?i)Authorization:\s*(?<value>.+)$') {
+        $authorization = $Matches['value'].Trim()
+      }
     }
 
     $path = $target
@@ -158,6 +162,25 @@ while ($true) {
         }
       }
       $path = '/' + $rest
+    }
+
+    # Prefix-style proxy emulation: /proxy/https://github.com/...,
+    # /proxy/https://api.github.com/..., and /proxy/<any URL> map back to the
+    # fixture routes below. A proxy must never receive the GitHub token.
+    $viaProxy = $false
+    if ($path -match '^/proxy/https://github\.com/[^/]+/[^/]+/(?<rest>.+)$') {
+      $path = '/' + $Matches['rest']
+      $viaProxy = $true
+    } elseif ($path -match '^/proxy/https://api\.github\.com/(?<rest>.+)$') {
+      $path = '/api/' + $Matches['rest']
+      $viaProxy = $true
+    } elseif ($path -match '^/proxy/https?://[^/]+/(?<rest>.+)$') {
+      $path = '/' + $Matches['rest']
+      $viaProxy = $true
+    }
+    if ($viaProxy -and -not [string]::IsNullOrEmpty($authorization)) {
+      Send-Text $stream 400 'Bad Request' 'a proxy received an Authorization header' -HeadOnly $headOnly
+      continue
     }
 
     if ($path -eq '/healthz') {

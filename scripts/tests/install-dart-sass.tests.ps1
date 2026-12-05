@@ -145,6 +145,11 @@ Write-ReleaseJson '1.94.0' @(
 
 $assetNoDigest = New-SassAsset '1.95.0' '1.95.0'
 
+# Proxy-only release: this tag does not exist on GitHub, so a successful
+# install through the loopback proxy proves the proxy was used.
+$assetProxy = New-SassAsset '9.9.9' '9.9.9'
+Add-DigestRelease '9.9.9' $assetProxy
+
 $zipSlip = Join-Path (Join-Path (Join-Path $fixtures 'assets') '1.96.0') "dart-sass-1.96.0-windows-$assetArch.zip"
 New-Item -ItemType Directory -Path (Split-Path -Parent $zipSlip) -Force | Out-Null
 New-ZipSlipFixture $zipSlip
@@ -370,6 +375,87 @@ try {
     Assert-Contains $result.Output 'SHA-256 verification succeeded'
     Assert-Contains $result.Output 'smoke test passed'
     Assert-Contains $result.Output 'Dart Sass 1.108.2 installed at'
+  }
+
+  Case 'downloads through an explicit GitHub proxy' {
+    $proxyDir = New-InstallDir 'install-proxy'
+    $proxyArgs = @(
+      '-RepoUrl', 'https://github.com/sass/dart-sass',
+      '-ApiBase', 'http://127.0.0.1:1/api',
+      '-ReleaseBase', 'https://github.com/sass/dart-sass/releases/download'
+    )
+    $result = Invoke-Sass @(
+      '-Version', '9.9.9', '-InstallDir', $proxyDir, '-Yes', '-NoVerify',
+      '-GitHubProxy', ($server.BaseUrl + '/proxy')
+    ) @{} $proxyArgs
+    Assert-ExitCode $result
+    Assert-FileExists (Join-Path $proxyDir 'sass.bat')
+  }
+
+  Case 'uses the API proxy when the official API has no release' {
+    $proxyDir = New-InstallDir 'install-api-proxy'
+    $proxyArgs = @(
+      '-RepoUrl', 'https://github.com/sass/dart-sass',
+      '-ApiBase', 'http://127.0.0.1:1/api',
+      '-ReleaseBase', 'https://github.com/sass/dart-sass/releases/download'
+    )
+    $result = Invoke-Sass @(
+      '-Version', '9.9.9', '-InstallDir', $proxyDir, '-Yes',
+      '-GitHubProxy', ($server.BaseUrl + '/proxy'),
+      '-GitHubApiProxy', ($server.BaseUrl + '/proxy')
+    ) @{} $proxyArgs
+    Assert-ExitCode $result
+    Assert-FileExists (Join-Path $proxyDir 'sass.bat')
+    Assert-Contains $result.Output 'SHA-256 verification succeeded'
+  }
+
+  Case 'does not use an automatic API proxy when a token is set' {
+    $proxyDir = New-InstallDir 'install-api-proxy-token-auto'
+    $proxyArgs = @(
+      '-RepoUrl', 'https://github.com/sass/dart-sass',
+      '-ApiBase', 'http://127.0.0.1:1/api',
+      '-ReleaseBase', 'https://github.com/sass/dart-sass/releases/download'
+    )
+    $result = Invoke-Sass @(
+      '-Version', '9.9.9', '-InstallDir', $proxyDir, '-Yes',
+      '-GitHubToken', 'test-token',
+      '-GitHubProxy', ($server.BaseUrl + '/proxy'),
+      '-GitHubApiProxy', 'auto'
+    ) @{} $proxyArgs
+    Assert-ExitCode $result
+    Assert-FileExists (Join-Path $proxyDir 'sass.bat')
+    Assert-Contains $result.Output 'skipping verification'
+  }
+
+  Case 'uses an explicit API proxy with a token but never forwards the token' {
+    $proxyDir = New-InstallDir 'install-api-proxy-token-explicit'
+    $proxyArgs = @(
+      '-RepoUrl', 'https://github.com/sass/dart-sass',
+      '-ApiBase', 'http://127.0.0.1:1/api',
+      '-ReleaseBase', 'https://github.com/sass/dart-sass/releases/download'
+    )
+    $result = Invoke-Sass @(
+      '-Version', '9.9.9', '-InstallDir', $proxyDir, '-Yes',
+      '-GitHubToken', 'test-token',
+      '-GitHubProxy', ($server.BaseUrl + '/proxy'),
+      '-GitHubApiProxy', ($server.BaseUrl + '/proxy')
+    ) @{} $proxyArgs
+    Assert-ExitCode $result
+    Assert-FileExists (Join-Path $proxyDir 'sass.bat')
+    Assert-Contains $result.Output 'SHA-256 verification succeeded'
+    Assert-NotContains $result.Output 'a proxy received an Authorization header'
+  }
+
+  Case 'rejects a download-only service for the API proxy' {
+    $result = Invoke-Sass @('-Version', '1.108.2', '-User', '-DryRun', '-GitHubApiProxy', 'ghfast')
+    Assert-ExitCode $result 1
+    Assert-Contains $result.Output 'does not proxy the GitHub API'
+  }
+
+  Case 'rejects an invalid GitHub proxy URL' {
+    $result = Invoke-Sass @('-Version', '1.108.2', '-User', '-DryRun', '-GitHubProxy', 'ftp://example.test')
+    Assert-ExitCode $result 1
+    Assert-Contains $result.Output 'invalid GitHub proxy value'
   }
 
   Case 'skips an already installed version' {

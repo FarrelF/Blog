@@ -341,6 +341,28 @@ t "--user dry-run exits 0" rc_is "$RC" 0
 t "--user targets the per-user bin directory" \
   has_line "install_dir=$WORK/user-home/.local/bin" "$WORK/user.out"
 t "--user disables escalation" has_line 'escalation=none' "$WORK/user.out"
+t "dry-run reports the default download proxy plan" \
+  has_line 'download_proxy=auto' "$WORK/user.out"
+t "dry-run reports the default API proxy plan" has_line 'api_proxy=auto' "$WORK/user.out"
+
+run_hugo "$WORK/proxy-off.out" "$WORK/proxy-off.err" \
+  --dry-run --user --version 0.170.1 --no-man --no-completions \
+  --github-proxy off --github-api-proxy off
+t "explicit proxy off exits 0" rc_is "$RH_RC" 0
+t "download proxy off is reported" has_line 'download_proxy=off' "$WORK/proxy-off.out"
+t "API proxy off is reported" has_line 'api_proxy=off' "$WORK/proxy-off.out"
+
+run_hugo "$WORK/badproxy.out" "$WORK/badproxy.err" \
+  --dry-run --version 0.170.1 --github-proxy 'ftp://example.test'
+t "invalid GitHub proxy URL is rejected" rc_is "$RH_RC" 1
+t "invalid GitHub proxy URL is explained" \
+  has_text 'invalid GitHub proxy value' "$WORK/badproxy.err"
+
+run_hugo "$WORK/badapiproxy.out" "$WORK/badapiproxy.err" \
+  --dry-run --version 0.170.1 --github-api-proxy ghfast
+t "download-only API proxy is rejected" rc_is "$RH_RC" 1
+t "download-only API proxy is explained" \
+  has_text 'does not proxy the GitHub API' "$WORK/badapiproxy.err"
 
 run_hugo "$WORK/user-system.out" "$WORK/user-system.err" \
   --dry-run --user --system --version 0.170.1 --no-man --no-completions
