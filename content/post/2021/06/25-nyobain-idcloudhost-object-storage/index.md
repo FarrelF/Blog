@@ -42,7 +42,7 @@ Setelah berbulan-bulan saya menggunakan FTP sebagai protokolnya untuk blog ini, 
 
 Karena sampai artikel ini ditulis, Bunny CDN masih belum menyediakan layanan penyimpanan yang menggunakan protokol S3, masih menggunakan FTP hingga sekarang, hingga akhirnya saya pindah ke IDCloudHost.
 
-Tentu saja saya tidak berlangganan hostingnya di sana, melainkan saya hanya berlangganan layanan _Object Storage_-nya saja.
+Tentu saja saya tidak berlangganan hostingnya di sana, melainkan saya hanya berlangganan layanan *Object Storage*-nya saja.
 
 Di Artikel ini, saya akan bahas pengalaman saya saat menggunakan menggunakan layanan ini sekaligus penggunaannya sebagai seorang yang pertama kali menyicipi Penyimpanan yang berbasis Objek ini.
 
@@ -50,7 +50,7 @@ Ya Anda benar, saya sendiri baru pertama kali menggunakan layanan penyimpanan de
 
 Oh iya, semua cuplikan layar yang ditampilkan itu merupakan cuplikan layar yang terbaru, bukan pada saat saya melakukan semuanya, karena saya tidak sempat mengambil cuplikan layar pada saat itu, jadi harap maklum yah 😊
 
-## Pengalaman _Object Storage_ di IDCloudHost
+## Pengalaman *Object Storage* di IDCloudHost
 
 ### Saat pertama kali mengetahuinya
 Saya mengetahui layanan ini dari Tweet Bapak Achmad Zaky berikut, yang merupakan Pendiri sekaligus mantan CEO Bukalapak (yang sekarang merupakan Pendiri dari "Init 6")
@@ -63,24 +63,24 @@ Entahlah Tweet yang mana, tetapi yang jelas saya tahu ini dari Tweet-nya beliau 
 
 Sontak hal itu membuat saya langsung mengunjungi situs web resminya IDCloudHost dan melihat-lihat apa saja produk-produk atau layanannya dan ternyata di sana ada produk/layanan penyimpanan berbasis objek yang bernama IS3 (IDCloudHost S3).
 
-Harga yang ditawarkan sangat murah, yakni cuma sebesar Rp507,00 per GB per Bulan saja, bahkan lebih murah daripada layanan _object storage_ dari Indonesia lainnya yang pernah saya temui, seperti: [Biznet NEO Object Storage](https://www.biznetgio.com/product/neo-object-storage) dan [Kilat Storage](https://www.cloudkilat.com/layanan/kilat-storage).
+Harga yang ditawarkan sangat murah, yakni cuma sebesar Rp507,00 per GB per Bulan saja, bahkan lebih murah daripada layanan *object storage* dari Indonesia lainnya yang pernah saya temui, seperti: [Biznet NEO Object Storage](https://www.biznetgio.com/product/neo-object-storage) dan [Kilat Storage](https://www.cloudkilat.com/layanan/kilat-storage).
 
-Tentu saja biaya tersebut tidak termasuk biaya per _Request_ yang dilakukan, _Bandwidth_ keluar/masuk, dan biaya-biaya lainnya, karena biaya-biaya tersebut memang tidak ada di sana.
+Tentu saja biaya tersebut tidak termasuk biaya per *Request* yang dilakukan, *Bandwidth* keluar/masuk, dan biaya-biaya lainnya, karena biaya-biaya tersebut memang tidak ada di sana.
 
 Karena harga yang murah serta bonus saldo sebesar Rp100.000,00 setelah melakukan isi ulang, hal itu membuat saya ingin mencoba layanan Penyimpanan berbasis Objek beberapa hari setelah saya mengunjunginya.
 
 ### Saat Pendaftaran dan Berlangganan
-Berbeda daripada Layanan IDCloudHost pada umumnya (seperti Domain, Hosting, VPS, _Dedicated/Colocation Server_, dll), untuk bisa berlangganan layanan fleksibelnya (Seperti: _Virtual Machine_/VPS yang fleksibel, _Network Resources_, dan _Object Storage_) maka Anda perlu mendaftar akun di Konsol IDCloudHost yang beralamat: [https://console.idcloudhost.com](https://console.idcloudhost.com) terlebih dahulu.
+Berbeda daripada Layanan IDCloudHost pada umumnya (seperti Domain, Hosting, VPS, *Dedicated/Colocation Server*, dll), untuk bisa berlangganan layanan fleksibelnya (Seperti: *Virtual Machine*/VPS yang fleksibel, *Network Resources*, dan *Object Storage*) maka Anda perlu mendaftar akun di Konsol IDCloudHost yang beralamat: [https://console.idcloudhost.com](https://console.idcloudhost.com) terlebih dahulu.
 
 Ya, ini bukan seperti biasanya yang menggunakan laman [My IDCloudHost](https://my.idcloudhost.com) untuk segala urusan layanan yang ada dan layanan fleksibel tadi tidak menggunakan laman ini. Dengan kata lain, Anda harus buat akunnya di Konsol IDCloudHost itu tadi agar dapat menikmatinya.
 
 ![Penampilan Halaman Login Konsol IDCloudHost. Abaikan Ikon Kunci yang tampil di kotak "Email", karena itu dari Pengelola Kata Sandi yang saya gunakan, yakni "KeePassXC"](Penampilan_Login_IDCloudHost_Console.jpg) ![Penampilan Konsol IDCloudHost setelah Login](Penampilan_IDCloudHost_Console.jpg)
 
-Saya daftar akunnya pada akhir Mei yang lalu dan saya melakukan pengisian ulang (top-up) pada tanggal 9 Juni yang lalu, itu semua terjadi saat IDCloudHost memberikan Kredit sebesar Rp100.000,00 secara gratis jika saya melakukan _top-up_ yang minimalnya Rp50.000,00 dan saya isi ulang sebesar minimalnya saja.
+Saya daftar akunnya pada akhir Mei yang lalu dan saya melakukan pengisian ulang (top-up) pada tanggal 9 Juni yang lalu, itu semua terjadi saat IDCloudHost memberikan Kredit sebesar Rp100.000,00 secara gratis jika saya melakukan *top-up* yang minimalnya Rp50.000,00 dan saya isi ulang sebesar minimalnya saja.
 
 Harga itu tentu saja belum termasuk PPn 10%, jadi saya bayar sebesar Rp55.000,00 saja untuk mengisi ulangnya.
 
-Metode pembayarannya pun beragam, selain Kartu Kredit (Visa/Mastercard), ada ATM Bersama, Akun Virtual (Virtual Account) dari beberapa Bank, seperti Bank Permata, Mandiri, Maybank, BNI, dan CIMB Niaga (tidak ada _Virtual Account_ BCA), serta mendukung pembayaran lewat Ritel (seperti: Alfamart & Dan-dan), Pegadaian, Kantor Pos, OVO dan QRIS dari Shopee Pay saat artikel ini saya tulis.
+Metode pembayarannya pun beragam, selain Kartu Kredit (Visa/Mastercard), ada ATM Bersama, Akun Virtual (Virtual Account) dari beberapa Bank, seperti Bank Permata, Mandiri, Maybank, BNI, dan CIMB Niaga (tidak ada *Virtual Account* BCA), serta mendukung pembayaran lewat Ritel (seperti: Alfamart & Dan-dan), Pegadaian, Kantor Pos, OVO dan QRIS dari Shopee Pay saat artikel ini saya tulis.
 
 Karena saya menggunakan LinkAja, maka saya pilih menggunakan Kode QRIS dari "Shopee Pay", pembayarannya pun mudah, saya tinggal memindai Kode QR yang muncul di layar saja, nanti akan muncul semua biaya yang tertera di LinkAja.
 
@@ -88,10 +88,10 @@ Setelah itu saya klik bayar dan masukkan nomor PIN-nya, lalu pembayaran akan dip
 
 ![Bukti Pembayaran Isi Ulang di IDCloudHost](Bukti_Pembayaran.jpg) ![Bukti Pembayaran di LinkAja](Bukti_Pembayaran_LinkAja.jpg)
 
-Tentu saja tidak ada biaya tambahan lainnya saat pengisian selain PPn 10%, yang artinya saya cuma membayar sebesar Rp55.000,00 saja kemarin. Setelah mengisi ulang saldo, barulah secara otomatis saya mendapatkan kredit gratis sebesar Rp100.000,00 dan saya langsung berlangganan _Object Storage_-nya pada saat itu juga.
+Tentu saja tidak ada biaya tambahan lainnya saat pengisian selain PPn 10%, yang artinya saya cuma membayar sebesar Rp55.000,00 saja kemarin. Setelah mengisi ulang saldo, barulah secara otomatis saya mendapatkan kredit gratis sebesar Rp100.000,00 dan saya langsung berlangganan *Object Storage*-nya pada saat itu juga.
 
-### Saat pertama kali membuat Bucket untuk _Object Storage_
-Agar dapat menggunakan layanan penyimpanan dengan Protokol S3 atau _Object Storage_, maka Anda perlu membuat sebuah "wadah" yang disebut dengan "Bucket".
+### Saat pertama kali membuat Bucket untuk *Object Storage*
+Agar dapat menggunakan layanan penyimpanan dengan Protokol S3 atau *Object Storage*, maka Anda perlu membuat sebuah "wadah" yang disebut dengan "Bucket".
 
 Wadah tersebut sudah jelas fungsinya, yakni untuk menyimpan berkas dan folder di dalamnya, namanya aja "Bucket", kalau kamu pernah ke KFC atau ke restoran ayam cepat saji lainnya, pastinya kamu tahu apa itu "Bucket" dan perbedaannya.
 
@@ -105,7 +105,7 @@ Setelah dibuat dan bucket tersebut dipilih, maka akan tampil sebuah informasi un
 
 ![Informasi mengenai Bucket S3 yang dipilih](Penampilan_Bucket_S3_yang_dipilih.jpg)
 
-Kenapa minim? Karena di situ tidak ada informasi tentang _Endpoint_, Alamat URL Alternatif, _Region_, dan informasi yang diperlukan lainnya, saya baru menyadari semua itu saat menggunakannya yang saya bahas lebih lanjut lagi.
+Kenapa minim? Karena di situ tidak ada informasi tentang *Endpoint*, Alamat URL Alternatif, *Region*, dan informasi yang diperlukan lainnya, saya baru menyadari semua itu saat menggunakannya yang saya bahas lebih lanjut lagi.
 
 Mungkin karena "Object Storage" ini baru banget kali yah sehingga minim gitu informasinya, semoga semakin lengkap lagi informasinya 😊
 
@@ -113,7 +113,7 @@ Awalnya saya mengira kalau **Access Key ID** dan **Secret Key Access** itu cuma 
 
 Sehingga, ketika saya mengklik Bucket yang berbeda, maka **Access Key ID** dan **Secret Key Access** akan tampil dengan nilai yang sama. Mungkin maksudnya agar dapat memudahkan penggunanya, sehingga menampilkan informasi dengan cara seperti itu? Siapa tahu juga alasannya begitu, karena saya merasa dimudahkan daripada dipisah gitu 🤷‍♂️
 
-### Saat pertama kali menggunakan _Object Storage_
+### Saat pertama kali menggunakan *Object Storage*
 Karena di IDCloudHost belum ada fitur yang berguna untuk mengelola sekaligus menjelajah Berkas dan Folder di dalam Bucket, maka saya harus meng-install Aplikasi tambahan agar dapat mengelolanya.
 
 Kalau di Windows itu ada sebuah Perangkat Lunak yang bernama ["Cyberduck"](https://cyberduck.io/), berfungsi sebagai pengelola berkas dari jarak jauh dan mendukung protokol S3 juga, serta merupakan FLOSS (Free/Libre Open Source Software). Saya tahu ini dari [halaman dokumentasinya](https://idcloudhost.com/panduan/cara-akses-object-storage-idcloudhost-menggunakan-cyberduck/).
@@ -122,7 +122,7 @@ Kalau di Windows itu ada sebuah Perangkat Lunak yang bernama ["Cyberduck"](https
 
 Pada saat menggunakan Cyberduck dan saya klik kanan pada salah satu objek/berkas, lalu saya arahkan kursornya ke "Copy URL", di situlah saya langsung menyadari kalau Bucket S3 itu bisa diakses melalui URL Alternatif, yaitu `https://nama-bucket.is3.cloudhost.id` dan sayangnya di panel/konsolnya belum ada informasi seperti itu, padahal menurut saya lebih enak cara mengakses seperti ini, lebih bersih aja daripada `https://is3.cloudhost.id/nama-bucket`.
 
-Lalu, bagaimana dengan GNU/Linux atau Android? Hmmm, di GNU/Linux saya harus _me-mounting_ Bucket S3-nya secara manual menggunakan `s3fs` agar bisa mengelola Berkas-berkas di dalamnya (itu pun sampai sekarang belum bisa).
+Lalu, bagaimana dengan GNU/Linux atau Android? Hmmm, di GNU/Linux saya harus *me-mounting* Bucket S3-nya secara manual menggunakan `s3fs` agar bisa mengelola Berkas-berkas di dalamnya (itu pun sampai sekarang belum bisa).
 
 Kalau di Android saya kurang tahu, ada sebuah Aplikasi yang tersebar di Play Store untuk ini, tetapi rasanya saya kurang percaya aja mengingat perangkat lunak tersebut tak terurus sejak lama dan itu bukanlah termasuk FLOSS.
 
@@ -132,18 +132,18 @@ Karena rencananya saya gunakan Bucket S3 itu sebagai tempat untuk menyimpan Berk
 
 Saat menggunakan Rclone, disitu saya langsung menyadari pengaturan perizinan pada Bucket S3 (Permissions) dan ada fitur ACL (Access control list) disitu, karena saya ingin menggunakan nya sebagai Hosting Web Statis, maka saya atur ACL nya menjadi `Public-Read` di Rclone.
 
-Oh iya, seiring penggunaan, saya baru menyadari kalau ternyata IDCloudHost itu menggunakan _Platform_ dari [Warren.io](https://warren.io/id) untuk Layanan Fleksibelnya. Yah tidak masalah sih, yang penting kedepan nya bisa lebih berkembang lagi daripada lainnya yang menggunakan _Platform_ yang sama.
+Oh iya, seiring penggunaan, saya baru menyadari kalau ternyata IDCloudHost itu menggunakan *Platform* dari [Warren.io](https://warren.io/id) untuk Layanan Fleksibelnya. Yah tidak masalah sih, yang penting kedepan nya bisa lebih berkembang lagi daripada lainnya yang menggunakan *Platform* yang sama.
 
 ### Saat mencoba fitur Hosting Web Statis di S3
-Saya gunakan _Object Storage_ dari IDCloudHost sebagai Hosting untuk Blog Statis ini, sedangkan saya gunakan Bunny CDN sebagai _Reverse-proxy_, _TLS termination proxy_ (atau bisa disebut dengan "SSL offloading" atau "SSL termination") dan juga CDN (kependekan dari _Content Delivery Network_).
+Saya gunakan *Object Storage* dari IDCloudHost sebagai Hosting untuk Blog Statis ini, sedangkan saya gunakan Bunny CDN sebagai *Reverse-proxy*, *TLS termination proxy* (atau bisa disebut dengan "SSL offloading" atau "SSL termination") dan juga CDN (kependekan dari *Content Delivery Network*).
 
 Dengan alasan itu, saya mencoba fitur Hosting Web Statis yang seharusnya itu merupakan fitur [AWS S3](https://aws.amazon.com/id/s3/) di IDCloudHost S3, karena di [Scaleway Object Storage](https://www.scaleway.com/en/object-storage/) ada fitur seperti ini juga.
 
-Pada dasarnya, fungsinya agar supaya _Object Storage_ ini dapat membaca berkas indeks seperti `index.html` saja ketika diakses tanpa harus menuliskan `index.html` lagi di alamat URL pada peramban web dan tentunya ini akan sangat berguna untuk Hosting Web Statis.
+Pada dasarnya, fungsinya agar supaya *Object Storage* ini dapat membaca berkas indeks seperti `index.html` saja ketika diakses tanpa harus menuliskan `index.html` lagi di alamat URL pada peramban web dan tentunya ini akan sangat berguna untuk Hosting Web Statis.
 
-Nah, saya butuh fitur ini agar supaya mempermudah saya untuk mengatur _Reverse-proxy_ CDN ini tanpa perlu melakukan penyetelan/pengaturan yang tidak perlu, seperti mengatur "Edge Rules" agar berkas indeks dapat terbaca.
+Nah, saya butuh fitur ini agar supaya mempermudah saya untuk mengatur *Reverse-proxy* CDN ini tanpa perlu melakukan penyetelan/pengaturan yang tidak perlu, seperti mengatur "Edge Rules" agar berkas indeks dapat terbaca.
 
-Karena secara bawaan _(default)_ fitur tersebut tidak diaktifkan, maka saya berinisiatif untuk mengaktifkannya. Akhirnya saya gunakanlah [referensi dari Scaleway](https://www.scaleway.com/en/docs/s3-bucket-website/) dan di sana saya diperkenalkan serta disarankan untuk menggunakan AWS CLI, ya saya pakailah perangkat lunak tersebut.
+Karena secara bawaan *(default)* fitur tersebut tidak diaktifkan, maka saya berinisiatif untuk mengaktifkannya. Akhirnya saya gunakanlah [referensi dari Scaleway](https://www.scaleway.com/en/docs/s3-bucket-website/) dan di sana saya diperkenalkan serta disarankan untuk menggunakan AWS CLI, ya saya pakailah perangkat lunak tersebut.
 
 Setelah saya membuat berkas `bucket-website.json` (sesuai Referensi) dan mengeksekusi perintah berikut:
 
@@ -159,9 +159,9 @@ An error occurred (MethodNotAllowed) when calling the PutBucketWebsite operation
 
 Ya langsung bingung dong, masa gak boleh sih cuma pake fitur ini doang biar bisa saya bisa menyetel CDN-nya dengan mudah. Akhirnya saya coba cara lain, seperti mengubah nama berkas, menggunakan `s3cmd`, bahkan sampai menggunakan Cyberduck pun juga sama aja hasilnya.
 
-Akhirnya, ketika saya ingin menggunakan Bunny CDN sebagai _Reverse-proxy_ untuk Blog ini seperti sekarang, saya malah harus menyetel "Edge Rule"-nya terlebih dahulu agar berkas `index.html` bisa terbaca dengan baik.
+Akhirnya, ketika saya ingin menggunakan Bunny CDN sebagai *Reverse-proxy* untuk Blog ini seperti sekarang, saya malah harus menyetel "Edge Rule"-nya terlebih dahulu agar berkas `index.html` bisa terbaca dengan baik.
 
-Setelah itu, saya sinkronkan secara manual dengan menggunakan Rclone. Seperti yang saya bilang diawal, bahwa blog ini saya hosting di _Object Storage_-nya dan saya gunakan Bunny CDN sebagai _Reverse-proxy_, _TLS termination proxy_ dan juga CDN, sehingga pengunjung tidak mengakses Bucket S3-nya, melainkan CDNnya.
+Setelah itu, saya sinkronkan secara manual dengan menggunakan Rclone. Seperti yang saya bilang diawal, bahwa blog ini saya hosting di *Object Storage*-nya dan saya gunakan Bunny CDN sebagai *Reverse-proxy*, *TLS termination proxy* dan juga CDN, sehingga pengunjung tidak mengakses Bucket S3-nya, melainkan CDNnya.
 
 Saat saya menghubungi dan membuat tiket dukungannya (Support Ticket), mereka bilang kalau saat ini belum ada fitur Hosting Web Statis di Bucket S3, sedang dalam pengembangan katanya.
 
@@ -184,11 +184,11 @@ Namun pas saya coba mengaksesnya lewat AWS CLI untuk mencoba menghapus Bucket S3
 
 Karena Bucket tersebut tidak benar-benar terhapus, maka saya buat bucket S3 lagi yang bernama `farrelfstaticblog` untuk menyimpan blog statis dan saya gunakan sebelum artikel ini terbit.
 
-Setelah menghubungi dan membuat tiket dukungannya (Support Ticket), kata mereka kalau penghapusan bucket S3 lewat panel itu tidak dilakukan secara _realtime_, melainkan secara terjadwal, sehingga saya harus menunggu beberapa hari agar bucket S3 tersebut benar-benar terhapus.
+Setelah menghubungi dan membuat tiket dukungannya (Support Ticket), kata mereka kalau penghapusan bucket S3 lewat panel itu tidak dilakukan secara *realtime*, melainkan secara terjadwal, sehingga saya harus menunggu beberapa hari agar bucket S3 tersebut benar-benar terhapus.
 
 Setelah beberapa hari (kira-kira selama 4-5 hari), bucket tersebut akhirnya terhapus juga dan saya bisa membuat bucket itu lagi dengan nama `farrelf`. Lho, kok bisa sampe 4-5 harian? Nanti akan saya bahas lebih lanjut.
 
-Selang beberapa waktu setelahnya, saya mencoba menghapus Bucket S3 melalui AWS CLI dan `s3cmd`, malah bucket tersebut bisa terhapus secara _realtime_ dan di panel pun juga bucket tersebut hilang, bahkan saya hapus bucket S3 melalui Cyberduck juga bisa.
+Selang beberapa waktu setelahnya, saya mencoba menghapus Bucket S3 melalui AWS CLI dan `s3cmd`, malah bucket tersebut bisa terhapus secara *realtime* dan di panel pun juga bucket tersebut hilang, bahkan saya hapus bucket S3 melalui Cyberduck juga bisa.
 
 Untuk buktinya, Anda bisa lihat/tonton video berikut:
 
@@ -203,13 +203,13 @@ Mungkin karena saat itu saya masih baru banget terhadap Penyimpanan yang menggun
 Jadi jika Anda kebetulan berlangganan S3 dari IDCloudHost dan Anda ingin menghapus salah satu bucket dengan alasan apa pun, saran saya jangan hapus bucket S3 dari halaman panelnya jika Anda ingin membuatnya lagi.
 
 ### Saat menghubungi dukungan layanan
-Alasan saya menghubungi dukungan layanan adalah karena masalah fitur Hosting Web Statis di S3, Penghapusan Bucket S3 dan fitur CNAME. Inti dari dukungan layanan (salah satunya melalui Tiket Dukungan/_Support Ticket_) selain fitur Hosting Web Statis adalah tentang penghapusan Bucket S3 yang gak _realtime_ itu.
+Alasan saya menghubungi dukungan layanan adalah karena masalah fitur Hosting Web Statis di S3, Penghapusan Bucket S3 dan fitur CNAME. Inti dari dukungan layanan (salah satunya melalui Tiket Dukungan/*Support Ticket*) selain fitur Hosting Web Statis adalah tentang penghapusan Bucket S3 yang gak *realtime* itu.
 
 Fitur CNAME belum saya butuhkan, karena pada dasarnya saya tidak mungkin Hosting langsung di sana.
 
 Namun sebelum saya menghubungi Dukungan Layanan, seperti biasa, saya baca-baca terlebih dahulu [Dokumentasi nya](https://idcloudhost.com/panduan-kategori/object-storage/), siapa tahu kalo ada Informasi yang menjawab pertanyaan-pertanyaan saya di sana.
 
-Namun ternyata, dokumentasi nya belumlah lengkap, hingga artikel ini diterbitkan, dokumentasi di sana cuma membahas kasus yang sebatas cara membuat Bucket S3, mengakses Bucket S3, _Mounting_ Bucket S3 dan integrasi ke WordPress saja.
+Namun ternyata, dokumentasi nya belumlah lengkap, hingga artikel ini diterbitkan, dokumentasi di sana cuma membahas kasus yang sebatas cara membuat Bucket S3, mengakses Bucket S3, *Mounting* Bucket S3 dan integrasi ke WordPress saja.
 
 Pada akhirnya, saya gunakanlah fasilitas "Live Chat" nya terlebih dahulu, karena di panel gak ada halaman untuk menggunakan tiket dukungan dan di sana saya hanya disarankan untuk menggunakan fasilitas "Live Chat"-nya, maka saya gunakanlah itu terlebih dahulu.
 
@@ -217,7 +217,7 @@ Namun, Live Chat tidak memberikan jawaban yang berarti selama seharian dan bahka
 
 Jika Anda ingin melihat percakapan nya seperti apa di tiket dukungan, silakan Anda lihat cuplikan layar mengenai transkrip percapakan berikut:
 
-**Catatan:** Saya sarankan untuk perbesar cuplikan nya dengan mengklik gambarnya dan gambar yang saya sisipkan bersifat urut berdasarkan angka yang tampil di keterangan gambar/_caption_.
+**Catatan:** Saya sarankan untuk perbesar cuplikan nya dengan mengklik gambarnya dan gambar yang saya sisipkan bersifat urut berdasarkan angka yang tampil di keterangan gambar/*caption*.
 
 ![1](Ticket_1.jpg) ![2](Ticket_2.jpg) ![3](Ticket_3.jpg) ![4](Ticket_4.jpg) ![5](Ticket_5.jpg) ![6](Ticket_6.jpg)
 
@@ -258,7 +258,7 @@ Jika Anda ingin melihat percakapannya, silakan lihat cuplikan berikut dan klik p
 
 Karena penyelesaian masalahnya yang lambat, maka saya pindahkan dulu Hosting-nya untuk sementara memakai Netlify, untung saja saya memiliki cadangannya.
 
-Setelah itu saya langsung mencari layanan penyimpanan S3 atau _Object Storage_ yang lain, tentunya kalau bisa yang gratis dan gak perlu kartu kredit buat verifikasi. Saat mencari, ketemulah [Storj DCS](https://www.storj.io) yang selain gratis dan memiliki S3-compatible pada layanan penyimpanannya, ia juga tidak memerlukan kartu kredit atau debit untuk bisa digunakan.
+Setelah itu saya langsung mencari layanan penyimpanan S3 atau *Object Storage* yang lain, tentunya kalau bisa yang gratis dan gak perlu kartu kredit buat verifikasi. Saat mencari, ketemulah [Storj DCS](https://www.storj.io) yang selain gratis dan memiliki S3-compatible pada layanan penyimpanannya, ia juga tidak memerlukan kartu kredit atau debit untuk bisa digunakan.
 
 Meskipun penyetelannya sulit (atau bisa Anda bilang "sangat sulit"), tetapi saya tetap memindahkan blog statis saya dari IS3 ke Storj DCS. Jadi, saya langsung pindah dari IDCloudHost S3 pada saat itu juga.
 
@@ -271,7 +271,7 @@ Apakah Layanan ini disarankan? Jika Anda adalah orang yang pemula banget sama Pr
 
 Kenapa? Karena dokumentasinya sangat belum lengkap dan belum tentu juga semua API Penyimpanan S3 dari AWS akan didukung oleh Penyimpanan S3 dari IDCloudHost, yah namanya juga "S3-compatible".
 
-Belum lagi masalah penghapusan Bucket S3 melalui Panel yang tidak dilakukan secara _realtime_, melainkan secara terjadwal, kecuali jika Anda tahu bagaimana cara menghapus bucket S3-nya secara _realtime_.
+Belum lagi masalah penghapusan Bucket S3 melalui Panel yang tidak dilakukan secara *realtime*, melainkan secara terjadwal, kecuali jika Anda tahu bagaimana cara menghapus bucket S3-nya secara *realtime*.
 
 Saya lebih menyarankan Anda untuk belajar menggunakan S3 dari AWS-nya secara langsung untuk saat ini, di sana dokumentasinya sangatlah lengkap dan komprehensif, sehingga apa yang Anda eksekusikan di sana maka akan sesuai dengan apa yang Anda pelajari di sana.
 
@@ -295,7 +295,7 @@ Menggunakan Cloudflare Gratisan? Mungkin bisa Anda coba, tetapi yang jelas itu p
 ### Untuk kebutuhan lain
 Bagaimana jika saya butuhnya cuma integrasi ke WordPress, Backup Data, atau simpan data saja atau lainnya?
 
-Yah, jika Anda tidak terlalu butuh _Support_/dukungan layanan atau jika Anda tidak masalah dengan Penghapusan Bucket S3-nya, saya bisa menyarankan Anda untuk menggunakan nya, terlepas dari kekurangan yang telah saya sampaikan sebelumnya.
+Yah, jika Anda tidak terlalu butuh *Support*/dukungan layanan atau jika Anda tidak masalah dengan Penghapusan Bucket S3-nya, saya bisa menyarankan Anda untuk menggunakan nya, terlepas dari kekurangan yang telah saya sampaikan sebelumnya.
 
 Kenapa? Karena mereka menggunakan Server Indonesia (yang pasti sangat cepat jika diakses dari Indonesia), biaya yang fleksibel, harga yang sangat murah untuk per GB nya, pembayaran yang mudah dan beragam, serta tidak terkendala Bahasa saat berkomunikasi dengan dukungan layanannya.
 
@@ -303,10 +303,10 @@ Kenapa? Karena mereka menggunakan Server Indonesia (yang pasti sangat cepat jika
 
 **PEMBARUAN Sabtu, 15 April 2023:** Setelah 30 Juni 2021 kemarin, promo tersebut sudah tidak ada, tetapi sebagai gantinya Anda dapat gunakan kode `m9z6qf` untuk mendapatkan bonus saldo sebesar Rp25.000,00 setelah pertama kalinya Anda mengisi saldo di Console IDCloudHost atau silakan [klik di sini](https://console.idcloudhost.com/referral/m9z6qf) jika Anda belum pernah mendaftar Console IDCloudHost sama sekali
 
-Jadi, jika Anda ingin menggunakan _Object Storage_ dari IDCloudHost ini, saya sarankan mulai saja dari sekarang.
+Jadi, jika Anda ingin menggunakan *Object Storage* dari IDCloudHost ini, saya sarankan mulai saja dari sekarang.
 
 ## Pertanyaan yang (mungkin) sering ditanyakan
-### Pertanyaan ke-1: Dimanakah Server _Object Storage_ IDCloudHost? {#pertanyaan-ke1}
+### Pertanyaan ke-1: Dimanakah Server *Object Storage* IDCloudHost? {#pertanyaan-ke1}
 **Jawab:** Ada di DKI Jakarta, Indonesia. Saya tidak tahu di mana persisnya, jika Anda sangat ingin tahu letak servernya, mungkin bisa Anda tanyakan sendiri ke pihak IDCloudHostnya.
 
 ### Pertanyaan ke-2: Jika saya cuma mengunggah berkas/file kurang dari 1 GB, apakah saya akan dikenakan Rp507/Bulan juga? {#pertanyaan-ke2}
@@ -321,13 +321,13 @@ Saldo saya berkurang cukup banyak karena saya seringkali melakukan mengunggah ba
 
 Kebutuhannya apa? Kebutuhannya cuma menyimpan blog statis ini. Kenapa "kemudahan sinkronisasi"? Karena blog ini statis, agar bisa terus diperbarui, maka diperlukan untuk melakukan sinkronisasi.
 
-Saat masih menggunakan FTP, saya bisa melakukan sinkronisasi melalui Rclone, tetapi perubahan pada berkas itu dikenali bukan berdasarkan pada _Hash_, melainkan cuma berdasarkan ukuran dari sebuah berkas dengan menggunakan satuan _Byte_/Bita, karena server tidak mendukungnya.
+Saat masih menggunakan FTP, saya bisa melakukan sinkronisasi melalui Rclone, tetapi perubahan pada berkas itu dikenali bukan berdasarkan pada *Hash*, melainkan cuma berdasarkan ukuran dari sebuah berkas dengan menggunakan satuan *Byte*/Bita, karena server tidak mendukungnya.
 
 Sedangkan, ukuran pada suatu berkas itu akan berubah jika ada pengurangan atau penambahan jumlah karakter (terutama untuk berkas yang isinya karakter latin seperti berkas HTML, CSS dan JS ini).
 
 Sehingga jika saya melakukan perubahan pada berkas CSS, lalu saya hasilkan blognya, maka berkas baru pun tidak akan disinkronisasikan karena ukurannya sama.
 
-Meskipun saya menggunakan teknik _Fingerprinting_, memang saya bisa menyinkronisasikan berkas-berkas statiknya, tetapi saya tidak bisa menyinkronkan perubahan pada berkas-berkas HTML karena ukuran nya memang sama seperti berkas sebelumnya dan jumlah karakternya pun juga sama, kecuali jika saya melakukan perubahan pada HTML-nya.
+Meskipun saya menggunakan teknik *Fingerprinting*, memang saya bisa menyinkronisasikan berkas-berkas statiknya, tetapi saya tidak bisa menyinkronkan perubahan pada berkas-berkas HTML karena ukuran nya memang sama seperti berkas sebelumnya dan jumlah karakternya pun juga sama, kecuali jika saya melakukan perubahan pada HTML-nya.
 
 Jadi, jika saya melakukan perubahan pada berkas-berkas statik, seperti CSS dan JS maka saya perlu meng-install Perangkat Lunak `lftp` agar menghapus berkas-berkas HTML, lalu saya upload lagi berkas-berkasnya.
 
@@ -343,12 +343,12 @@ Aneh banget, padahal berkas tersebut jelas-jelas ada di server setelah saya mela
 
 Karena kesalahan seperti itu, makanya di GitHub Actions saya jalankan dulu Rclone-nya, barulah saya jalankan juga `lftp`-nya untuk sinkronisasi berkas-berkas HTML jika berkas CSS atau/dan JS mengalami perubahan. Ribet banget, kan?
 
-Nah, karena menggunakan protokol S3, jadi perubahan pada berkas itu dikenali berdasarkan _Hash_, jika berkas mengalami perubahan, bahkan tanpa mengurangi/menambah jumlah karakter sekali pun, berkas tersebut akan dianggap berbeda.
+Nah, karena menggunakan protokol S3, jadi perubahan pada berkas itu dikenali berdasarkan *Hash*, jika berkas mengalami perubahan, bahkan tanpa mengurangi/menambah jumlah karakter sekali pun, berkas tersebut akan dianggap berbeda.
 
 Sehingga ini akan mempermudah saya untuk melakukan sinkronisasi blog statis ini tanpa perlu membuat langkah yang banyak seperti sebelumnya pada GitHub Actions. Jadi, berkat ini, saya hanya perlu Rclone saja untuk sinkronisasi.
 
 ### Pertanyaan ke-4: Kenapa Anda malah memilih IDCloudHost daripada Layanan serupa dari Scaleway dan Wasabi misalnya? {#pertanyaan-ke4}
-**Jawab:** Untuk Scaleway itu karena saya belum punya kartu kredit, meskipun gratis penyimpanan sebesar 75 GB dan Kuota _Bandwidth_ keluar sebesar 75 GB/Bulan, tetapi untuk mendaftarnya saya harus menggunakan kartu kredit untuk keperluan verifikasi.
+**Jawab:** Untuk Scaleway itu karena saya belum punya kartu kredit, meskipun gratis penyimpanan sebesar 75 GB dan Kuota *Bandwidth* keluar sebesar 75 GB/Bulan, tetapi untuk mendaftarnya saya harus menggunakan kartu kredit untuk keperluan verifikasi.
 
 Sedangkan untuk Wasabi, di sana tidak ada tingkat Gratis nya, melainkan cuma masa percobaan selama 30 hari saja dan pembayarannya pun cuma bisa dilakukan dengan menggunakan [kartu kredit saja](https://wasabi-support.zendesk.com/hc/en-us/articles/115001407112-Does-Wasabi-accept-payment-via-methods-other-than-a-credit-card-).
 
@@ -377,11 +377,11 @@ Namun jika Anda sudah berkecimpung cukup lama dengan protokol S3 ini dan ingin m
 ## Penutup
 Ya sudah, itu aja dulu pembahasan pada artikel kali ini. Saat ini saya belum bisa mengulas API dari S3 mana aja yang bisa digunakan pada IDCloudHost ini, karena saya sendiri baru pertama kali belajar mengenai protokol S3 ini.
 
-Jadi, mohon maaf jika artikel ini dirasa kurang lengkap bagi kebutuhan Anda. Mohon maaf juga jika apa yang saya bahas di artikel ini kesannya seperti menjelekkan layanan _Object Storage_ dari IDCloudHost, saya tidak bermaksud demikian, saya cuma membahas pengalaman saya selama menggunakan penyimpanan S3 dari IDCloudHost ini.
+Jadi, mohon maaf jika artikel ini dirasa kurang lengkap bagi kebutuhan Anda. Mohon maaf juga jika apa yang saya bahas di artikel ini kesannya seperti menjelekkan layanan *Object Storage* dari IDCloudHost, saya tidak bermaksud demikian, saya cuma membahas pengalaman saya selama menggunakan penyimpanan S3 dari IDCloudHost ini.
 
-Selama menggunakannya, saya menemukan cukup banyak kekurangan yang harusnya diperbarui. Mungkin semua kekurangan yang terjadi dikarenakan layanan _Object Storage_ ini masih sangatlah baru, belum lama ada juga, tetapi semoga saja layanan ini bisa terus berkembang maju, salah satu nya dengan mampu menerima banyak masukkan dari pengguna nya dari waktu ke waktu.
+Selama menggunakannya, saya menemukan cukup banyak kekurangan yang harusnya diperbarui. Mungkin semua kekurangan yang terjadi dikarenakan layanan *Object Storage* ini masih sangatlah baru, belum lama ada juga, tetapi semoga saja layanan ini bisa terus berkembang maju, salah satu nya dengan mampu menerima banyak masukkan dari pengguna nya dari waktu ke waktu.
 
-Mengingat IDCloudHost telah mendapatkan [suntikkan dana sebesar US$ 5 juta](https://industri.kontan.co.id/news/raih-pendanaan-us-5-juta-idcloudhost-siap-sasar-pasar-asia) dari Init 6 (yang CEO nya adalah Bapak Achmad Zaky, salah satu pendiri dan mantan CEO Bukalapak) belum lama ini, maka sudah seharusnya bahwa layanan ini merupakan layanan yang serius, termasuk tetapi tidak terbatas pada layanan fleksibel (Layanan _Cloud_) lainnya, seperti _Cloud VPS_ dan _Network Resources_, setidaknya untuk pasar Asia.
+Mengingat IDCloudHost telah mendapatkan [suntikkan dana sebesar US$ 5 juta](https://industri.kontan.co.id/news/raih-pendanaan-us-5-juta-idcloudhost-siap-sasar-pasar-asia) dari Init 6 (yang CEO nya adalah Bapak Achmad Zaky, salah satu pendiri dan mantan CEO Bukalapak) belum lama ini, maka sudah seharusnya bahwa layanan ini merupakan layanan yang serius, termasuk tetapi tidak terbatas pada layanan fleksibel (Layanan *Cloud*) lainnya, seperti *Cloud VPS* dan *Network Resources*, setidaknya untuk pasar Asia.
 
 Kalau adanya kesalahan pada penulisan artikel ini, silakan berikan masukkan terbaik Anda dengan berkomentar melalui kolom komentar yang telah disediakan. Atau, Anda juga bisa [kirimi pesan kepada saya secara pribadi](/tentang/#informasi-kontak) jika Anda lebih suka melalui 'jalur pribadi'.
 

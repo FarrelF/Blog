@@ -41,4 +41,4 @@ Jika Anda ingin berkontribusi terhadap konten di blog ini, maka Anda dapat mengu
 
 Ketika Anda mengubahnya dan menambahkan sebuah berkas gambar, maka pastikan berkas tersebut diletakkan ke dalam folder pos/artikel atau halamannya, bersamaan dengan berkas `index.md`.
 
-Usahakan jangan gunakan gambar eksternal dan jangan sisipkan gambar tersebut dengan _Shortcode_, sisipkan saja dengan cara menyisipkan gambar di Markdown pada umumnya.
+Usahakan jangan gunakan gambar eksternal dan jangan sisipkan gambar tersebut dengan *Shortcode*, sisipkan saja dengan cara menyisipkan gambar di Markdown pada umumnya.

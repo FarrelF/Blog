@@ -16,24 +16,24 @@ Tags:
 readMore: true
 DescriptionSEO: Apakah Anda ingin menghemat konsumsi bandwidth server, sehingga web/blog Anda bisa bertahan? Kalau iya, silakan baca artikel ini!
 Description: |-
-    Apakah Anda menggunakan sebuah Hosting untuk web/blog Anda, tapi hosting tersebut membatasi kuota _bandwidth-nya_?
+    Apakah Anda menggunakan sebuah Hosting untuk web/blog Anda, tapi hosting tersebut membatasi kuota *bandwidth-nya*?
 
-    Sehingga Anda ingin menghemat konsumsi _bandwidth_ server/hosting agar web/blog Anda bisa tetap bertahan meski 'dihantam' oleh pengunjung/bot selama ribuan atau bahkan jutaan kali, tapi tidak tahu caranya?
+    Sehingga Anda ingin menghemat konsumsi *bandwidth* server/hosting agar web/blog Anda bisa tetap bertahan meski 'dihantam' oleh pengunjung/bot selama ribuan atau bahkan jutaan kali, tapi tidak tahu caranya?
 
     Jika Anda ingin tahu caranya, silakan lanjut baca artikel ini, kalo tidak ya tidak usah 🙂
 ---
 
 ## Pembuka
 
-Kita semua tahu bahwa tidak semua Hosting menerapkan _unmetered bandwidth_ atau _unlimited bandwidth_ sehingga diberlakukan batasan kuota _bandwidth_, jika melebihi batas tersebut maka web/blog menjadi tidak bisa diakses dan disuruh/disarankan membayar biaya tambahan untuk menambahkan batasan tersebut agar web/blog bisa diakses.
+Kita semua tahu bahwa tidak semua Hosting menerapkan *unmetered bandwidth* atau *unlimited bandwidth* sehingga diberlakukan batasan kuota *bandwidth*, jika melebihi batas tersebut maka web/blog menjadi tidak bisa diakses dan disuruh/disarankan membayar biaya tambahan untuk menambahkan batasan tersebut agar web/blog bisa diakses.
 
-Bahkan Hosting untuk Web Statis seperti Netlify, GitHub Pages, Render, dan Surge.sh pun menerapkan batasan kuota ini. Maka mau-gak mau, suka-gak suka, para pemilik web/blog harus menghemat konsumsi _bandwidth_ server daripada web/blog-nya gak bisa diakses hanya karena kehabisan kuota. Belum lagi sama kuota internet pengunjung yang juga terbatas, kalau habis ya harus beli lagi, 'kan boros jadinya 🙂
+Bahkan Hosting untuk Web Statis seperti Netlify, GitHub Pages, Render, dan Surge.sh pun menerapkan batasan kuota ini. Maka mau-gak mau, suka-gak suka, para pemilik web/blog harus menghemat konsumsi *bandwidth* server daripada web/blog-nya gak bisa diakses hanya karena kehabisan kuota. Belum lagi sama kuota internet pengunjung yang juga terbatas, kalau habis ya harus beli lagi, 'kan boros jadinya 🙂
 
-Nah, saya berikan solusi bagi yang ingin menghemat konsumsi _bandwidth_ ketika web/blog Anda 'dihantam' oleh pengunjung dan bot selama beberapa kali yang mungkin bisa Anda implementasikan. Tentu saja solusinya tidak cukup dilakukan salah satu saja, melainkan 2 atau sampai 4 solusi harus kamu lakukan demi menghemat konsumsi _bandwidth_ server/hosting.
+Nah, saya berikan solusi bagi yang ingin menghemat konsumsi *bandwidth* ketika web/blog Anda 'dihantam' oleh pengunjung dan bot selama beberapa kali yang mungkin bisa Anda implementasikan. Tentu saja solusinya tidak cukup dilakukan salah satu saja, melainkan 2 atau sampai 4 solusi harus kamu lakukan demi menghemat konsumsi *bandwidth* server/hosting.
 
 ## Sanggahan
 
-Perlu Anda pahami bahwa artikel ini hanyalah membahas bagaimana caranya untuk menghemat kuota _bandwidth_ server, bukan cara mengoptimalkan sebuah web/blog ataupun cara menghemat kuota internet pengunjung, karena itu merupakan dua hal yang sangat berbeda.
+Perlu Anda pahami bahwa artikel ini hanyalah membahas bagaimana caranya untuk menghemat kuota *bandwidth* server, bukan cara mengoptimalkan sebuah web/blog ataupun cara menghemat kuota internet pengunjung, karena itu merupakan dua hal yang sangat berbeda.
 
 Namun dengan ini, Anda juga bisa mengoptimalkan web/blog dan bahkan menghemat kuota internet pengunjung Anda (terutama jika pengunjung tersebut setia terhadap web Anda), atau malah justru sebaliknya.
 
@@ -43,7 +43,7 @@ Jadi, mohon perhatian dan pengertiannya dari pembaca sekalian 🙂
 
 Terima kasih atas perhatian dan pengertiannya 😊
 
-## Solusi-solusi untuk menghemat _bandwidth_ server
+## Solusi-solusi untuk menghemat *bandwidth* server
 
 Berikut di bawah ini adalah solusi-solusi yang bisa Anda terapkan:
 
@@ -61,9 +61,9 @@ Atau, untuk mengoptimalkan berkas-berkas gambar di komputer/laptop Anda tanpa ha
 
 **\*Catatan:** Dua perangkat lunak yang ditandai bintang itu hanya mendukung sistem operasi Windows saja.
 
-Jika Anda menggunakan WordPress\.org (Hos Mandiri/_Self-hosted_), harusnya sudah banyak sekali yang menyediakan sejumlah _plugin_ untuk melakukan kompresi dan optimasi terhadap berkas-berkas statik sebelum akhirnya 'disajikan' kepada pengunjung.
+Jika Anda menggunakan WordPress\.org (Hos Mandiri/*Self-hosted*), harusnya sudah banyak sekali yang menyediakan sejumlah *plugin* untuk melakukan kompresi dan optimasi terhadap berkas-berkas statik sebelum akhirnya 'disajikan' kepada pengunjung.
 
-Atau, jika Anda menggunakan SSG (_Static-site Generator_), terutama Hugo, maka seharusnya ada fitur ["Image Processing"](https://gohugo.io/content-management/image-processing/) untuk memproses berkas Gambar dan ["Hugo Pipes"](https://gohugo.io/hugo-pipes/) untuk memproses berkas-berkas JS, CSS dan SASS yang bisa diimplementasikan ke dalam Tema.
+Atau, jika Anda menggunakan SSG (*Static-site Generator*), terutama Hugo, maka seharusnya ada fitur ["Image Processing"](https://gohugo.io/content-management/image-processing/) untuk memproses berkas Gambar dan ["Hugo Pipes"](https://gohugo.io/hugo-pipes/) untuk memproses berkas-berkas JS, CSS dan SASS yang bisa diimplementasikan ke dalam Tema.
 
 Selebihnya masih banyak cara lain yang dapat Anda lakukan untuk mengecilkan ukuran berkas-berkas statik, sebelum akhirnya digunakan untuk produksi.
 
@@ -71,37 +71,37 @@ Selebihnya masih banyak cara lain yang dapat Anda lakukan untuk mengecilkan ukur
 
 Peramban Web akan menyimpan sumber daya tertentu, seperti berkas-berkas gambar, JS, CSS, HTML dan berkas statik lainnya disuatu tempat yang disebut dengan **Cache** setelah situs web/blog selesai dimuat atau dikunjungi oleh pengguna.
 
-Solusi kali ini adalah membuat aset-aset web/blog kamu harus tersimpan di dalam _cache_ dalam waktu yang lama.
+Solusi kali ini adalah membuat aset-aset web/blog kamu harus tersimpan di dalam *cache* dalam waktu yang lama.
 
 Kenapa? Biar supaya pengunjung tidak perlu lagi memuat ulang aset-aset web/blog dari server setiap kali membaca halaman lainnya. Apa pengaruhnya buat server? Ya pengaruhnya membuat server tidak perlu lagi mengirimkan aset kepada pengunjung, sekligus ini meringankan tugas server juga.
 
-Maka dari itu, _caching_ itu menjadi syarat mutlak untuk membangun pengalaman pengguna yang baik, karena pengalaman akses yang cepat bukan semata-mata hanya karena servernya berkinerja tinggi atau pun karena berkas-berkasnya sudah teroptimasi dengan baik, tetapi karena setelan _cache_ yang ideal.
+Maka dari itu, *caching* itu menjadi syarat mutlak untuk membangun pengalaman pengguna yang baik, karena pengalaman akses yang cepat bukan semata-mata hanya karena servernya berkinerja tinggi atau pun karena berkas-berkasnya sudah teroptimasi dengan baik, tetapi karena setelan *cache* yang ideal.
 
-Untuk mengetahui perbedaan jika sumber daya disimpan ke dalam _cache_ peramban web, serta digunakan atau tidaknya, bisa Anda lihat cuplikan berikut:
+Untuk mengetahui perbedaan jika sumber daya disimpan ke dalam *cache* peramban web, serta digunakan atau tidaknya, bisa Anda lihat cuplikan berikut:
 
-![Tanda berkas belum _di-cache_ oleh peramban web saat kunjungan pertama](Sebelum_Di_Cache_Web_Browser.png) ![Tanda Berkas sudah _di-cache_ oleh Peramban Web dan digunakan setelah mengunjunginya kembali](Setelah_Di_Cache_Web_Browser.png)
+![Tanda berkas belum *di-cache* oleh peramban web saat kunjungan pertama](Sebelum_Di_Cache_Web_Browser.png) ![Tanda Berkas sudah *di-cache* oleh Peramban Web dan digunakan setelah mengunjunginya kembali](Setelah_Di_Cache_Web_Browser.png)
 
-Namun, seringkali bahwa aset-aset web/blog tidak tersimpan ke dalam _cache_ dengan benar, bahkan ada yang sengaja tidak menyimpan aset-aset tersebut ke dalam _cache_, padahal itu adalah aset statik yang tidak diubah setiap hari.
+Namun, seringkali bahwa aset-aset web/blog tidak tersimpan ke dalam *cache* dengan benar, bahkan ada yang sengaja tidak menyimpan aset-aset tersebut ke dalam *cache*, padahal itu adalah aset statik yang tidak diubah setiap hari.
 
-Kayak gimana contohnya? Contohnya saat pengunjung mengunjungi halaman lainnya setelah bersinggah ke halaman pertama, fon-fon eksternal pun harus dimuat agar teks bisa tampil dengan baik, tetapi karena tidak _di-cache_, maka fon-fon tersebut dimuat dari servernya langsung. Hal seperti ini sebenarnya kurang bagus, karena selain bikin boros kuota server, ini juga bikin boros kuota pengunjung (kalau ada).
+Kayak gimana contohnya? Contohnya saat pengunjung mengunjungi halaman lainnya setelah bersinggah ke halaman pertama, fon-fon eksternal pun harus dimuat agar teks bisa tampil dengan baik, tetapi karena tidak *di-cache*, maka fon-fon tersebut dimuat dari servernya langsung. Hal seperti ini sebenarnya kurang bagus, karena selain bikin boros kuota server, ini juga bikin boros kuota pengunjung (kalau ada).
 
-Salah satu cara agar supaya aset-aset web dapat _di-cache_ dalam waktu lama adalah mengatur dan menyetel _HTTP Header_ `Cache-Control` dengan benar.
+Salah satu cara agar supaya aset-aset web dapat *di-cache* dalam waktu lama adalah mengatur dan menyetel *HTTP Header* `Cache-Control` dengan benar.
 
 ![Contoh Header Cache-Control untuk sebuah Berkas Gambar (ada di anak panah)](Contoh_Header_Cache-Control.png)
 
-Mungkin Anda belum pernah mengenal _HTTP Header_ satu ini. Yap, `Cache-Control` merupakan sebuah _HTTP Header_ yang berfungsi untuk mendikte perilaku _cache_ yang dilakukan oleh peramban web.
+Mungkin Anda belum pernah mengenal *HTTP Header* satu ini. Yap, `Cache-Control` merupakan sebuah *HTTP Header* yang berfungsi untuk mendikte perilaku *cache* yang dilakukan oleh peramban web.
 
-Saat pengguna mengunjungi situs web-nya kembali, di sinilah _HTTP Header_ `Cache-Control` itu berperan, _header_ tersebut menetapkan sebuah aturan untuk menentukan apakah peramban web yang digunakan oleh pengguna tersebut akan memuat sumber daya yang diperlukannya melalui _cache_ atau justru malah sebaliknya, serta dapat mengatur/menentukan durasi penyimpanan _cache_-nya.
+Saat pengguna mengunjungi situs web-nya kembali, di sinilah *HTTP Header* `Cache-Control` itu berperan, *header* tersebut menetapkan sebuah aturan untuk menentukan apakah peramban web yang digunakan oleh pengguna tersebut akan memuat sumber daya yang diperlukannya melalui *cache* atau justru malah sebaliknya, serta dapat mengatur/menentukan durasi penyimpanan *cache*-nya.
 
-Dalam konteks menghemat konsumsi _bandwidth_ baik dari segi server atau klien, mungkin Anda berpikir bahwa membuat peramban web dapat menyimpan sumber dayanya dalam waktu yang sangat lama ke dalam _cache_ (seperti mengatur _header_ `Cache-Control`-nya menjadi `public, max-age=31536000, immutable`) itu merupakan solusi yang saling menguntungkan, bukan?
+Dalam konteks menghemat konsumsi *bandwidth* baik dari segi server atau klien, mungkin Anda berpikir bahwa membuat peramban web dapat menyimpan sumber dayanya dalam waktu yang sangat lama ke dalam *cache* (seperti mengatur *header* `Cache-Control`-nya menjadi `public, max-age=31536000, immutable`) itu merupakan solusi yang saling menguntungkan, bukan?
 
-Kalau seperti itu, memang benar, tetapi akibatnya tampilan situs web menjadi tidak berubah sama sekali bahkan dapat merusak penampilan sebuah situs web, atau lebih parahnya konten-konten pada situs web menjadi tidak terlihat diperbarui (alias _"outdated\"_ atau "gak _update_") bahkan setelah menerbitkan pembaruannya selama beberapa kali.
+Kalau seperti itu, memang benar, tetapi akibatnya tampilan situs web menjadi tidak berubah sama sekali bahkan dapat merusak penampilan sebuah situs web, atau lebih parahnya konten-konten pada situs web menjadi tidak terlihat diperbarui (alias *"outdated\"* atau "gak *update*") bahkan setelah menerbitkan pembaruannya selama beberapa kali.
 
-Hal ini terjadi karena peramban web akan tetap memuatnya melalui _cache_ dan yang dimuat itu bukanlah berkas yang baru, melainkan yang telah disimpan sebelumnya atau yang lama, sehingga sumber dayanya tertahan oleh _cache_.
+Hal ini terjadi karena peramban web akan tetap memuatnya melalui *cache* dan yang dimuat itu bukanlah berkas yang baru, melainkan yang telah disimpan sebelumnya atau yang lama, sehingga sumber dayanya tertahan oleh *cache*.
 
-Jadi, aturlah _header_ tersebut dengan benar dan lakukan teknik _Cache Busting_ pada berkas-berkas statik sebelum mengatur `Cache-Control`-nya, serta bedakan mana sumber daya yang harus _di-cache_ dalam waktu yang lama atau tidaknya.
+Jadi, aturlah *header* tersebut dengan benar dan lakukan teknik *Cache Busting* pada berkas-berkas statik sebelum mengatur `Cache-Control`-nya, serta bedakan mana sumber daya yang harus *di-cache* dalam waktu yang lama atau tidaknya.
 
-Untuk cara menyetel _HTTP Header_ (untuk _Response Header_)-nya, bisa Anda kunjungi referensi berikut:
+Untuk cara menyetel *HTTP Header* (untuk *Response Header*)-nya, bisa Anda kunjungi referensi berikut:
 
 - [How to modify HTTP headers using .htaccess files](https://www.a2hosting.com/kb/developer-corner/apache-web-server/modifying-http-headers) (Untuk Pengguna Apache/LiteSpeed Enterprise)
 - [How to Set Up Custom Headers - OpenLiteSpeed](https://openlitespeed.org/kb/how-to-set-up-custom-headers/) (Untuk Pengguna OpenLiteSpeed)
@@ -110,40 +110,40 @@ Untuk cara menyetel _HTTP Header_ (untuk _Response Header_)-nya, bisa Anda kunju
 - [HTTP Headers for Static Sites - Render](https://render.com/docs/static-site-headers) (Untuk Pengguna Render sebagai hosting web statis)
 - [Configuration - Vercel](https://vercel.com/docs/configuration#project/headers) (Untuk Pengguna Vercel)
 
-Sedangkan untuk mengatur _Header_ `Cache-Control` dengan benar, beserta dengan teknik _Cache Busting_-nya, ada referensi yang cukup bagus untuk Anda pelajari, bisa Anda kunjungi melalui tautan berikut:
+Sedangkan untuk mengatur *Header* `Cache-Control` dengan benar, beserta dengan teknik *Cache Busting*-nya, ada referensi yang cukup bagus untuk Anda pelajari, bisa Anda kunjungi melalui tautan berikut:
 
 - [Cache-Control for Civilians - CSS Wizardy](https://csswizardry.com/2019/03/cache-control-for-civilians/)
 - [Caching best practices & max-age gotchas - JakeArchibald.com](https://jakearchibald.com/2016/caching-best-practices/)
 
-Sebenarnya selain `Cache-Control`, ada _HTTP Header_ lain untuk urusan _cache_ seperti `Last-Modified` untuk mencocokan berkas di dalam _cache_ dan di server berdasarkan waktu modifikasi terakhir dan `ETag` yang berdasarkan _hash_ dari suatu berkas. Sehingga jika berkas di dalam _cache_ pengunjung itu cocok dengan yang ada di server, maka akan menggunakan berkas yang tersimpan di dalam _cache_, kalau tidak maka peramban web pengunjung akan mengunduh berkas baru dari server.
+Sebenarnya selain `Cache-Control`, ada *HTTP Header* lain untuk urusan *cache* seperti `Last-Modified` untuk mencocokan berkas di dalam *cache* dan di server berdasarkan waktu modifikasi terakhir dan `ETag` yang berdasarkan *hash* dari suatu berkas. Sehingga jika berkas di dalam *cache* pengunjung itu cocok dengan yang ada di server, maka akan menggunakan berkas yang tersimpan di dalam *cache*, kalau tidak maka peramban web pengunjung akan mengunduh berkas baru dari server.
 
-Karena kedua itu berdasarkan kecocokan, maka kedua itu tidak bisa kamu atur sendiri secara sembarangan, perlu dukungan _webserver_ untuk itu dan kontrol perilaku _cache_ yang sangat terbatas, bahkan kamu tidak mungkin mengatur perilaku _cache_ seperti pada halnya _header_ `Cache-Control`.
+Karena kedua itu berdasarkan kecocokan, maka kedua itu tidak bisa kamu atur sendiri secara sembarangan, perlu dukungan *webserver* untuk itu dan kontrol perilaku *cache* yang sangat terbatas, bahkan kamu tidak mungkin mengatur perilaku *cache* seperti pada halnya *header* `Cache-Control`.
 
-Contoh: Kamu tidak mungkin bisa meminta peramban web kamu dan yang lain seperti pengunjung kamu untuk _men-cache_ berkas tersebut hanya untuk komputernya saja, tidak untuk _proxy_ server seperti CDN, tidak seperti `Cache-Control` yang cukup memakai direktif `private` saja alih-alih menggunakan `public`, dll.
+Contoh: Kamu tidak mungkin bisa meminta peramban web kamu dan yang lain seperti pengunjung kamu untuk *men-cache* berkas tersebut hanya untuk komputernya saja, tidak untuk *proxy* server seperti CDN, tidak seperti `Cache-Control` yang cukup memakai direktif `private` saja alih-alih menggunakan `public`, dll.
 
 Untuk perbedaannya dan praktik terbaiknya, silakan kunjungi referensi berikut:
 
 - [Browser Caching | Practical: ETags and Cache-control (oleh Tejendra Pal Singh di Medium)](https://medium.com/@ironman8318/browser-caching-practical-etags-and-cache-control-6c7139bdcb39)
 
-Intinya, saya sarankan untuk tetap mengatur perilaku _cache_ meskipun servermu mendukung _header_ `Last-Modified` atau/dan `ETag` dengan _header_ `Cache-Control` untuk melengkapinya dan beri setelan yang ideal untuk web Anda.
+Intinya, saya sarankan untuk tetap mengatur perilaku *cache* meskipun servermu mendukung *header* `Last-Modified` atau/dan `ETag` dengan *header* `Cache-Control` untuk melengkapinya dan beri setelan yang ideal untuk web Anda.
 
 Selain di atas, Anda juga bisa memasang dan memakai "Service Worker" di dalam web/blog Anda agar peramban tersebut dapat mengunduh, lalu memuat aset-aset yang telah tersimpan di dalam penyimpanan lokal sebelumnya tanpa harus terkoneksi dengan internet sama sekali.
 
 ### Solusi ke-3: Memuat berkas-berkas statik (atau bahkan web) dari server lain {#solusi-ke3}
 
-Jika Anda ingin menghemat konsumsi _bandwidth_ server, maka Anda bisa menghoskan berkas-berkas statik lainnya di server yang berbeda. Contohnya?
+Jika Anda ingin menghemat konsumsi *bandwidth* server, maka Anda bisa menghoskan berkas-berkas statik lainnya di server yang berbeda. Contohnya?
 
-Anda mempunyai blog yang disimpan di dalam Server A yang mempunyai kuota _bandwidth_ sebesar 100 GB/Bulan, untuk menyiasati atau mengakalinya, Anda bisa menyimpan berkas-berkas statik lainnya di Server B yang batasan _bandwidth-nya_ sangat besar (sampai dikira tidak terbatas).
+Anda mempunyai blog yang disimpan di dalam Server A yang mempunyai kuota *bandwidth* sebesar 100 GB/Bulan, untuk menyiasati atau mengakalinya, Anda bisa menyimpan berkas-berkas statik lainnya di Server B yang batasan *bandwidth-nya* sangat besar (sampai dikira tidak terbatas).
 
-Sehingga peramban web milik pengunjung akan memuat berkas-berkas statiknya melalui Server B jika mengunjungi blog Anda daripada Server A dan akan menghemat konsumsi _bandwidth_ pada Server A, karena pada dasarnya Server A tidak digunakan untuk memuat berkas-berkas statik.
+Sehingga peramban web milik pengunjung akan memuat berkas-berkas statiknya melalui Server B jika mengunjungi blog Anda daripada Server A dan akan menghemat konsumsi *bandwidth* pada Server A, karena pada dasarnya Server A tidak digunakan untuk memuat berkas-berkas statik.
 
-Ini adalah salah satu cara yang paling ampuh untuk menghemat konsumsi _bandwidth_ server ketimbang solusi-solusi tersedia lainnya.
+Ini adalah salah satu cara yang paling ampuh untuk menghemat konsumsi *bandwidth* server ketimbang solusi-solusi tersedia lainnya.
 
-Contoh lain? Sesuai contoh di atas, Anda juga dapat menggunakan [Google Fonts](https://fonts.google.com) atau [Adobe Fonts](https://fonts.adobe.com) sebagai penyedia fon untuk web/blog Anda ketimbang melakukan hos mandiri (bahasa Inggris: _Self-host_) di server utama Anda.
+Contoh lain? Sesuai contoh di atas, Anda juga dapat menggunakan [Google Fonts](https://fonts.google.com) atau [Adobe Fonts](https://fonts.adobe.com) sebagai penyedia fon untuk web/blog Anda ketimbang melakukan hos mandiri (bahasa Inggris: *Self-host*) di server utama Anda.
 
 Atau, Anda juga bisa memakai layanan CDN untuk publik seperti [cdnjs](https://cdnjs.com), [unpkg](https://unpkg.com), atau [jsDelivr](https://www.jsdelivr.com) untuk memuat pustaka-pustaka web/blog yang ada, seperti jQuery, Bootstrap, Twemoji dan pustaka lainnya ketimbang melakukan hos mandiri.
 
-Bahkan Anda juga dapat menggunakan layanan CDN (_Content Delivery Network_) pihak ketiga yang dipasang pada web/blog Anda untuk mengakalinya, seperti menggunakan layanan CDN dari Cloudflare yang gratisan misalnya.
+Bahkan Anda juga dapat menggunakan layanan CDN (*Content Delivery Network*) pihak ketiga yang dipasang pada web/blog Anda untuk mengakalinya, seperti menggunakan layanan CDN dari Cloudflare yang gratisan misalnya.
 
 Lho, kok bisa? Karena pada dasarnya jika Anda menggunakan CDN pihak ketiga untuk web/blog Anda, maka pengunjung akan memuat web/blog atau berkas-berkas statiknya dari server CDN, meskipun perlu proses 'penarikan' berkas dari server aslinya.
 
@@ -153,19 +153,19 @@ Kira-kira, illustrasinya seperti berikut:
 
 Untuk layanan CDN yang gratis, Anda bisa gunakan layanan CDN untuk publik yang saya sebut di atas, seperti jsDelivr, cdnjs atau unpkg.
 
-Intinya, buatlah agar pengunjung memuat berkas statiknya dari server lain selain server utama untuk menghemat _bandwidth_ dari server utama, itu aja. Serta, sekali lagi saya sebutkan bahwa cara ini merupakan salah satu cara yang paling ampuh dalam menghemat konsumsi _bandwidth_ Server.
+Intinya, buatlah agar pengunjung memuat berkas statiknya dari server lain selain server utama untuk menghemat *bandwidth* dari server utama, itu aja. Serta, sekali lagi saya sebutkan bahwa cara ini merupakan salah satu cara yang paling ampuh dalam menghemat konsumsi *bandwidth* Server.
 
 ### Solusi ke-4: Buatlah agar berkas-berkas statik tidak bisa diakses dari luar {#solusi-ke4}
 
-Jika Anda ingin lebih menghemat konsumsi _bandwidth_ server, maka buatlah berkas-berkas statik tidak bisa diakses dari luar web Anda.
+Jika Anda ingin lebih menghemat konsumsi *bandwidth* server, maka buatlah berkas-berkas statik tidak bisa diakses dari luar web Anda.
 
-Kenapa? Karena jika Anda membiarkan gambar-gambarnya diakses dari web lain, maka hal ini akan mengonsumsi _bandwidth_ dari server Anda secara terus-menerus dan ini bisa saja merupakan praktik pencurian aset web tanpa izin dari Anda. Praktik tersebut dinamakan _Hotlinking_.
+Kenapa? Karena jika Anda membiarkan gambar-gambarnya diakses dari web lain, maka hal ini akan mengonsumsi *bandwidth* dari server Anda secara terus-menerus dan ini bisa saja merupakan praktik pencurian aset web tanpa izin dari Anda. Praktik tersebut dinamakan *Hotlinking*.
 
 Jika Anda bertanya bagaimana cara untuk mencegah hal seperti ini, maka jawabannya adalah blokir aksesnya jika berkas tersebut tidak merujuk dari web Anda ketika mengaksesnya. Contoh: Buatlah berkas-berkas yang ada di `website-a.com` hanya bisa diakses dari domain `website-a.com` saja, bukan dari domain `website-b.com`, dsb.
 
 Jika Anda menggunakan CDN dari Cloudflare, maka Anda bisa mengaktifkan fitur **Hotlink Protection** yang terletak pada bagian **Scrap Shield** di dalam [Dasbor Cloudflare Anda](https://dash.cloudflare.com). Atau, jika Anda menggunakan layanan CDN, maka Anda perlu melakukannya melalui panel yang tersedia dari penyedia CDN-nya.
 
-Jika Anda menggunakan layanan _shared hosting_ dan tidak menggunakan CDN sama sekali, maka di dalam kontrol panel yang digunakan oleh pihak hosting (seperti: cPanel, DirectAdmin, dll) harusnya sudah ada fitur proteksi dari praktik _hotlinking_ secara bawaan, Anda dapat gunakan itu jika ada.
+Jika Anda menggunakan layanan *shared hosting* dan tidak menggunakan CDN sama sekali, maka di dalam kontrol panel yang digunakan oleh pihak hosting (seperti: cPanel, DirectAdmin, dll) harusnya sudah ada fitur proteksi dari praktik *hotlinking* secara bawaan, Anda dapat gunakan itu jika ada.
 
 Atau, Anda bisa kunjungi referensi berikut jika ingin menyetelnya secara manual:
 
@@ -174,9 +174,9 @@ Atau, Anda bisa kunjungi referensi berikut jika ingin menyetelnya secara manual:
 
 ### Solusi ke-5: Gak mau ribet? Tambah kuotanya atau pindah! {#solusi-ke5}
 
-Iya, saya tahu bahwa ini bukanlah cara menghemat, karena saya kasih solusi bagi Anda yang tidak ingin kuota _bandwidth-nya_ habis, tetapi gak mau ribet dengan melakukan solusi-solusi di atas. Atau, ini akan cocok bagi Anda yang menyerah setelah melakukan solusi-solusi di atas.
+Iya, saya tahu bahwa ini bukanlah cara menghemat, karena saya kasih solusi bagi Anda yang tidak ingin kuota *bandwidth-nya* habis, tetapi gak mau ribet dengan melakukan solusi-solusi di atas. Atau, ini akan cocok bagi Anda yang menyerah setelah melakukan solusi-solusi di atas.
 
-Yap, Anda tinggal memikirkan bagaimana caranya menambah kuota _bandwidth_ yang tersedia jika tidak mau ribet. Untuk saat ini pilihannya cuma dua, yakni bayar biayanya atau pindah ke penyedia lain yang kuotanya lebih banyak.
+Yap, Anda tinggal memikirkan bagaimana caranya menambah kuota *bandwidth* yang tersedia jika tidak mau ribet. Untuk saat ini pilihannya cuma dua, yakni bayar biayanya atau pindah ke penyedia lain yang kuotanya lebih banyak.
 
 Tidak ada pilihan selain itu dan ini merupakan solusi yang cukup realistis atau masuk akal. Jika Anda ingin gratis, lakukan kedua atau sampai keempat solusi di atas, sedangkan jika Anda tidak mau ribet atau sudah menyerah, tinggal tambahkan saja kuotanya, sesederhana itu bukan?
 
@@ -186,19 +186,19 @@ Ini adalah bagian yang berisi tentang pertanyaan yang (akan) sering ditanyakan, 
 
 Mungkin Anda perlu membaca pertanyaan dan jawabannya terlebih dahulu sebelum bertanya di kolom komentar sebagai referensi Anda.
 
-### Pertanyaan ke-1: Apa itu _Cache Busting_? {#pertanyaan-ke1}
+### Pertanyaan ke-1: Apa itu *Cache Busting*? {#pertanyaan-ke1}
 
-**Jawab:** _Cache Busting_ adalah sebuah teknik agar peramban web dapat memuat berkas yang lebih baru saat mengunjung sebuah situs web/blog setelah adanya perubahan pada berkas tersebut, tanpa harus menunggu selama itu, tapi berkas-berkas tersebut akan tetap _di-cache_ dalam waktu yang sangat lama.
+**Jawab:** *Cache Busting* adalah sebuah teknik agar peramban web dapat memuat berkas yang lebih baru saat mengunjung sebuah situs web/blog setelah adanya perubahan pada berkas tersebut, tanpa harus menunggu selama itu, tapi berkas-berkas tersebut akan tetap *di-cache* dalam waktu yang sangat lama.
 
 Teknik ini akan menjawab pertanyaan seperti berikut:
 
-> Sebelumnya, saya telah mengatur agar berkas-berkas statik bisa tersimpan _di-cache_ dalam waktu 1 tahun oleh peramban web, tapi masalahnya saya baru saja telah melakukan perubahan pada berkas tersebut.
+> Sebelumnya, saya telah mengatur agar berkas-berkas statik bisa tersimpan *di-cache* dalam waktu 1 tahun oleh peramban web, tapi masalahnya saya baru saja telah melakukan perubahan pada berkas tersebut.
 >
-> Jadi, bagaimana agar pengunjung tidak perlu menunggu selama 1 tahun untuk dapat menikmati perubahannya? Masa saya harus nyuruh pengunjung untuk membersihkan _Cache_ atau _Clear Cache_ pada peramban webnya?
+> Jadi, bagaimana agar pengunjung tidak perlu menunggu selama 1 tahun untuk dapat menikmati perubahannya? Masa saya harus nyuruh pengunjung untuk membersihkan *Cache* atau *Clear Cache* pada peramban webnya?
 
-Intinya, melakukan teknik _Cache Busting_ akan menyelesaikan masalah di atas.
+Intinya, melakukan teknik *Cache Busting* akan menyelesaikan masalah di atas.
 
-### Pertanyaan ke-2: Situs web/blog saya terpasang iklan (salah satunya: Google AdSense), apakah hal itu akan membuat boros konsumsi _bandwidth_ server? {#pertanyaan-ke2}
+### Pertanyaan ke-2: Situs web/blog saya terpasang iklan (salah satunya: Google AdSense), apakah hal itu akan membuat boros konsumsi *bandwidth* server? {#pertanyaan-ke2}
 
 **Jawab:** Tidak, karena pada dasarnya Anda tidak menyimpan berkas apa pun ke dalam server Anda, kecuali Anda menyisipkan skrip ke dalam HTML dan itu pun ukurannya sangat kecil.
 
@@ -214,29 +214,29 @@ Karena pada dasarnya peramban web pengunjung secara otomatis akan memuat iklan-i
 
 Jika Anda memiliki solusi lain, maka Anda bisa memanfaatkannya. Namun, jika Anda memiliki solusi masuk akal lainnya, silakan berikan masukkan dari Anda melalui kolom komentar 🙂
 
-### Pertanyaan ke-4: Saya menggunakan CDN dari Cloudflare untuk Web/Blog saya demi menghemat konsumsi _bandwidth_, maka solusi mana yang saya implementasikan? {#pertanyaan-ke4}
+### Pertanyaan ke-4: Saya menggunakan CDN dari Cloudflare untuk Web/Blog saya demi menghemat konsumsi *bandwidth*, maka solusi mana yang saya implementasikan? {#pertanyaan-ke4}
 
 **Jawab:** Kamu mengimplementasikan [Solusi ke-3](#solusi-ke3).
 
 Lho, kenapa? Karena pada dasarnya kamu telah mengatur bahwa pengunjung situs web/blog kamu akan dilayani oleh Cloudflare, sehingga web kamu akan dimuat menggunakan Server dari Cloudflare ketika dikunjungi, bukan lagi oleh server Anda, meskipun Cloudflare membutuhkan penarikan berkas-berkas/sumber daya yang diperlukan dari server Anda.
 
-Jadi maksudnya adalah jika Anda menggunakan CDN dan melakukan _reverse-proxy_ (seperti menggunakan CDN dari Cloudflare), maka pengunjung tidak lagi mengakses server aslinya, melainkan server CDN-nya, sehingga ini akan bisa menghemat konsumsi _bandwidth_ server.
+Jadi maksudnya adalah jika Anda menggunakan CDN dan melakukan *reverse-proxy* (seperti menggunakan CDN dari Cloudflare), maka pengunjung tidak lagi mengakses server aslinya, melainkan server CDN-nya, sehingga ini akan bisa menghemat konsumsi *bandwidth* server.
 
-### Pertanyaan ke-5: Apakah menghemat konsumsi _bandwidth_ server sama dengan menghemat kuota internet pengunjung? {#pertanyaan-ke5}
+### Pertanyaan ke-5: Apakah menghemat konsumsi *bandwidth* server sama dengan menghemat kuota internet pengunjung? {#pertanyaan-ke5}
 
 **Jawab:** Tidak selalu, bisa iya dan bisa juga tidak, terutama jika Anda memiliki sumber daya eksternal (dari luar server Anda) dan itu tetap dimuat oleh pengunjung saat mengunjungi web/blog Anda.
 
-Kenapa bisa begitu? Karena setiap server memiliki kebijakan yang berbeda-beda, terutama perlakuan _Cache_ pada peramban web, ada server yang mengizinkan agar peramban web dapat menyimpan berkas-berkas/sumber daya ke dalam _Cache_ dalam waktu yang sangat lama, bahkan ada pula yang tidak mengizinkan sama sekali.
+Kenapa bisa begitu? Karena setiap server memiliki kebijakan yang berbeda-beda, terutama perlakuan *Cache* pada peramban web, ada server yang mengizinkan agar peramban web dapat menyimpan berkas-berkas/sumber daya ke dalam *Cache* dalam waktu yang sangat lama, bahkan ada pula yang tidak mengizinkan sama sekali.
 
 Terlebih, saat mengunjungi web/blog Anda, peramban web akan memuat segala sumber daya yang diperlukannya, baik yang asalnya dari dalam server itu sendiri dan dari luar server yang tentunya memiliki kebijakan yang berbeda-beda.
 
-Jika server luarnya tidak mengizinkan peramban web untuk menyimpan berkas-berkas ke dalam _cache_, sedangkan server asli mengizinkannya, maka hal ini akan membuat konsumsi _bandwidth_ internet pengunjung akan meningkat dan akan membuat boros kuota internet jika itu terjadi terus-terusan, kecuali jika diblokir dari sisi klien/pengunjung.
+Jika server luarnya tidak mengizinkan peramban web untuk menyimpan berkas-berkas ke dalam *cache*, sedangkan server asli mengizinkannya, maka hal ini akan membuat konsumsi *bandwidth* internet pengunjung akan meningkat dan akan membuat boros kuota internet jika itu terjadi terus-terusan, kecuali jika diblokir dari sisi klien/pengunjung.
 
-Contohnya adalah _platform_ iklan seperti Google AdSense yang terpasang di web/blog (mengacu pada [pertanyaan kedua](#pertanyaan-ke2)), karena sifatnya yang sangat dinamis dan bisa tampil dalam berbagai format, supaya bisa tampil seperti itu dan bisa ganti iklan, maka tidak mungkin server akan mengizinkan peramban web menyimpan Iklan tersebut ke dalam _cache_.
+Contohnya adalah *platform* iklan seperti Google AdSense yang terpasang di web/blog (mengacu pada [pertanyaan kedua](#pertanyaan-ke2)), karena sifatnya yang sangat dinamis dan bisa tampil dalam berbagai format, supaya bisa tampil seperti itu dan bisa ganti iklan, maka tidak mungkin server akan mengizinkan peramban web menyimpan Iklan tersebut ke dalam *cache*.
 
-Iklan tersebut dimuat dari server lain, sehingga konsumsi _bandwidth_ server utama tidak terpengaruh, tetapi hal tersebut membuat kuota internet pengunjung jadi boros karena membiarkan peramban web memuat iklannya, kecuali jika iklannya diblokir.
+Iklan tersebut dimuat dari server lain, sehingga konsumsi *bandwidth* server utama tidak terpengaruh, tetapi hal tersebut membuat kuota internet pengunjung jadi boros karena membiarkan peramban web memuat iklannya, kecuali jika iklannya diblokir.
 
-Namun, hal ini akan beda lagi jika kedua server (baik luar ataupun dalam) sama-sama mengizinkan peramban web untuk menyimpan berkas sumber dayanya ke dalam _cache_ dalam waktu yang lama, maka baik kuota internet pengunjung dan konsumsi _bandwidth_ server akan bisa sedikit diperhemat.
+Namun, hal ini akan beda lagi jika kedua server (baik luar ataupun dalam) sama-sama mengizinkan peramban web untuk menyimpan berkas sumber dayanya ke dalam *cache* dalam waktu yang lama, maka baik kuota internet pengunjung dan konsumsi *bandwidth* server akan bisa sedikit diperhemat.
 
 ### Pertanyaan ke-6: Apakah ada perangkat lunak, situs web/solusi lain untuk mengoptimalkan berkas-berkas statik selain yang disebutkan di dalam artikel ini? {#pertanyaan-ke6}
 
@@ -252,7 +252,7 @@ Jika Anda ingin mencari perangkat lunaknya, bisa tambahkan `Software` di akhir k
 
 Sedangkan untuk mengoptimalkan sebuah web/blog agar cepat diakses dan dimuat oleh peramban web itu banyak yang harus Anda lakukan selain melakukan solusi-solusi di atas.
 
-Bahkan bisa terjadi sebaliknya, yakni web/blog menjadi lambat ketika diakses, atau malah sampai menjadi tidak tersedia (_nge-down_) setelah melakukan solusi-solusi di atas.
+Bahkan bisa terjadi sebaliknya, yakni web/blog menjadi lambat ketika diakses, atau malah sampai menjadi tidak tersedia (*nge-down*) setelah melakukan solusi-solusi di atas.
 
 Jadi, jika Anda ingin menerapkan salah satu atau lebih dari solusi di atas, maka segala risiko harus ditanggung sendiri.
 
@@ -262,15 +262,15 @@ Jadi, jika Anda ingin menerapkan salah satu atau lebih dari solusi di atas, maka
 
 Atau jika bisa, terapkan [solusi ke-3](#solusi-ke3) untuk web/blog Anda, contoh paling mudah memakai [Google Fonts](https://fonts.google.com) atau [Adobe Fonts](https://fonts.adobe.com) sebagai penyedia fon atau simpan berkas gambar di penyedia hosting untuk gambar, seperti [Imgur](https://imgur.com), [Postimages](https://postimages.org/id/) atau [ImgBB](https://imgbb.com/).
 
-Namun, kalau kamu masih menganggapnya ribet atau sulit untuk dilakukan, maka solusinya adalah dengan menutup akses pangunjung ke web/blog Anda, entah itu dengan mengosongkan web/blog-nya atau memblokir akses dari pengunjung melalui _Firewall_ atau menghapus/menutup Web/Blog Anda atau lainnya.
+Namun, kalau kamu masih menganggapnya ribet atau sulit untuk dilakukan, maka solusinya adalah dengan menutup akses pangunjung ke web/blog Anda, entah itu dengan mengosongkan web/blog-nya atau memblokir akses dari pengunjung melalui *Firewall* atau menghapus/menutup Web/Blog Anda atau lainnya.
 
-Dengan ini, kuota _bandwidth_ akan bisa diperhemat, bahkan kuotanya malah jadi tidak terpakai sama sekali.
+Dengan ini, kuota *bandwidth* akan bisa diperhemat, bahkan kuotanya malah jadi tidak terpakai sama sekali.
 
 Solusinya gak ribet, instan dan sangat mudah untuk dilakukan bagi semua orang, tanpa perlu mengeluarkan biaya sedikit pun.
 
 ## Penutup
 
-Ya sudah, artikelnya saya cukupkan dulu saja di sini. Dari artikel ini, Anda belajar bahwa untuk menghemat kuota _bandwidth_ server memang harus ada usaha yang cukup dari yang punya web/blog, kalau gak mau ribet ya solusinya nambah kuota, entah itu bayar atau pindah ke penyedia lain.
+Ya sudah, artikelnya saya cukupkan dulu saja di sini. Dari artikel ini, Anda belajar bahwa untuk menghemat kuota *bandwidth* server memang harus ada usaha yang cukup dari yang punya web/blog, kalau gak mau ribet ya solusinya nambah kuota, entah itu bayar atau pindah ke penyedia lain.
 
 Terima kasih bagi Anda yang telah membaca artikel ini. Gimana? Pusing kan? Yah, saya hanya memberitahukan konsepnya saja, terlebih satu bagian di artikel ini memang "Panjang x Lebar", jadi maaf kalau saya tidak bisa memberikan cara implementasinya secara detail.
 

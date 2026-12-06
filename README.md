@@ -50,7 +50,7 @@ Atau, Anda dapat menggunakan fitur ["Codespaces"](https://github.com/features/co
 
 Saya sudah persiapkan semua yang dibutuhkan untuk ini yang konfigurasinya dapat kamu lihat di dalam folder [`.devcontainer`](.devcontainer) dan tinggal pakai jadi saja, konfigurasinya belum sempurna sih, jadi masukkan dari Anda mengenai konfigurasi tersebut sangat saya apresiasi.
 
-Codespaces ini gratis 60 jam setiap bulannya untuk penggunaan mesin virtual dari GitHub dengan prosesor berinti dua (_dual-core_) + Memori RAM sebesar 4 GB, untuk biaya kelebihannya silakan tanggung sendiri dan ini bisa saja berubah sewaktu-waktu.
+Codespaces ini gratis 60 jam setiap bulannya untuk penggunaan mesin virtual dari GitHub dengan prosesor berinti dua (*dual-core*) + Memori RAM sebesar 4 GB, untuk biaya kelebihannya silakan tanggung sendiri dan ini bisa saja berubah sewaktu-waktu.
 
 Jika sudah, Anda dapat lanjut ke langkah berikutnya.
 
@@ -58,9 +58,9 @@ Jika sudah, Anda dapat lanjut ke langkah berikutnya.
 
 Agar kode sumber ini dapat digunakan, maka Anda perlu menghasilkan HTML untuk blog ini. Ada dua cara untuk menghasilkan HTML-nya, salah satunya berikut di bawah ini:
 
-### Cara Pertama: Menggunakan Fitur _Web Server_
+### Cara Pertama: Menggunakan Fitur *Web Server*
 
-Hugo telah menyediakan _Web Server_ lokal yang akan sangat berguna untuk pengembangan Web/Blog.
+Hugo telah menyediakan *Web Server* lokal yang akan sangat berguna untuk pengembangan Web/Blog.
 
 Cara kerjanya adalah Hugo terlebih dahulu membuat berkas-berkas statis yang diperlukan untuk membentuk Web/Blog. Setelah itu, dia akan melayani hasilnya agar bisa langsung diakses melalui Peramban Web, meskipun secara baku dalam lingkungan lokal, tetapi ini berguna untuk pengembangan.
 
@@ -70,7 +70,7 @@ Untuk caranya, Anda bisa eksekusi perintah berikut di dalam Terminal setelah men
 hugo server -D --gc
 ```
 
-Argumen `-D` digunakan untuk membangun artikel/halaman yang didraf dan `--gc` digunakan agar konten dapat diperbarui dengan menghapus _cache_ yang tidak diperlukan, silakan hapus parameter tersebut jika Anda tidak menginginkannya.
+Argumen `-D` digunakan untuk membangun artikel/halaman yang didraf dan `--gc` digunakan agar konten dapat diperbarui dengan menghapus *cache* yang tidak diperlukan, silakan hapus parameter tersebut jika Anda tidak menginginkannya.
 
 Tambahkan argumen `--liveReloadPort 443` jika Anda memakai Codespaces agar fitur "LiveReload" dari Hugo dapat bekerja dengan baik, kecuali jika Anda tidak memerlukannya.
 
@@ -80,9 +80,9 @@ Setelah berhasil, silakan buka Alamat URL `http://localhost:1313` (atau alamat y
 
 Untuk penggunaan lebih lanjut, silakan kunjungi halaman [dokumentasinya](https://gohugo.io/commands/hugo_server/) atau ketik perintah `hugo server --help`.
 
-### Cara Kedua: Membangun Blog/Web Statis tanpa _Web Server_
+### Cara Kedua: Membangun Blog/Web Statis tanpa *Web Server*
 
-Selain di atas, Hugo telah menyediakan cara untuk membangun blog atau web statis tanpa harus menggunakan fitur _Web Server_-nya, data-data yang dihasilkan akan tersimpan di dalam perangkat diska (_Disk_), ini akan sangat berguna untuk produksi atau sekadar memeriksa Kode dari berkas skrip atau HTML, sampai berkas-berkas media (Seperti: Gambar) sebelum disebar ke lingkungan produksi.
+Selain di atas, Hugo telah menyediakan cara untuk membangun blog atau web statis tanpa harus menggunakan fitur *Web Server*-nya, data-data yang dihasilkan akan tersimpan di dalam perangkat diska (*Disk*), ini akan sangat berguna untuk produksi atau sekadar memeriksa Kode dari berkas skrip atau HTML, sampai berkas-berkas media (Seperti: Gambar) sebelum disebar ke lingkungan produksi.
 
 Untuk caranya, Anda bisa eksekusi perintah berikut di dalam Terminal setelah mengakses kode sumbernya:
 

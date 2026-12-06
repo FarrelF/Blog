@@ -23,7 +23,7 @@ custom:
 
 ## Tentang Saya
 
-Saya adalah makhluk hidup yang biasa-biasa saja, penuh dengan salah dan yah biasa-biasa aja, gak ada istimewanya. Jika adanya kesalahan teknis pada blog ini, tolong dikoreksi yah, saya juga sedang belajar menggunakan _Static-site Generator_.
+Saya adalah makhluk hidup yang biasa-biasa saja, penuh dengan salah dan yah biasa-biasa aja, gak ada istimewanya. Jika adanya kesalahan teknis pada blog ini, tolong dikoreksi yah, saya juga sedang belajar menggunakan *Static-site Generator*.
 
 ## Tentang Blog ini
 
@@ -31,15 +31,15 @@ Saya adalah makhluk hidup yang biasa-biasa saja, penuh dengan salah dan yah bias
 
 Blog ini merupakan blog pribadi milik saya, tetapi yang saya bahas ini bukan sekadar tentang pribadi saya saja. Di blog ini, saya membahas apa yang ingin saya bahas.
 
-Bukan apa-apa, namun mungkin blog ini agak _nge-random_ pembahasannya, entah itu bikin tutorial, beropini, bikin catatan biar gak lupa atau sekadar bikin diari kalo niat.
+Bukan apa-apa, namun mungkin blog ini agak *nge-random* pembahasannya, entah itu bikin tutorial, beropini, bikin catatan biar gak lupa atau sekadar bikin diari kalo niat.
 
 ### Penggunaan Blog
 
-Agar blog ini 'hidup' (bukan dalam artian _makhluk hidup_ yah), maka saya perlu beberapa komponen yang membantunya.
+Agar blog ini 'hidup' (bukan dalam artian *makhluk hidup* yah), maka saya perlu beberapa komponen yang membantunya.
 
 Berikut ini adalah apa yang saya pakai untuk blog ini:
 
-- SSG: [Hugo](https://gohugo.io/) (versi [{{< hugo-version >}}](https://github.com/gohugoio/hugo/releases/tag/v{{< hugo-version >}})), saya gak pake CMS/_Platform_ kayak WordPress
+- SSG: [Hugo](https://gohugo.io/) (versi {{< hugo-version-link >}}), saya gak pake CMS/*Platform* kayak WordPress
 - Tema: [Hugo Theme Stack](https://github.com/CaiJimmy/hugo-theme-stack)
 - Fon: Keluarga [Lato](https://www.latofonts.com/) (varian: Lato Latin)
 - Favicon: Ikon [Papan Klip](https://pixabay.com/images/id-1294565/) oleh [OpenClipart-Vectors](https://pixabay.com/users/openclipart-vectors-30363/) dari Pixabay, dilisensikan di bawah [Lisensi Pixabay](https://pixabay.com/service/license/)
@@ -55,9 +55,9 @@ Berikut ini adalah apa yang saya pakai untuk blog ini:
   - [Bunny Storage](https://afiliasi.farrelf.blog/bunny/storage/) (Penyimpanan Utama)
   - Bunny S3 Storage, [Cloudflare R2](https://www.cloudflare.com/products/r2/) dan [Backblaze B2](https://www.backblaze.com/cloud-storage) (Penyimpanan Cadangan)
   - [Cloudflare Pages](https://pages.cloudflare.com/) dan [Netlify](https://www.netlify.com) (Hosting Cadangan)
-- Pewali terbalik (_Reverse Proxy_): [Bunny CDN](https://afiliasi.farrelf.blog/bunny/cdn/)
+- Pewali terbalik (*Reverse Proxy*): [Bunny CDN](https://afiliasi.farrelf.blog/bunny/cdn/)
 - Sertifikat TLS/SSL:
-  - Otoritas Sertifikat (CA atau _Certificate Authority_):
+  - Otoritas Sertifikat (CA atau *Certificate Authority*):
     - [Google Trust Services (GTS)](https://pki.goog) (CA Utama)
     - [ZeroSSL](https://zerossl.com) (CA Cadangan)
   - Pengelola Sertifikat: [Certimate](https://docs.certimate.me/)

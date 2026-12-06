@@ -20,7 +20,7 @@ Dengan mengakses, menjelajah dan menggunakan blog ini, yaitu "Farrel Franqois Bl
 
 ### Konten/Isi
 
-Semua konten yang disediakan/dibuat oleh saya (sebagai 'pemilik' atau satu-satunya 'penulis' di dalam blog ini) hanya berdasarkan "apa adanya" (_"as-is" basis_).
+Semua konten yang disediakan/dibuat oleh saya (sebagai 'pemilik' atau satu-satunya 'penulis' di dalam blog ini) hanya berdasarkan "apa adanya" (*"as-is" basis*).
 
 Halaman ini tidak menjamin bahwa blog atau kontennya bebas dari masalah, bebas dari tuntutan apa pun, atau bahwa semua interaksi di dalamnya aman dari segala risiko. Saya percaya bahwa konten di dalam blog ini 'benar' dan 'akurat', karena saya telah melakukan 'riset' terlebih dahulu sebelum artikel diterbitkan, saya telah menyediakannya dengan itikad yang baik, tapi mungkin akan mengandung ketidakakuratan teknis atau kesalahan ketik.
 
@@ -44,7 +44,7 @@ Blog ini dan kontennya saya rilis di bawah lisensi berikut:
 
 ### Penggunaan Akal Imitasi (AI)
 
-Isi artikel di blog ini saya tulis sendiri. Meski begitu, saya terkadang menggunakan Akal Imitasi (_Artificial Intelligence_/AI) sebagai alat bantu untuk hal-hal berikut:
+Isi artikel di blog ini saya tulis sendiri. Meski begitu, saya terkadang menggunakan Akal Imitasi (*Artificial Intelligence*/AI) sebagai alat bantu untuk hal-hal berikut:
 
 - Mencari ide dan melakukan riset awal
 - Memeriksa ejaan dan tata bahasa, atau memberi saran penyuntingan
@@ -53,7 +53,7 @@ Isi artikel di blog ini saya tulis sendiri. Meski begitu, saya terkadang menggun
 
 Gagasan, keputusan akhir, dan tanggung jawab atas apa yang saya terbitkan tetap ada pada saya. Penggunaan AI di atas tidak selalu saya tandai di setiap artikel, karena penjelasan ini berlaku untuk seluruh blog.
 
-Status hak cipta atas keluaran (_output_) AI masih belum jelas di banyak negara. Oleh karena itu, lisensi CC BY-SA 4.0 dan GNU AGPLv3 di atas hanya berlaku sejauh bagian tersebut memang merupakan karya saya dan dapat dilindungi hak cipta. Saya tidak menjamin bahwa gambar, ilustrasi, grafis, atau kode yang dibuat dengan bantuan AI dapat dilindungi hak cipta.
+Status hak cipta atas keluaran (*output*) AI masih belum jelas di banyak negara. Oleh karena itu, lisensi CC BY-SA 4.0 dan GNU AGPLv3 di atas hanya berlaku sejauh bagian tersebut memang merupakan karya saya dan dapat dilindungi hak cipta. Saya tidak menjamin bahwa gambar, ilustrasi, grafis, atau kode yang dibuat dengan bantuan AI dapat dilindungi hak cipta.
 
 ### Merek Dagang Perusahaan
 
@@ -73,7 +73,7 @@ Semua merek dagang lain yang bukan milik Google, Cloudflare, Netlify atau/dan af
 
 ### Tanggung Jawab
 
-Dalam keadaan apa pun, saya tidak bertanggung jawab kepada Anda atau individu atau entitas lain untuk setiap kerugian secara langsung, atau secara tidak langsung, insidental, hukuman, khusus atau konsenkuensial yang terkait dengan penggunaan blog ini, kontennya atau situs web atau blog lainnya, termasuk tetapi tidak terbatas untuk kerusakan atau kehilangan pada perangkat keras, barang, program atau perangkat lunak (_Software_) atau/dan data lainnya.
+Dalam keadaan apa pun, saya tidak bertanggung jawab kepada Anda atau individu atau entitas lain untuk setiap kerugian secara langsung, atau secara tidak langsung, insidental, hukuman, khusus atau konsenkuensial yang terkait dengan penggunaan blog ini, kontennya atau situs web atau blog lainnya, termasuk tetapi tidak terbatas untuk kerusakan atau kehilangan pada perangkat keras, barang, program atau perangkat lunak (*Software*) atau/dan data lainnya.
 
 Jadi segala risiko yang telah Anda timbulkan setelah mengakses, menjelajah, dan menggunakan blog ini dan kontennya, silakan tanggung sendiri.
 

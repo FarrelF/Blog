@@ -41,13 +41,13 @@ Tapi sejak tanggal 25 Mei 2023 berdasarkan [halaman ini](https://security.google
 
 Artinya apa? Ini artinya bahwa Anda bisa mendapatkan/menggunakan sertifikat SSL/TLS dari Google tanpa harus menggunakan layanan/hosting dari Google terlebih dahulu untuk web, blog atau aplikasinya.
 
-Untuk saat ini, Anda bisa mendapatkan sertifikat tersebut secara gratis, mendukung RSA/ECC sebagai algoritma kunci publik dan mendukung penerbitan dalam bentuk _Wildcard_ juga.
+Untuk saat ini, Anda bisa mendapatkan sertifikat tersebut secara gratis, mendukung RSA/ECC sebagai algoritma kunci publik dan mendukung penerbitan dalam bentuk *Wildcard* juga.
 
 Selain itu, sertifikat yang diterbitkan merupakan sertifikat langsung dari [**"Google Trust Services (GTS)"**](https://pki.goog), yang kompatibilitas perangkatnya tidak perlu diragukan lagi dan menggunakan infrastruktur dari Google untuk menerbitkannya.
 
 ## Persiapan
 
-Karena ini sepenuhnya menggunakan protokol ACME dan ini bersifat _Self-managed_, maka tentu saja tidak ada antarmuka pengguna dari Google secara langsung untuk mengelolanya.
+Karena ini sepenuhnya menggunakan protokol ACME dan ini bersifat *Self-managed*, maka tentu saja tidak ada antarmuka pengguna dari Google secara langsung untuk mengelolanya.
 
 Jadi, persiapan yang perlu Anda lakukan adalah sebagai berikut:
 
@@ -67,9 +67,9 @@ Jika Anda menggunakan acme.sh sebagai perkakasnya, silakan perbarui terlebih dah
 acme.sh --upgrade --auto-upgrade
 ```
 
-Kalau mau, Anda juga dapat membaca [artikel saya sebelumnya](/cara-memasang-zerossl-di-netlify-bunnycdn/), siapa tahu mau nambah ilmu (terutama tentang pemasangan sertifikat SSL/TLS ke Netlify, Bunny CDN, cPanel dan DirectAdmin, serta _me-renew_ secara otomatis), tapi kalau gak dibaca juga gak apa-apa.
+Kalau mau, Anda juga dapat membaca [artikel saya sebelumnya](/cara-memasang-zerossl-di-netlify-bunnycdn/), siapa tahu mau nambah ilmu (terutama tentang pemasangan sertifikat SSL/TLS ke Netlify, Bunny CDN, cPanel dan DirectAdmin, serta *me-renew* secara otomatis), tapi kalau gak dibaca juga gak apa-apa.
 
-Setelah semuanya sudah siap, gak usah banyak _cing-cong_, mari langsung eksekusi!
+Setelah semuanya sudah siap, gak usah banyak *cing-cong*, mari langsung eksekusi!
 
 ## Membuat Proyek di Google Cloud Console
 
@@ -97,7 +97,7 @@ Kalau ada konfirmasi **"Authorize Cloud Shell"**, klik **"Authorize"** dan gunak
 gcloud projects create <PROJECT_ID>
 ```
 
-Tentukan sendiri ID Proyeknya (_Project ID_) dengan menggantikan `<PROJECT_ID>`-nya. ID Proyek haruslah unik, boleh terdiri dari tanda strip, angka dan huruf kecil, tidak boleh selain itu.
+Tentukan sendiri ID Proyeknya (*Project ID*) dengan menggantikan `<PROJECT_ID>`-nya. ID Proyek haruslah unik, boleh terdiri dari tanda strip, angka dan huruf kecil, tidak boleh selain itu.
 
 Contoh:
 
@@ -188,19 +188,19 @@ Jika Anda ingin membuat kredensial EAB lagi, maka langkah-langkahnya hampir sama
 
 ### Membuat Kredensial EAB untuk Mode Pementasan/Uji coba
 
-Yap, Anda tidak salah lihat, server ACME dari Google Public CA itu sendiri memiliki fasilitas yang memungkinkan penggunanya untuk menguji penerbitan sertifikat dalam mode pementasan (_Staging Mode_).
+Yap, Anda tidak salah lihat, server ACME dari Google Public CA itu sendiri memiliki fasilitas yang memungkinkan penggunanya untuk menguji penerbitan sertifikat dalam mode pementasan (*Staging Mode*).
 
-Ini sangat berguna bagi Anda yang ingin menguji coba proses penerbitan sertifikat berlangsung ataupun bagi yang sedang mempelajari klien ACME yang sedang digunakan, entah itu sekadar mengecek kredensial DNS yang dipakai, menguji coba konfigurasi yang telah ditetapkan, dll, tanpa mempengaruhi _rate limit_ aslinya.
+Ini sangat berguna bagi Anda yang ingin menguji coba proses penerbitan sertifikat berlangsung ataupun bagi yang sedang mempelajari klien ACME yang sedang digunakan, entah itu sekadar mengecek kredensial DNS yang dipakai, menguji coba konfigurasi yang telah ditetapkan, dll, tanpa mempengaruhi *rate limit* aslinya.
 
 Caranya hampir sama dengan yang di atas, hanya saja sebelum kredensial itu dibuat atau setelah langkah ke-5 di atas, ada langkah-langkah ke depan yang cukup berbeda dari yang biasanya, lanjutan langkah-langkahnya menjadi sebagai berikut:
 
-**Langkah ke-6:** Anda perlu mengganti alamat URL _Endpoint_ untuk Google Public CA-nya dengan perintah berikut, lalu tekan "Enter":
+**Langkah ke-6:** Anda perlu mengganti alamat URL *Endpoint* untuk Google Public CA-nya dengan perintah berikut, lalu tekan "Enter":
 
 ```bash
 gcloud config set api_endpoint_overrides/publicca https://preprod-publicca.googleapis.com/
 ```
 
-**Langkah ke-7:** Setelah menggantikan alamat URL _Endpoint-nya_, Anda perlu membuat kredensial EAB dengan perintah yang sama. Kalau belum yakin, lupa atau merasa malas, Anda bisa _copy-paste_ perintah berikut:
+**Langkah ke-7:** Setelah menggantikan alamat URL *Endpoint-nya*, Anda perlu membuat kredensial EAB dengan perintah yang sama. Kalau belum yakin, lupa atau merasa malas, Anda bisa *copy-paste* perintah berikut:
 
 ```bash
 gcloud publicca external-account-keys create
@@ -222,7 +222,7 @@ Selain hal di atas, hal yang perlu Anda catat adalah bahwa kredensial EAB yang A
 
 Simpanlah kredensial tersebut dengan baik.
 
-**Langkah ke-8:** Setelah selesai mencatat, Anda perlu mengembalikan alamat URL _Endpoint-nya_ seperti semula dengan perintah berikut:
+**Langkah ke-8:** Setelah selesai mencatat, Anda perlu mengembalikan alamat URL *Endpoint-nya* seperti semula dengan perintah berikut:
 
 ```bash
 gcloud config unset api_endpoint_overrides/publicca
@@ -274,7 +274,7 @@ Selain itu, perintah di atas juga secara baku akan menerbitkan sertifikat dengan
 
 Jika Anda sudah lama menggunakan acme.sh sebelumnya, maka harusnya sudah familiar dengan perintah di atas yang sebenarnya cuma nambahin parameter `--server google` saja. Kalau belum pernah sama sekali menggunakannya, saran saya kamu pelajari itu di [artikel saya sebelumnya](/cara-memasang-zerossl-di-netlify-bunnycdn/#menerbitkan-sertifikat-ssl).
 
-Anda juga bisa menggantikan `google` pada parameter `--server` menjadi `googletest` jika Anda ingin menguji coba proses penerbitan sertifikat tanpa harus mempengaruhi _rate limit_ aslinya.
+Anda juga bisa menggantikan `google` pada parameter `--server` menjadi `googletest` jika Anda ingin menguji coba proses penerbitan sertifikat tanpa harus mempengaruhi *rate limit* aslinya.
 
 Jika ingin menerbitkan sertifikat SSL/TLS dengan rantai murni ECC, Anda dapat menambahkan parameter `--profile minimal` agar GTS menerbitkan sertifikatnya menggunakan profil `minimal`.
 
@@ -289,7 +289,7 @@ acme.sh --issue \
         --server google
 ```
 
-Perintah di atas akan menerbitkan sertifikat SSL/TLS dengan profil `minimal` dan tentu menggunakan rantai ECC penuh, tapi ini akan menghilangkan beberapa ekstensi seperti `subject:commonName` (atau disebut _Common Name_), `subjectKeyIdentifier` (SKID), `basicConstraints` dan `keyEncipherment`, yang mungkin saja bakal mempengaruhi kompatibilitas perangkat.
+Perintah di atas akan menerbitkan sertifikat SSL/TLS dengan profil `minimal` dan tentu menggunakan rantai ECC penuh, tapi ini akan menghilangkan beberapa ekstensi seperti `subject:commonName` (atau disebut *Common Name*), `subjectKeyIdentifier` (SKID), `basicConstraints` dan `keyEncipherment`, yang mungkin saja bakal mempengaruhi kompatibilitas perangkat.
 
 Untuk nama profil mana saja yang dapat digunakan, silakan [kunjungi halaman resminya](https://developers.google.com/public-key-infrastructure/profiles), secara baku GTS menggunakan profil `standard` yang mana kita belum bisa memilih rantai kepercayaan sendiri dan tidak memakai rantai murni ECC.
 
@@ -315,7 +315,7 @@ Hanya saja, maksimum proyek yang bisa Anda buat adalah sebanyak 10 proyek per Ak
 
 ### Pertanyaan ke-2: Apakah semua sertifikat SSL/TLS yang diterbitkan oleh Google Public CA ini gratis? {#pertanyaan-ke2}
 
-**Ya, sepenuhnya gratis**. Semua jenis sertifikat TLS (Standar, _Multi-domain_, dan _Wildcard_) dengan algoritma RSA atau ECC dapat diterbitkan secara gratis via protokol ACME. Namun, ini bersifat _self-managed_, artinya Anda bertanggung jawab penuh atas pengelolaannya tanpa dukungan langsung dari Google.
+**Ya, sepenuhnya gratis**. Semua jenis sertifikat TLS (Standar, *Multi-domain*, dan *Wildcard*) dengan algoritma RSA atau ECC dapat diterbitkan secara gratis via protokol ACME. Namun, ini bersifat *self-managed*, artinya Anda bertanggung jawab penuh atas pengelolaannya tanpa dukungan langsung dari Google.
 
 ### Pertanyaan ke-3: Berapa lama masa aktif sertifikat SSL/TLS dari Google Public CA ini? {#pertanyaan-ke3}
 
@@ -370,12 +370,12 @@ Menggunakan format absolut membuat acme.sh tidak sanggup memperbarui sertifikatn
 
 **Ya, langsung dari GTS**. Kompatibilitas bisa dijamin melalui karena dua hal berikut:
 
-1. _Cross-sign_ dengan [**GlobalSign Root CA - R1**](https://crt.sh/?id=88) (Halaman demonya [di sini](https://valid.r1.roots.globalsign.com/)) yang telah tersedia secara luas sejak 1999 dan berlaku dari tahun 1998.
+1. *Cross-sign* dengan [**GlobalSign Root CA - R1**](https://crt.sh/?id=88) (Halaman demonya [di sini](https://valid.r1.roots.globalsign.com/)) yang telah tersedia secara luas sejak 1999 dan berlaku dari tahun 1998.
 2. Penggunaan aktif di seluruh layanan Google termasuk Penelusuran, YouTube, dan Google Drive ini membuktikan kompatibilitas perangkat yang sangat baik.
 
 Sehingga Anda tidak perlu khawatir tentang masalah kompatibilitas, ada halaman demo yang dapat Anda coba juga.
 
-Menerbitkan sertifikat dengan profil `minimal` pun akan mendapatkan **GTS Root R4** yang _Cross-sign_ dengan **GlobalSign Root CA - R1** juga.
+Menerbitkan sertifikat dengan profil `minimal` pun akan mendapatkan **GTS Root R4** yang *Cross-sign* dengan **GlobalSign Root CA - R1** juga.
 
 Saya tidak tahu pasti bagaimana kompatibilitasnya, tapi mengingat ada 4 ekstensi yang terhapus termasuk `subject:commonName`, mungkin ini akan mempengaruhi kompatibilitas pada perangkat yang lebih lama, terutama sebelum Windows 7 SP1 karena bisa jadi mereka bergantung pada ekstensi-ekstensi tersebut, jadi coba saja pasang saja sertifikat itu di perangkat yang lebih lama kalau mau, toh itu tergantung perangkat lunak yang kamu pakai juga.
 
@@ -413,11 +413,11 @@ https://dv.acme-v02.test-api.pki.goog/directory
 
 ### Pertanyaan ke-9: Apakah sertifikat TLS dengan ekstensi SXG ini dapat diinstal di web server yang tidak mendukung SXG? Dan, bagaimana akses dari peramban web yang tidak mendukungnya juga? {#pertanyaan-ke9}
 
-Sertifikat TLS tersebut harusnya dapat dipasang pada _web server_ normal pada umumnya yang tidak mendukung SXG, contohnya saya memasang sertifikat tersebut ke Bunny CDN yang tidak mendukung SXG secara resmi, jadi harusnya di _web server_ biasa pun bisa.
+Sertifikat TLS tersebut harusnya dapat dipasang pada *web server* normal pada umumnya yang tidak mendukung SXG, contohnya saya memasang sertifikat tersebut ke Bunny CDN yang tidak mendukung SXG secara resmi, jadi harusnya di *web server* biasa pun bisa.
 
 Saat diakses menggunakan peramban web yang tidak mendukung SXG pun seperti Mozilla Firefox, Zen Browser dan keluarga bisa-bisa saja diakses seperti biasa, palingan tidak dapat menggunakan fitur SXG-nya saja.
 
-Walau begitu saya tidak terlalu direkomendasikan untuk menggunakan sertifikat TLS dengan tambahan ekstensi ini, apalagi kalau _web server-nya_ tidak mendukung fitur ini, terlebih standar yang digunakan saja masih belum benar-benar matang sampai sekarang.
+Walau begitu saya tidak terlalu direkomendasikan untuk menggunakan sertifikat TLS dengan tambahan ekstensi ini, apalagi kalau *web server-nya* tidak mendukung fitur ini, terlebih standar yang digunakan saja masih belum benar-benar matang sampai sekarang.
 
 Jadi kalau kamu ada masalah saat penggunaan, saya sarankan beralih lagi ke sertifikat TLS biasa.
 
@@ -434,10 +434,10 @@ Perkakas acme.sh dipilih karena alasan berikut:
   - Pilihan CA yang cukup banyak (Let's Encrypt, ZeroSSL, SSL\.com dan Google Trust Services)
   - Bisa menggunakan CA kustom
   - Pengelolaan sertifikat (meliputi penerbitan, pencabutan, penghapusan, konfigurasi, penginangan, dan pembaruan sertifikat)
-  - Menggunakan _Cron job_ untuk memperbarui sertifikat secara otomatis
+  - Menggunakan *Cron job* untuk memperbarui sertifikat secara otomatis
   - Dan lain-lain
-- Tidak memerlukan akses _root_ sehingga lebih aman
-- Berbasis _Shell_ yang portabel dan kompatibel di hampir semua sistem operasi
+- Tidak memerlukan akses *root* sehingga lebih aman
+- Berbasis *Shell* yang portabel dan kompatibel di hampir semua sistem operasi
 - Semuanya (termasuk konfigurasinya) terpusat di satu folder, yakni `~/.acme.sh` sehingga mudah dipindahkan ke perangkat lain
 
 Alasan-alasan tersebutlah yang membuat saya secara pribadi lebih menyukai ini ketimbang perkakas klien ACME berbasiskan CLI lainnya, seperti Certbot misalnya.
@@ -451,8 +451,8 @@ Kelebihan:
 - Penerbitan/pembaruan sertifikat yang cepat. Hal ini dikarenakan ia menggunakan infrastruktur jaringan dari Google untuk server ACME-nya dan kita penggunanya akan diarahkan ke server terdekat saat memakainya, sehingga proses penerbitan/pembaruan akan menjadi jauh lebih cepat
 - Jauh lebih minim gangguan, sehingga kamu lebih jarang menemukan galat 5xx dan 4xx (kecuali kalau itu disebabkan oleh kesalahanmu sendiri) karena infrastruktur jaringan dari Google itu tadi
 - Alamat URL CRL yang berbeda di setiap sertifikat (Entah ini merupakan sesuatu kelebihan atau bukan, mungkin lebih ke "keunikan")
-- Kamu bisa menerbitkan sertifikat dalam bentuk standar, _Multi-domain_, dan bahkan _Wildcard_ baik menggunakan RSA ataupun ECC sebagai algoritma kunci publiknya
-- Mendukung nama domain _Unicode_ yang disandikan menggunakan _Punycode_ atau dengan kata lain nama domain terinternasionalisasikan itu didukung, termasuk penggunaan huruf selain alfabet, emoji, dsb
+- Kamu bisa menerbitkan sertifikat dalam bentuk standar, *Multi-domain*, dan bahkan *Wildcard* baik menggunakan RSA ataupun ECC sebagai algoritma kunci publiknya
+- Mendukung nama domain *Unicode* yang disandikan menggunakan *Punycode* atau dengan kata lain nama domain terinternasionalisasikan itu didukung, termasuk penggunaan huruf selain alfabet, emoji, dsb
 - Masa berlaku sertifikat bervariasi, bisa dimulai dari 1 hari sampai 90 hari ke depan, walaupun disarankan minimum 3 hari
 - Tersedia 2 profil yang bisa kamu pilih untuk menerbitkan sertifikat, jadi sesuaikan dengan kebutuhan, yakni sebagai berikut:
   - `standard` untuk sertifikat standar, tapi ukuran sertifikatnya cukup besar (profil bawaan)
@@ -466,17 +466,17 @@ Kekurangan:
 
     Tentu kamu bisa menerbitkan sertifikat dengan rantai (hampir) murni ECC, tapi harus menggunakan profil `minimal`, yang mana itu akan menghapus 4 ekstensi penting, termasuk `subject:commonName` (atau **"Common Name"**) dan mungkin akan berimbas pada kompatibilitas perangkat lama yang bergantung pada ekstensi-ekstensi tersebut.
 
-- ~~Tidak mendukung nama domain Unicode yang disandikan atau _di-encode_ menggunakan Punycode.~~
+- ~~Tidak mendukung nama domain Unicode yang disandikan atau *di-encode* menggunakan Punycode.~~
 
     ~~Sehingga kemungkinan besar tidak ada dukungan nama domain terinternasionalisasikan (bahasa Inggris: **Internationalized Domain Names** atau disingkat menjadi **IDN**) dan huruf lain selain alfabet, termasuk emoji~~
 
     **PEMBARUAN Jum'at, 21 Agustus 2026:** Sejak bulan Februari 2026, Google Trust Services secara resmi mendukung nama domain terinternasionalisasikan, termasuk huruf selain alfabet dan emoji, jadi poin ini tidak lagi berlaku. Pengumumannya bisa dibaca [di sini](https://developers.google.com/public-key-infrastructure/updates/february2026-idn-update).
 
-- Jika Anda ingin situs web atau blog-nya diakses oleh pengguna di Tiongkok Daratan (bukan Hong Kong, Makau dan Taiwan, tentunya), tidak saya sarankan untuk memakai sertifikat TLS ini karena seluruh layanan Google, termasuk untuk CRL dan ekstensi AIA-nya diblokir oleh GFW (_Great Firewall_) yang berimbas pada pemuatan situs web Anda karena masalah pada pemuatan sertifikatnya/jabat tangan TLS-nya.
+- Jika Anda ingin situs web atau blog-nya diakses oleh pengguna di Tiongkok Daratan (bukan Hong Kong, Makau dan Taiwan, tentunya), tidak saya sarankan untuk memakai sertifikat TLS ini karena seluruh layanan Google, termasuk untuk CRL dan ekstensi AIA-nya diblokir oleh GFW (*Great Firewall*) yang berimbas pada pemuatan situs web Anda karena masalah pada pemuatan sertifikatnya/jabat tangan TLS-nya.
 
     Tapi, kebanyakan peramban web secara baku tidak lagi mengecek pencabutan sertifikat lebih lanjut jika server-nya tidak bisa diakses, sehingga web/aplikasi dengan sertifikat TLS tersebut tetap dapat dimuat seperti biasanya dan sertifikat tetap dianggap masih valid setelah dicabut, atau bahkan bisa jadi mereka tidak mengeceknya sama sekali.
 
-    Jadi selama sertifikat dan _private key-nya_ dipasang dengan lengkap dan benar, mungkin poin ini harusnya sudah tidak lagi berlaku. Mungkin saja saya bisa salah mengenai ini, jadi mohon beri masukkannya melalui kolom komentar.
+    Jadi selama sertifikat dan *private key-nya* dipasang dengan lengkap dan benar, mungkin poin ini harusnya sudah tidak lagi berlaku. Mungkin saja saya bisa salah mengenai ini, jadi mohon beri masukkannya melalui kolom komentar.
 
 Untuk perbandingan antar CA ACME lebih lanjut, silakan kunjungi salah satu halaman dokumentasi Posh-ACME dengan [klik di sini](https://poshac.me/docs/v4/Guides/ACME-CA-Comparison/).
 
@@ -498,7 +498,7 @@ Untuk referensinya/selebihnya, bisa kunjungi URL direktori ACME-nya secara langs
 
 Hal di atas bukan hanya berlaku untuk GTS saja, tapi berlaku juga untuk URL direktori ACME lainnya seperti Let's Encrypt, ZeroSSL, Buypass, SSL.com, dll yang bisa Anda coba sendiri.
 
-Namun untuk GTS ini, ketika alamat URL-nya dibuka, maka keluarannya berupa teks JSON yang sudah diminimalkan (_minified_), sehingga tampilannya tidak enak dilihat dan dibaca oleh kebanyakan orang pada umumnya.
+Namun untuk GTS ini, ketika alamat URL-nya dibuka, maka keluarannya berupa teks JSON yang sudah diminimalkan (*minified*), sehingga tampilannya tidak enak dilihat dan dibaca oleh kebanyakan orang pada umumnya.
 
 Untuk mempercantik tampilan/keluaran JSON, silakan gunakan ekstensi berikut di peramban web Anda:
 

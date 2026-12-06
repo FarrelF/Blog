@@ -28,7 +28,7 @@ description: |-
 ## Pembuka
 LibreOffice merupakan sebuah Perangkat Lunak Paket Perkantoran yang merupakan Perangkat Lunak Bebas/FLOSS (Free/Libre Open Source Software) dan juga bisa di peroleh secara gratis. Biasanya Perangkat Lunak ini bisa menjadi alternatif, bahkan menggantikan Microsoft Office itu sendiri. Perangkat Lunak ini di kembangkan oleh sebuah organisasi nirlaba, yakni: [The Document Foundation (TDF)](https://www.documentfoundation.org/) dan sejumlah kontributor lain nya.
 
-Perangkat Lunak ini cukup populer, terutama di kalangan pengguna GNU/Linux. Salah satu alasannya adalah karena Distribusi GNU/Linux yang mereka gunakan itu biasanya sudah ter-install LibreOffice secara bawaan (_default_). Ubuntu, Varian (Seperti: Xubuntu, Lubuntu, Kubuntu, Ubuntu MATE, dll) dan Turunan nya (seperti Mint, Pop_OS!, dll) merupakan salah satu contoh nya.
+Perangkat Lunak ini cukup populer, terutama di kalangan pengguna GNU/Linux. Salah satu alasannya adalah karena Distribusi GNU/Linux yang mereka gunakan itu biasanya sudah ter-install LibreOffice secara bawaan (*default*). Ubuntu, Varian (Seperti: Xubuntu, Lubuntu, Kubuntu, Ubuntu MATE, dll) dan Turunan nya (seperti Mint, Pop_OS!, dll) merupakan salah satu contoh nya.
 
 Namun sayangnya, banyak sekali dari mereka yang mengeluhkan sebuah masalah yang klasik, yang mana itu seharusnya tidak perlu di keluhkan/di permasalahkan, apa saja masalah nya? Mungkin bisa Anda lanjut simak artikel ini.
 
@@ -42,7 +42,7 @@ Tapi yang saya bahas ini merupakan penjelasan dan kenyataan nya saja, yang berda
 ## I. Masalah Kompatibilitas saat di buka dengan Microsoft Office (begitupun juga sebaliknya)
 Ini adalah masalah paling klasik yang paling sering di bicarakan oleh kebanyakan pengguna GNU/Linux di Indonesia, berdasarkan dari banyaknya komunitas GNU/Linux di dunia maya (terutama di Indonesia). 
 
-Hal ini terjadi ketika pengguna menyelesaikan pembuatan Dokumen (entah itu sekedar Dokumen hasil Pengolah Kata (_Word Processor_), Lembar Kerja (_Spreadsheet_), Presentasi (_Presentation_), dll), setelah itu ia simpan dokumen nya menggunakan Format OOXML (Office Open XML Format), ini artinya mereka menyimpan nya dengan ekstensi DOCX atau DOC, XLSX atau XLS, PPTX atau PPT, dan Ekstensi dengan format OOXML lain nya.
+Hal ini terjadi ketika pengguna menyelesaikan pembuatan Dokumen (entah itu sekedar Dokumen hasil Pengolah Kata (*Word Processor*), Lembar Kerja (*Spreadsheet*), Presentasi (*Presentation*), dll), setelah itu ia simpan dokumen nya menggunakan Format OOXML (Office Open XML Format), ini artinya mereka menyimpan nya dengan ekstensi DOCX atau DOC, XLSX atau XLS, PPTX atau PPT, dan Ekstensi dengan format OOXML lain nya.
 
 Ketika mereka ingin membuka Dokumen nya dengan Microsoft Office, tentunya dengan ekspektasi bahwa dokumen tersebut harusnya bisa di 'render' dengan baik, yang artinya, dokumen tersebut harusnya tampil dengan tampilan yang 'seharusnya'. Tapi ternyata, dokumen yang di tampilkan malah berantakan, dan tentu saja itu jauh (bahkan 'sangat jauh') dari ekspektasi si pengguna tersebut.
 
@@ -50,7 +50,7 @@ Masalah di atas merupakan salah satu contoh dari Masalah Kompatibilitas saat dok
 
 > ### Kenapa hal itu bisa terjadi?
 
-Alasan nya sederhana, karena LibreOffice sendiri memfokuskan penggunaan format ODF (OpenDocument Format) daripada OOXML (Office Open XML) sebagai format Dokumen bawaan dan format asli (_native_) nya.
+Alasan nya sederhana, karena LibreOffice sendiri memfokuskan penggunaan format ODF (OpenDocument Format) daripada OOXML (Office Open XML) sebagai format Dokumen bawaan dan format asli (*native*) nya.
 
 Jadi, masalah seperti ini sebenarnya tidak perlu di keluhkan/di permasalahkan, bahkan sama sekali.
 
@@ -162,13 +162,13 @@ Atau jika hal tersebut tidak memungkinkan, maka sebaiknya Anda minta saja kepada
 
 > ### Bagaimana jika saya mengirimkan berkas kepada orang lain, entah itu teman, dosen, HRD, dll nya suatu saat nanti?
 
-Tergantung, apakah mereka hanya ingin membaca dokumenmu saja atau ingin mengubah nya juga atau cuma sekedar mengulas/meninjau ulang (_review_) dokumen mu saja? Biasanya (apalagi dosen atau HRD), mereka akan butuh dokumen kamu hanya untuk di baca saja, karena pada dasar nya, mereka tidak terlalu perlu untuk mengubah dokumen kamu. (Contoh kasus: Jika kamu mengirimkan CV atau _Resume_ kepada HRD untuk melamar pekerjaan, Tugas Kuliah ke Dosen berupa dokumen, dll).
+Tergantung, apakah mereka hanya ingin membaca dokumenmu saja atau ingin mengubah nya juga atau cuma sekedar mengulas/meninjau ulang (*review*) dokumen mu saja? Biasanya (apalagi dosen atau HRD), mereka akan butuh dokumen kamu hanya untuk di baca saja, karena pada dasar nya, mereka tidak terlalu perlu untuk mengubah dokumen kamu. (Contoh kasus: Jika kamu mengirimkan CV atau *Resume* kepada HRD untuk melamar pekerjaan, Tugas Kuliah ke Dosen berupa dokumen, dll).
 
 Kalau mereka hanya ingin membacanya saja, ekspor berkas tersebut ketika Anda sudah selesai mengetik/membuat dokumen nya sebagai Format PDF dan kirimkan saja hasil nya.
 
 Tapi kalau mereka ingin mengubah dokumen mu, maka kalau bisa, kirimkan berkas tersebut kepada mereka dan sarankan kepada mereka dengan baik-baik untuk meng-install LibreOffice jika kamu merasa dekat dengan mereka.
 
-Atau kalau mereka menginginkan format selain PDF hanya karena ia tidak bisa membuka nya dengan baik, jika kamu dekat dengan mereka, coba kamu bantu untuk memperbaiki nya atau sarankan kepada mereka untuk menggunakan Peramban Web (_Web Browser_) untuk membuka PDF.
+Atau kalau mereka menginginkan format selain PDF hanya karena ia tidak bisa membuka nya dengan baik, jika kamu dekat dengan mereka, coba kamu bantu untuk memperbaiki nya atau sarankan kepada mereka untuk menggunakan Peramban Web (*Web Browser*) untuk membuka PDF.
 
 Sedangkan jika kebutuhan nya hanya mengulas/meninjau ulang dokumen nya saja (entah itu dengan menyoroti teks nya, memberikan komentar, dll), kamu hanya perlu mengirimkan berkas PDF saja, biasanya Aplikasi Peninjau PDF (Kecuali Peramban Web) bisa melakukan nya jika hanya menyoroti teks atau mengulas dokumen saja.
 
@@ -249,7 +249,7 @@ Jadi, sebelum bertanya kepada seseorang di Internet, ada baiknya untuk Googling 
 #### Cara 3: Baca, Pelajari dan Pahami Panduan nya
 Anda bisa mempelajari Panduan yang tersedia jika suatu saat Anda bingung bagaimana caranya menggunakan sebuah fitur yang ada.
 
-Cukup Anda tekan tombol <kbd>F1</kbd> untuk membaca panduan nya, nanti setelah Anda menekan nya, maka secara otomatis LibreOffice akan mengeksekusi Peramban Web (_Web Browser_) bawaan di Sistem Operasi yang Anda gunakan.
+Cukup Anda tekan tombol <kbd>F1</kbd> untuk membaca panduan nya, nanti setelah Anda menekan nya, maka secara otomatis LibreOffice akan mengeksekusi Peramban Web (*Web Browser*) bawaan di Sistem Operasi yang Anda gunakan.
 
 Panduan tersebut memang berbahasa Inggris, namun Anda bisa menggunakan Bahasa Indonesia nya, jika Anda mengunduh "Helppack" nya. 
 
@@ -308,7 +308,7 @@ Saya kira, pembahasan nya sudah cukup sampai disini saja. Mohon maaf jika adanya
 Terima kasih atas perhatian nya 😊
 
 ## Penggunaan Gambar dan Atribusi
-Berkas-berkas Gambar (seperti Cuplikan layar dan Gambar lain nya) yang di gunakan di dalam artikel ini, disediakan di dalam [_Repository_ Blog ini](https://github.com/FarrelF/Blog). 
+Berkas-berkas Gambar (seperti Cuplikan layar dan Gambar lain nya) yang di gunakan di dalam artikel ini, disediakan di dalam [*Repository* Blog ini](https://github.com/FarrelF/Blog). 
 
 Jika Anda ingin menjelajahi nya, silahkan kunjungi Alamat URL berikut:
 

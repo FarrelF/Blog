@@ -23,16 +23,16 @@ Setelah kamu mengunjungi blog ini, maka akan ada data yang dikumpulkan oleh saya
 Ketika kamu mengunjungi blog ini, maka data yang saya kumpulkan adalah sebagai berikut:
 
 - Alamat IP kamu dan negara asalnya
-- Peramban atau _User-Agent_ yang kamu gunakan
-- URL Pengarah (_Referrer URL_)
-- URL Permintaan (_Request URL_)
-- Ukuran Permintaan (_Request Size_)
+- Peramban atau *User-Agent* yang kamu gunakan
+- URL Pengarah (*Referrer URL*)
+- URL Permintaan (*Request URL*)
+- Ukuran Permintaan (*Request Size*)
 
-Saya menggunakan [Bunny Storage](https://bunny.net/storage/) sebagai tempat penyimpanan utama untuk berkas-berkas blog statis, serta [Bunny CDN](https://bunny.net/cdn/) sebagai CDN dan _reverse-proxy_ utama yang menghubungkan penyimpanan tersebut.
+Saya menggunakan [Bunny Storage](https://bunny.net/storage/) sebagai tempat penyimpanan utama untuk berkas-berkas blog statis, serta [Bunny CDN](https://bunny.net/cdn/) sebagai CDN dan *reverse-proxy* utama yang menghubungkan penyimpanan tersebut.
 
 Sehingga data-data teknis di atas secara otomatis dikumpulkan oleh Bunny CDN dan saya simpan ke dalam Bunny Storage khusus agar disimpan secara permanen untuk keperluan pengarsipan. Jika blog ini tidak lagi beroperasi, data tersebut akan dihapus.
 
-Saya mengumpulkan data-data tersebut untuk keperluan statistik akses blog, mengoptimalkan blog, melakukan _troubleshooting_ serta mengamankannya dari serangan yang mana mengakibatkan akses blog yang berlebihan.
+Saya mengumpulkan data-data tersebut untuk keperluan statistik akses blog, mengoptimalkan blog, melakukan *troubleshooting* serta mengamankannya dari serangan yang mana mengakibatkan akses blog yang berlebihan.
 
 Saya juga menggunakan [Bunny Stream](https://bunny.net/stream/) untuk video-video yang ada di dalam artikel blog ini, yang juga memerlukan Bunny CDN untuk menyebarkan/mendistribusikan video-nya, sehingga data-data yang dikumpulkan hampir sama seperti Bunny CDN.
 
@@ -40,12 +40,12 @@ Selain itu, blog ini juga menggunakan [Bunny DNS](https://bunny.net/dns/) sebaga
 
 - Tanggal dan Waktu Kueri
 - Tipe Kueri
-- Nama Hos (_Hostname_)
-- Alamat IP Remot atau Alamat IP _Resolver DNS_ dan negara asalnya
-- Alamat IP EDNS dan negara asalnya (jika _Resolver DNS-mu_ mendukung ekstensi EDNS)
+- Nama Hos (*Hostname*)
+- Alamat IP Remot atau Alamat IP *Resolver DNS* dan negara asalnya
+- Alamat IP EDNS dan negara asalnya (jika *Resolver DNS-mu* mendukung ekstensi EDNS)
 - Jawaban dari server DNS
 
-Data-data di atas dikumpulkan oleh Bunny DNS dan saya mengumpulkannya dengan tujuan yang hampir sama, yakni untuk mengoptimalkan blog dan melakukan _troubleshooting_ waktu ada masalah ketika menggunakan penyedia DNS tersebut. Hanya saja, data-data tersebut tidak disimpan secara permanen, melainkan hanya sampai 3 hari saja.
+Data-data di atas dikumpulkan oleh Bunny DNS dan saya mengumpulkannya dengan tujuan yang hampir sama, yakni untuk mengoptimalkan blog dan melakukan *troubleshooting* waktu ada masalah ketika menggunakan penyedia DNS tersebut. Hanya saja, data-data tersebut tidak disimpan secara permanen, melainkan hanya sampai 3 hari saja.
 
 Semua data yang saya kumpulkan TIDAK AKAN saya bagikan ke mana pun kecuali ke layanan yang secara langsung membantu blog ini beroperasi — seperti penyedia CDN, DNS dan penyimpanan yang saya jelaskan di atas — dan hanya untuk keperluan yang berkaitan dengan blog ini.
 
@@ -57,7 +57,7 @@ Data teknis yang saya jelaskan di atas, seperti alamat IP dan negara asal, bisa 
 
 Saya tidak memasang analitik dan iklan apa pun di blog ini, jadi saya maupun pihak lain jelas tidak dapat melacak pengunjung blog ini dengan lebih akurat dan tidak dapat mengumpulkan hasilnya.
 
-Kecuali pengukuran RUM (_Real user monitoring_) terbatas yang dilakukan oleh Bunny Stream untuk mengukur pengalaman pengunjung dalam memutar video, mengoptimalkannya, dan membantu membuat _heatmap_ pada video, pengukuran tersebut hanya aktif kalau artikel dan halaman terdapat sebuah video dari Bunny Stream dan memuatnya.
+Kecuali pengukuran RUM (*Real user monitoring*) terbatas yang dilakukan oleh Bunny Stream untuk mengukur pengalaman pengunjung dalam memutar video, mengoptimalkannya, dan membantu membuat *heatmap* pada video, pengukuran tersebut hanya aktif kalau artikel dan halaman terdapat sebuah video dari Bunny Stream dan memuatnya.
 
 Saat ini, halaman/artikel yang menggunakan Bunny Stream adalah sebagai berikut:
 
@@ -97,7 +97,7 @@ Perlu Anda tahu: saat Anda berkomentar menggunakan akun GitHub, nama tampilan Gi
 
 ## Kuki dan penyimpanan lokal
 
-Anda tidak memerlukan kuki apa pun untuk mengakses blog ini, tapi Anda perlu fitur penyimpanan lokal (_Local Storage_) pada peramban web Anda yang biasanya secara otomatis aktif di peramban web mayoritas tanpa perlu melakukan apa pun di sisi Anda.
+Anda tidak memerlukan kuki apa pun untuk mengakses blog ini, tapi Anda perlu fitur penyimpanan lokal (*Local Storage*) pada peramban web Anda yang biasanya secara otomatis aktif di peramban web mayoritas tanpa perlu melakukan apa pun di sisi Anda.
 
 Penyimpanan lokal ini diperlukan untuk menyimpan data skema warna (mode gelap dan terang) untuk mengingat preferensi skema warna tema dan sesi giscus jika melakukan login menggunakan akun GitHub di dalam peramban Anda.
 
@@ -107,9 +107,9 @@ Tidak ada data pribadi apa pun di dalamnya, semua data yang disimpan tidak akan 
 
 Blog ini menggunakan protokol TLS untuk mengenkripsi transmisi data dan diakses menggunakan protokol HTTPS, serta semua aset dan skrip yang ada di blog ini dimuat sepenuhnya menggunakan HTTPS, tidak ada satu pun pemuatan yang bercampur dengan protokol HTTP.
 
-Selain itu, blog ini juga menerapkan _HSTS Preloading_ agar blog ini selalu diakses menggunakan protokol HTTPS di peramban web dengan memaksanya mengalihkan ke HTTPS langsung melalui peramban web, tanpa bantuan dari _web server_ karena domain yang dimasukkan ke dalam _HSTS Preload List_ yang berada di dalam peramban.
+Selain itu, blog ini juga menerapkan *HSTS Preloading* agar blog ini selalu diakses menggunakan protokol HTTPS di peramban web dengan memaksanya mengalihkan ke HTTPS langsung melalui peramban web, tanpa bantuan dari *web server* karena domain yang dimasukkan ke dalam *HSTS Preload List* yang berada di dalam peramban.
 
-Otoritas sertifikat/CA (_Certificate Authority_) yang saya gunakan untuk menerbitkan sertifikat TLS blog ini adalah [Google Trust Services](https://pki.goog) sebagai CA utama dan [ZeroSSL](https://zerossl.com) sebagai CA cadangan.
+Otoritas sertifikat/CA (*Certificate Authority*) yang saya gunakan untuk menerbitkan sertifikat TLS blog ini adalah [Google Trust Services](https://pki.goog) sebagai CA utama dan [ZeroSSL](https://zerossl.com) sebagai CA cadangan.
 
 Sehingga harusnya transmisi data, baik saat Anda berkomentar, memuat sebuah berkas, artikel, dll, di blog ini bisa dilakukan dengan aman tanpa dicegat oleh pihak lain.
 

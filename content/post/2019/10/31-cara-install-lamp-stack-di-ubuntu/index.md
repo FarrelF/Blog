@@ -28,15 +28,15 @@ Namun, masih ada yang bingung tentang bagaimana cara meng-install Aplikasi yang 
 
 Dan, sayangnya, banyak sekali praktik yang salah mengenai ini, contoh nya, masih ada pengguna yang meng-install nya dengan XAMPP, yang akan mengakibatkan Apache2, PHP dan MariaDB/MySQL tidak terinstall sama sekali ke dalam Sistem Operasi.
 
-Atau, bahkan yang lebih parahnya adalah ada yang menggunakan 'chmod 777' pada “Document Root” nya (seperti `/var/www/html/`) yang akan menimbulkan celah keamanan yang fatal, salah kepemilikan _Document Root_ yang mengakibatkan tidak bisa membuat/mengedit atau menghapus berkas/folder di dalam _Document Root_, menginstall phpMyAdmin melalui Repo, dsb. 
+Atau, bahkan yang lebih parahnya adalah ada yang menggunakan 'chmod 777' pada “Document Root” nya (seperti `/var/www/html/`) yang akan menimbulkan celah keamanan yang fatal, salah kepemilikan *Document Root* yang mengakibatkan tidak bisa membuat/mengedit atau menghapus berkas/folder di dalam *Document Root*, menginstall phpMyAdmin melalui Repo, dsb. 
 
-Lalu, bagaimana caranya agar kita bisa meng-install _Web Stack_ ke dalam sistem operasi dengan "benar"? Anda bisa baca tutorial nya di dalam artikel ini, tapi sebelumnya Anda harus membaca Sanggahan Tambahan nya terlebih dahulu agar Anda bisa paham.
+Lalu, bagaimana caranya agar kita bisa meng-install *Web Stack* ke dalam sistem operasi dengan "benar"? Anda bisa baca tutorial nya di dalam artikel ini, tapi sebelumnya Anda harus membaca Sanggahan Tambahan nya terlebih dahulu agar Anda bisa paham.
 
 ## Sanggahan
-Cara ini bukanlah cara cepat untuk meng-install _LAMP Stack_ ke dalam Sistem Anda, ini adalah cara yang ‘fleksibel’ untuk meng-install _LAMP Stack_. Jadi, tutorial ini tidaklah cocok bagi Anda yang ingin serba instan. Jadi, Artikel ini akan membahasnya dengan “Panjang x Lebar”, dan saya harap Anda kuat baca dan pemahamnya, hehe 😀
+Cara ini bukanlah cara cepat untuk meng-install *LAMP Stack* ke dalam Sistem Anda, ini adalah cara yang ‘fleksibel’ untuk meng-install *LAMP Stack*. Jadi, tutorial ini tidaklah cocok bagi Anda yang ingin serba instan. Jadi, Artikel ini akan membahasnya dengan “Panjang x Lebar”, dan saya harap Anda kuat baca dan pemahamnya, hehe 😀
 
 Dengan “Panjang x Lebar” nya pembahasan ini, saya harapkan bahwa Anda bisa mempelajari apa yang kamu lakukan nanti nya, baik itu sebelum melakukan nya sampai sesudah melakukan nya.
-Artikel ini tidak pernah saya tujukan untuk pengguna Server (meski bisa), melainkan untuk Web Developer/Programmer yang ingin menggunakan/meng-install _LAMP Stack_.
+Artikel ini tidak pernah saya tujukan untuk pengguna Server (meski bisa), melainkan untuk Web Developer/Programmer yang ingin menggunakan/meng-install *LAMP Stack*.
 
 Karena di tujukan untuk Web Developer/Programmer, maka bahasan tentang Keamanan dan Optimasi disini harusnya akan sangat berbeda jika di bandingkan dengan pengguna Server. Jadi, bagi Web Developer/Programmer, Anggap saja pembahasan keamanan dan optimasi disini sebagai bonus, dan di harapkan agar Anda bisa mengatur keamanan dan optimasi nya sendiri untuk kedepan nya.
 
@@ -47,7 +47,7 @@ Jadi, mohon perhatian dan pengertian nya dari pembaca sekalian 🙂
 Terima kasih atas perhatian dan pengertian nya 😊
 
 ## I. Sebelum Install
-Sebelum Anda meng-install _LAMP Stack_, sebaiknya Anda Perbarui (_Update_) terlebih dahulu Repo Anda dan semua Perangkat Lunak yang terpasang terlebih dahulu, dengan menggunakan perintah berikut:
+Sebelum Anda meng-install *LAMP Stack*, sebaiknya Anda Perbarui (*Update*) terlebih dahulu Repo Anda dan semua Perangkat Lunak yang terpasang terlebih dahulu, dengan menggunakan perintah berikut:
 
 ```bash
 $ sudo -- sh -c 'apt update; apt full-upgrade'
@@ -57,7 +57,7 @@ Bisa kamu gunakan Aplikasi yang berbasis GUI kalau kamu lebih suka GUI di bandin
 
 ## II. Install Apache2
 ### Cara Install
-Instalasi nya memang sangat mudah, buka _Terminal Emulator_ pada sistem Ubuntu (dan Turunan nya) Anda, lalu eksekusi perintah berikut ini untuk meng-install 'Apache2':
+Instalasi nya memang sangat mudah, buka *Terminal Emulator* pada sistem Ubuntu (dan Turunan nya) Anda, lalu eksekusi perintah berikut ini untuk meng-install 'Apache2':
 
 ```bash
 $ sudo apt install -y apache2 apache2-utils
@@ -132,7 +132,7 @@ Kalo kamu mau bisa melakukan nya, maka kamu harus mengubah kepemilikan nya terle
 $ sudo chown nama_pengguna_kamu:www-data /var/www/html/ -R
 ```
 
-Silahkan ganti `nama_pengguna_kamu` dengan Nama Pengguna (_Username_) yang kamu gunakan pada Sistem Ubuntu (dan Turunan nya) yang Anda gunakan saat ini.
+Silahkan ganti `nama_pengguna_kamu` dengan Nama Pengguna (*Username*) yang kamu gunakan pada Sistem Ubuntu (dan Turunan nya) yang Anda gunakan saat ini.
 
 Atau, kalo mau cepet, bisa gunakan perintah berikut:
 
@@ -167,7 +167,7 @@ Sedangkan, jika Anda ingin mengubah perizinan untuk semua Berkas (bukan Folder) 
 $ sudo find /var/www/html -type f -exec chmod 644 {} \;
 ```
 
-(Opsional) Jika Aplikasi Web Anda memiliki fitur 'Unggah' (_Upload_), dan ingin Aplikasi Web tersebut bisa menggunakan fitur itu dengan baik. Ubahlah Perizinan pada Folder Lokasi yang akan di jadikan tempat penyimpanan berkas yang telah di unggah melalui Aplikasi Web menjadi 775 untuk Folder atau 664 untuk berkas-berkas nya, dengan perintah berikut:
+(Opsional) Jika Aplikasi Web Anda memiliki fitur 'Unggah' (*Upload*), dan ingin Aplikasi Web tersebut bisa menggunakan fitur itu dengan baik. Ubahlah Perizinan pada Folder Lokasi yang akan di jadikan tempat penyimpanan berkas yang telah di unggah melalui Aplikasi Web menjadi 775 untuk Folder atau 664 untuk berkas-berkas nya, dengan perintah berikut:
 
 ```bash
 $ sudo find /path/to/uploaded/file -type d -exec chmod 775 {} \; 
@@ -176,8 +176,8 @@ $ sudo find /path/to/uploaded/file -type f -exec chmod 665 {} \;
 
 Ganti `/path/to/uploaded/file` menjadi lokasi tempat menyimpan berkas yang telah di Unggah.
 
-#### **5. Menguji _Web Server_ dengan membukanya lewat Web Browser**
-Setelah itu, buka Peramban Web (_Web Browser_) Anda, lalu masukkan Alamat URL nya dengan `localhost` atau `127.0.0.1`. Lalu, harusnya tampilan akan seperti di bawah ini jika bekerja dengan baik:
+#### **5. Menguji *Web Server* dengan membukanya lewat Web Browser**
+Setelah itu, buka Peramban Web (*Web Browser*) Anda, lalu masukkan Alamat URL nya dengan `localhost` atau `127.0.0.1`. Lalu, harusnya tampilan akan seperti di bawah ini jika bekerja dengan baik:
 
 ![Contoh halaman Index Default yang menandakan Apache2 berjalan dengan baik](After_Install_Apache2_2.jpg)
 
@@ -190,7 +190,7 @@ Oh, iya, jika user lain atau Anda ingin di masukkan ke dalam grup `www-data`, ma
 $ sudo adduser nama_pengguna_kamu www-data
 ```
 
-Silakan ganti `nama_pengguna_kamu` dengan Nama Pengguna (_Username_) yang kamu gunakan pada Sistem Ubuntu (dan Turunan nya) yang Anda gunakan saat ini. Atau, Nama Pengguna lain nya yang ada di dalam sistem kamu. Setelah itu, coba kamu log out, lalu login lagi.
+Silakan ganti `nama_pengguna_kamu` dengan Nama Pengguna (*Username*) yang kamu gunakan pada Sistem Ubuntu (dan Turunan nya) yang Anda gunakan saat ini. Atau, Nama Pengguna lain nya yang ada di dalam sistem kamu. Setelah itu, coba kamu log out, lalu login lagi.
 
 Atau, kalo mau cepet, gunakan perintah berikut:
 
@@ -199,9 +199,9 @@ $ sudo adduser ${USER} www-data
 ```
 
 #### **7. Mengaktifkan .htaccess di dalam Apache2**
-_Web Server_ Apache2 secara bawaan tidak memproses berkas `.htaccess`. Sehingga, berkas tersebut tidak akan bisa di gunakan pada "Web Server", sampai Anda bisa mengaktifkan nya.
+*Web Server* Apache2 secara bawaan tidak memproses berkas `.htaccess`. Sehingga, berkas tersebut tidak akan bisa di gunakan pada "Web Server", sampai Anda bisa mengaktifkan nya.
 
-Agar _Web Server_ Apache2 dapat memproses berkas `.htaccess`, maka ubahlah berkas `/etc/apache2/apache2.conf` dengan editor teks/kode favorit kamu sebagai `root`. Mungkin, bisa kamu ikuti caranya berikut:
+Agar *Web Server* Apache2 dapat memproses berkas `.htaccess`, maka ubahlah berkas `/etc/apache2/apache2.conf` dengan editor teks/kode favorit kamu sebagai `root`. Mungkin, bisa kamu ikuti caranya berikut:
 
 Kalo kamu mau menggunakan `nano` yang berbasis CLI, bisa kamu gunakan perintah berikut:
 
@@ -285,10 +285,10 @@ Sekarang, tinggal kita install MariaDB nya terlebih dahulu, sebelum install PHP.
 ### Menambahkan Repo (Opsional)
 Anda memang bisa saja meng-install nya secara langsung, dan melewati langkah ini. Namun, versi MariaDB yang Anda dapatkan nanti adalah versi lama nya. 
 
-Jika Anda ingin menggunakan MariaDB dengan versi terbaru, maka Anda wajib menambahkan Repo nya. Cara menambahkan Repo nya terbilang cukup mudah, Anda tinggal klik [disini](https://downloads.mariadb.org/mariadb/repositories/) untuk menuju langsung ke cara konfigurasi nya. Anda tinggal pilih Distribusi mana yang Anda gunakan saat ini, setelah itu Anda pilih versi MariaDB nya dan _Mirror_ nya. 
+Jika Anda ingin menggunakan MariaDB dengan versi terbaru, maka Anda wajib menambahkan Repo nya. Cara menambahkan Repo nya terbilang cukup mudah, Anda tinggal klik [disini](https://downloads.mariadb.org/mariadb/repositories/) untuk menuju langsung ke cara konfigurasi nya. Anda tinggal pilih Distribusi mana yang Anda gunakan saat ini, setelah itu Anda pilih versi MariaDB nya dan *Mirror* nya. 
 
 #### **1. Menambahkan Repositori MariaDB**
-Setelah Anda memilih _Mirror_ nya, maka Anda akan diberi petunjuk cara menambahkan Repositori nya dari Pihak ke-3. Atau, kalau kamu gak mau repot-repot ke sana, mungkin kamu bisa ikuti cara di bawah ini:
+Setelah Anda memilih *Mirror* nya, maka Anda akan diberi petunjuk cara menambahkan Repositori nya dari Pihak ke-3. Atau, kalau kamu gak mau repot-repot ke sana, mungkin kamu bisa ikuti cara di bawah ini:
 
 Untuk Pengguna Distribusi Ubuntu 18.04 dan Turunan nya (termasuk Mint 19, dan tidak mendukung arsitektur i386):
 
@@ -382,7 +382,7 @@ Setelah Anda menentukan Kata Sandi baru untuk Akun root pada MariaDB, Anda tingg
 
 Secara bawaan, Akun `root` di dalam MariaDB pada pemaketan Ubuntu (dan Turunan nya) menggunakan metode `unix_socket`. Sehingga, hal ini mengakibatkan Anda harus menggunakan perintah `sudo` jika Anda ingin login sebagai akun `root` di dalam MariaDB, dan tentu hal ini tidak bisa di lakukan oleh Pengguna dengan Hak Akses biasa.
 
-Jadi, untuk mengakses MariaDB dengan tujuan mengontrol Basis Data (_Database_) SQL yang ada di dalam nya melalui Terminal dan menggunakan akun `root` dengan mode `unix_socket`, bisa Anda gunakan perintah berikut:
+Jadi, untuk mengakses MariaDB dengan tujuan mengontrol Basis Data (*Database*) SQL yang ada di dalam nya melalui Terminal dan menggunakan akun `root` dengan mode `unix_socket`, bisa Anda gunakan perintah berikut:
 
 ```bash
 $ sudo mysql -u root
@@ -413,7 +413,7 @@ Karena kita nanti meng-install phpMyAdmin secara manual, atau jika kita terlanju
 > exit
 ```
 
-Adakah solusi lain nya? Ada, bisa kamu klik pada salah satu tautan (_link_) berikut:
+Adakah solusi lain nya? Ada, bisa kamu klik pada salah satu tautan (*link*) berikut:
 
 - [Connect to mysql server without sudo - Stackoverflow](https://stackoverflow.com/questions/37239970/connect-to-mysql-server-without-sudo)
 
@@ -446,7 +446,7 @@ $ sudo apt install php7.3 libapache2-mod-php7.3 libpcre2-8-0 php-common php-yaml
 
 ### Setelah Instalasi
 #### **1. Mengaktifkan PHP 7.3 pada Apache2**
-Setelah meng-installnya, uji terlebih dahulu PHP nya ke dalam Webserver. Sebelum itu, aktifkan terlebih dahulu mod PHP 7.3 nya lewat Apache2, lalu mulai ulang (_restart_) Apache2 mu, dengan perintah berikut:
+Setelah meng-installnya, uji terlebih dahulu PHP nya ke dalam Webserver. Sebelum itu, aktifkan terlebih dahulu mod PHP 7.3 nya lewat Apache2, lalu mulai ulang (*restart*) Apache2 mu, dengan perintah berikut:
 
 ```bash
 $ sudo a2enmod php7.3
@@ -470,7 +470,7 @@ Zend Engine v3.3.6, Copyright (c) 1998-2018 Zend Technologies
 ```
 
 #### **2. Menguji PHP dengan membuat PHP Info**
-Nah, untuk mengetes nya ke dalam _Web Server_, buatlah sebuah berkas bernama `info.php` di dalam "Document Root". Tapi, di tutorial ini, saya akan membuatnya lewat `nano` ketimbang menggunakan berbasis GUI, kalau Anda ingin lewat GUI, yah itu tidak masalah.
+Nah, untuk mengetes nya ke dalam *Web Server*, buatlah sebuah berkas bernama `info.php` di dalam "Document Root". Tapi, di tutorial ini, saya akan membuatnya lewat `nano` ketimbang menggunakan berbasis GUI, kalau Anda ingin lewat GUI, yah itu tidak masalah.
 
 Buatlah berkas tersebut via nano dengan perintah:
 
@@ -480,7 +480,7 @@ $ nano /var/www/html/info.php
 
 Ingat, perintah tersebut di lakukan tanpa menggunakan `sudo`!
 
-Salin dan tempelkan (_Copy_ dan _Paste_ kan) barisan kode berikut ini ke dalam berkas `info.php` melalui `nano` atau editor teks favorit Anda:
+Salin dan tempelkan (*Copy* dan *Paste* kan) barisan kode berikut ini ke dalam berkas `info.php` melalui `nano` atau editor teks favorit Anda:
 
 ```php
 <?php phpinfo(); ?>
@@ -488,7 +488,7 @@ Salin dan tempelkan (_Copy_ dan _Paste_ kan) barisan kode berikut ini ke dalam b
 
 Lalu, simpan berkas tersebut, kalau Anda menggunakan nano, maka Anda perlu tekan <kbd>CTRL</kbd> + <kbd>O</kbd> terlebih dahulu, lalu tekan <kbd>Enter</kbd>.
 
-Setelah itu, coba buka web browser Anda, lalu masukkan URL nya. Karena berkas yang kita buat tadi lokasi nya di `/var/www/html`, maka artinya masukkan URL `localhost/info.php` atau `127.0.0.1/info.php` kedalam Peramban (_Browser_) mu, lalu tekan <kbd>Enter</kbd>. Hasilnya akan menjadi seperti ini:
+Setelah itu, coba buka web browser Anda, lalu masukkan URL nya. Karena berkas yang kita buat tadi lokasi nya di `/var/www/html`, maka artinya masukkan URL `localhost/info.php` atau `127.0.0.1/info.php` kedalam Peramban (*Browser*) mu, lalu tekan <kbd>Enter</kbd>. Hasilnya akan menjadi seperti ini:
 
 ![Ini yang di hasilkan dari berkas 'info.php' jika di buka lewat Peramban Web.](PHP7_with_Apache2_Handler.jpg)
 
@@ -501,17 +501,17 @@ Maka dari itu, kita bisa menggantikan nya menjadi PHP-FPM, dengan perintah berik
 $ sudo -- sh -c 'a2dismod php7.3; a2enmod proxy_fcgi setenvif; a2enconf php7.3-fpm; systemctl restart apache2'
 ```
 
-Setelah itu, coba kamu segarkan (_refresh_) berkas `info.php` yang telah kamu akses lewat Peramban Web tadi, dan harusnya akan menjadi seperti ini:
+Setelah itu, coba kamu segarkan (*refresh*) berkas `info.php` yang telah kamu akses lewat Peramban Web tadi, dan harusnya akan menjadi seperti ini:
 
 ![Hasil berkas 'info.php' setelah PHP-FPM di aktifkan.](PHP7_with_FPM.jpg)
 
-#### **4. (Opsional) Menguji Galat Sintaks PHP (_PHP Syntax Error_)**
-Sekarang, coba kamu buat sebuah berkas PHP, apapun itu, yang menimbulkan galat/kesalahan (_error_) (bebas kode nya apa saja, asal menimbulkan kesalahan sintaks), lalu bukalah berkas PHP tersebut melalui peramban web, harusnya muncul galat/peringatan di layar.
+#### **4. (Opsional) Menguji Galat Sintaks PHP (*PHP Syntax Error*)**
+Sekarang, coba kamu buat sebuah berkas PHP, apapun itu, yang menimbulkan galat/kesalahan (*error*) (bebas kode nya apa saja, asal menimbulkan kesalahan sintaks), lalu bukalah berkas PHP tersebut melalui peramban web, harusnya muncul galat/peringatan di layar.
 
 Kira-kira apa yang terjadi? Ya, galat nya tidak tampil di layar sama sekali, padahal pada XAMPP, biasanya tampil galat nya kalau ada kesalahan sintaks pada PHP. 
 
-#### **5. (Opsional) Melakukan Konfigurasi agar PHP bisa menampilkan pesan Galat (_Error_) secara langsung**
-Selanjutnya, kita akan melakukan konfigurasi pada PHP nya, agar Galat (_Error_) tersebut bisa tampil di layar. Maka dari itu, kita perlu membuka terlebih dahulu berkas konfigurasi nya, kira-kira kamu paham dimana letaknya? Ya, kalo Anda melihat `Loaded Configuration file` tadi, itulah letak berkas konfigurasi nya, yakni: `/etc/php/7.3/fpm/php.ini`
+#### **5. (Opsional) Melakukan Konfigurasi agar PHP bisa menampilkan pesan Galat (*Error*) secara langsung**
+Selanjutnya, kita akan melakukan konfigurasi pada PHP nya, agar Galat (*Error*) tersebut bisa tampil di layar. Maka dari itu, kita perlu membuka terlebih dahulu berkas konfigurasi nya, kira-kira kamu paham dimana letaknya? Ya, kalo Anda melihat `Loaded Configuration file` tadi, itulah letak berkas konfigurasi nya, yakni: `/etc/php/7.3/fpm/php.ini`
 
 Nah, kita buka berkas tersebut dengan editor teks favorit kamu, tapi pastikan kamu membuka nya sebagai `root`, agar berkas tersebut bisa di edit. Berikut caranya:
 
@@ -563,7 +563,7 @@ Setelah Anda membuka editor teks nya, coba Anda cari baris yang memiliki opsi `d
 
 Kalo kamu menggunakan editor yang berbasis GUI, kamu bisa menggunakan fitur seperti “Jump to Line”, “Go to Line”, atau apalah, yang penting bisa melompat ke baris tujuan.
 
-Sedangkan, jika kamu menggunakan `nano`, editor teks berbasis CLI, kamu bisa menekan tombol <kbd>CTRL</kbd> + <kbd>_</kbd> (_Underscore_/Garis Bawah) di `nano`, bukan <kbd>CTRL</kbd> + <kbd>-</kbd> (Strip). Bagaimana cara menekan nya? Mudah saja, sembari Anda sedang menekan <kbd>CTRL</kbd>, Anda harus tahu bagaimana caranya kamu memasukkan tanda garis bawah ke dalam layar dari Keyboard. 
+Sedangkan, jika kamu menggunakan `nano`, editor teks berbasis CLI, kamu bisa menekan tombol <kbd>CTRL</kbd> + <kbd>_</kbd> (*Underscore*/Garis Bawah) di `nano`, bukan <kbd>CTRL</kbd> + <kbd>-</kbd> (Strip). Bagaimana cara menekan nya? Mudah saja, sembari Anda sedang menekan <kbd>CTRL</kbd>, Anda harus tahu bagaimana caranya kamu memasukkan tanda garis bawah ke dalam layar dari Keyboard. 
 
 Kalo saya perlu menekan tombol <kbd>Shift</kbd> + <kbd>-</kbd> untuk menghasilkan Tanda Garis Bawah. Jadi, untuk mencari/melompat ke baris tujuan di `nano`, maka saya harus menekan <kbd>CTRL</kbd> + <kbd>Shift</kbd> + <kbd>-</kbd> untuk menghasilkan <kbd>CTRL</kbd> + <kbd>_</kbd>, sampai sini paham?
 
@@ -619,7 +619,7 @@ $ mv config.sample.inc.php config.inc.php; mkdir tmp; sudo chown www-data:www-da
 
 ### Setelah Instalasi
 #### **1. Menguji phpMyAdmin**
-Setelah instalasi phpMyAdmin, memang nanti kita akan meng-konfigurasikan phpMyAdmin nya. Tapi, sebelum itu, kita harus memastikan terlebih dahulu kalau phpMyAdmin bisa di buka dengan baik lewat Peramban Web (_Web Browser_).
+Setelah instalasi phpMyAdmin, memang nanti kita akan meng-konfigurasikan phpMyAdmin nya. Tapi, sebelum itu, kita harus memastikan terlebih dahulu kalau phpMyAdmin bisa di buka dengan baik lewat Peramban Web (*Web Browser*).
 
 Untuk melakukan nya, buka Web Browser Anda, lalu masukkan URL: `http://localhost/phpmyadmin` pada Peramban Web Anda, lalu tekan <kbd>Enter</kbd>.
 
@@ -635,7 +635,7 @@ Di dalam konfigurasi nya nanti, maka kita akan menyisipkan nilai dari Opsi [`blo
 
 **Catatan :** Alasan kenapa di sebut “Blowfish”, padahal sekarang tidak menggunakan nya, karena phpMyAdmin sendiri pernah dulunya menggunakan “Blowfish” sebagai Algoritma Enkripsi nya.
 
-Jadi artinya, opsi `blowfish_secret` ini hanya berperan sebagai Kunci (_Key_) nya saja dalam Enkripsi, yang tidak boleh di beritahukan ke siapapun, kecuali kamu sendiri. Sedangkan kalo kamu tidak mengisinya, maka sama saja dengan tidak mengamankan akun MariaDB kamu dengan meng-enkripsi Kuki (_Cookie_) nya.
+Jadi artinya, opsi `blowfish_secret` ini hanya berperan sebagai Kunci (*Key*) nya saja dalam Enkripsi, yang tidak boleh di beritahukan ke siapapun, kecuali kamu sendiri. Sedangkan kalo kamu tidak mengisinya, maka sama saja dengan tidak mengamankan akun MariaDB kamu dengan meng-enkripsi Kuki (*Cookie*) nya.
 
 Bagaimana cara menyisipkan nya? Coba kamu cari barisan kode atau teks `$cfg['blowfish_secret']` dengan menggunakan fitur “Find” atau menekan tombol <kbd>CTRL</kbd> + <kbd>F</kbd>. 
 
@@ -647,7 +647,7 @@ $cfg['blowfish_secret'] = ''; /* YOU MUST FILL IN THIS FOR COOKIE AUTH! */
 
 Yah, terlihat kosong kan? Kalo gitu, maka Anda harus mengisinya terlebih dahulu. Anda bisa mengisinya dengan karakter apapun. Ya, **Apapun**, selama tidak lebih dari 32 karakter.
 
-Kalo kamu mau karakter yang acak, bisa Anda dapatkan dengan memanfaatkan Penghasil Kata Sandi (_Password Generator_) atau Penghasil Karakter Acak (_Random Character Generator_), baik yang beredar di Internet ataupun di dalam Aplikasi Pengelola Kata Sandi yang Anda install. Kalo mau, [Googling](https://www.google.com/search?q=password+generator) aja sendiri deh, banyak disana juga :)
+Kalo kamu mau karakter yang acak, bisa Anda dapatkan dengan memanfaatkan Penghasil Kata Sandi (*Password Generator*) atau Penghasil Karakter Acak (*Random Character Generator*), baik yang beredar di Internet ataupun di dalam Aplikasi Pengelola Kata Sandi yang Anda install. Kalo mau, [Googling](https://www.google.com/search?q=password+generator) aja sendiri deh, banyak disana juga :)
 
 Atau, kalo kamu mau nya langsung hasilnya, bisa kamu klik [disini](https://phpsolved.com/phpmyadmin-blowfish-secret-generator/).
 
@@ -657,18 +657,18 @@ Lalu, contohnya akan menjadi seperti ini:
 $cfg['blowfish_secret'] = '^uz&5vD+F-CNjafr@@x4M3CMAB^v+LL$'; /* YOU MUST FILL IN THIS FOR COOKIE AUTH! */
 ```
 
-Setelah itu, simpan berkasnya terlebih dahulu, dan jangan di tutup (di _close_).
+Setelah itu, simpan berkasnya terlebih dahulu, dan jangan di tutup (di *close*).
 
 #### **3. Login phpMyAdmin**
 Lalu, buka phpMyAdmin nya lewat Browser, dan lakukan login dengan menggunakan akun MariaDB Anda, kali ini, saya gunakan akun `root`. 
 
 ![Login phpMyAdmin dengan menggunakan akun 'root'.](Logging_in_phpMyAdmin.jpg)
 
-Kalau sudah selesai mengisi Username dan Password nya, maka Anda perlu klik pada _Button_ “Go”.
+Kalau sudah selesai mengisi Username dan Password nya, maka Anda perlu klik pada *Button* “Go”.
 
-Jika Anda berhasil login, harusnya Anda akan di arahkan ke Halaman "_Database Management_" nya atau ke halaman utamanya.
+Jika Anda berhasil login, harusnya Anda akan di arahkan ke Halaman "*Database Management*" nya atau ke halaman utamanya.
 
-Di halaman utamanya, coba Anda gulirkan (_scroll_) Mouse Anda ke bawah. Harusnya tidak muncul Pesan Galat (_Error_), palingan cuma pesan peringatan. Jika Anda tidak menemukan nya, maka berarti phpMyAdmin mu aman, dan kamu tinggal langsung membuat Basis Data (_Database_) ‘phpmyadmin’ nya saja (Baca pembahasan: "[**5. Membuat Basis Data (Database) bernama ‘phpmyadmin’**](#5-membuat-basis-data-database-bernama-phpmyadmin)").
+Di halaman utamanya, coba Anda gulirkan (*scroll*) Mouse Anda ke bawah. Harusnya tidak muncul Pesan Galat (*Error*), palingan cuma pesan peringatan. Jika Anda tidak menemukan nya, maka berarti phpMyAdmin mu aman, dan kamu tinggal langsung membuat Basis Data (*Database*) ‘phpmyadmin’ nya saja (Baca pembahasan: "[**5. Membuat Basis Data (Database) bernama ‘phpmyadmin’**](#5-membuat-basis-data-database-bernama-phpmyadmin)").
 
 Sedangkan, jika Anda menemukan nya, maka Pesan Galat nya kurang lebih seperti berikut di bawah ini:
 
@@ -698,9 +698,9 @@ $cfg['TempDir'] = '/tmp'; # Mengubah Lokasi untuk menampun berkas Sementara dari
 
 Apa saja yang di ubah? Saya mengubah nilai dari opsi [`AllowNoPassword`](https://docs.phpmyadmin.net/en/latest/config.html?highlight=AllowNoPassword#cfg_Servers_AllowNoPassword) menjadi `true`, hal ini agar kamu dapat menggunakan akun MariaDB yang kata sandi nya kosong, alias tanpa kata sandi sama sekali.
 
-Dan, saya menambahkan [`$cfg['TempDir'] = '/tmp';`](https://docs.phpmyadmin.net/en/latest/config.html?highlight=TempDir#cfg_TempDir), variabel tersebut berguna untuk menentukan lokasi dari Folder yang menyimpan berkas dan Folder dengan Sementara (_Temporary Folder_). 
+Dan, saya menambahkan [`$cfg['TempDir'] = '/tmp';`](https://docs.phpmyadmin.net/en/latest/config.html?highlight=TempDir#cfg_TempDir), variabel tersebut berguna untuk menentukan lokasi dari Folder yang menyimpan berkas dan Folder dengan Sementara (*Temporary Folder*). 
 
-**Catatan :** Jika Anda tidak mengalami Galat (_Error_) pada phpMyAdmin karena Tembolok (_Cache_), maka Anda bisa menonaktifkan Opsi `TempDir` tersebut dengan menjadikan nya sebagai komentar.
+**Catatan :** Jika Anda tidak mengalami Galat (*Error*) pada phpMyAdmin karena Tembolok (*Cache*), maka Anda bisa menonaktifkan Opsi `TempDir` tersebut dengan menjadikan nya sebagai komentar.
 
 Karena variabel nya di set dengan `/tmp`, maka phpMyAdmin akan menyimpan berkas tembolok nya di dalam folder `/tmp`, harusnya Anda sangat mengenali folder tersebut jika Anda menggunakan Sistem Operasi GNU/Linux. Hal ini dilakukan agar phpMyAdmin dapat menyimpan berkas tembolok nya dan mengatasi Galat tersebut.
 
@@ -708,18 +708,18 @@ Simpan berkas tersebut, lalu coba kamu buka dan login lagi phpMyAdmin nya, kali 
 
 Setelah Anda berhasil login dan di alihkan ke halaman utama. Harusnya, galat tersebut sudah hilang/tidak muncul lagi.
 
-#### **5. Membuat Basis Data (_Database_) bernama ‘phpmyadmin’**
+#### **5. Membuat Basis Data (*Database*) bernama ‘phpmyadmin’**
 Kenapa harus membuat Basis Data 'phpmyadmin' dan apa gunanya? Gunanya agar phpMyAdmin dapat menyimpan semua Informasi yang di hasilkan dari phpMyAdmin itu sendiri, seperti: Setelan nya (Bahasa pada phpMyAdmin, dll), Riwayat Kueri yang pernah kamu lakukan nya, Markah (Bookmark), dll ke dalam basis data tersebut, yang nanti nya akan di gunakan oleh phpMyAdmin itu sendiri.
 
 Karena itu, kita wajib membuat nya, agar phpMyAdmin dapat di gunakan dengan sangat baik. Lalu, bagaimana caranya?
 
-Caranya, kamu harus login ke phpMyAdmin dengan menggunakan akun `root` kamu terlebih dahulu, setelah nya nanti akan di alihkan ke Halaman Utama, lalu saat kamu di Halaman Utama nya, kamu _Scroll_ lagi ke bawah. 
+Caranya, kamu harus login ke phpMyAdmin dengan menggunakan akun `root` kamu terlebih dahulu, setelah nya nanti akan di alihkan ke Halaman Utama, lalu saat kamu di Halaman Utama nya, kamu *Scroll* lagi ke bawah. 
 
-Setelah kamu _scroll_ ke bawah, nanti akan ada pesan:
+Setelah kamu *scroll* ke bawah, nanti akan ada pesan:
 
 > The phpMyAdmin configuration storage is not completely configured, some extended features have been deactivated.
 
-Dan, kamu klik pada tautan (_link_) yang berteks “Find out why”.
+Dan, kamu klik pada tautan (*link*) yang berteks “Find out why”.
 
 Seperti pada cuplikan berikut:
 
@@ -733,16 +733,16 @@ Jika Anda sudah berhasil membuat basis data nya, maka harusnya status nya dalam 
 
 ![Langkah 3: Pastikan Status nya &ldquo;OK&ldquo; semua>](Configuring_phpMyAdmin_Storage_3.jpg)
 
-Selain itu, di sebelah kiri nanti, akan ada basis data yang bernama `phpmyadmin` yang barusan di buat tadi. Ketika Anda ke halaman utamanya, dan Anda _scroll_ ke bawah lagi, harusnya sudah tidak muncul Pesan Peringatan ataupun Pesan Galat lagi, karena sudah kita konfigurasikan sebelumnya.
+Selain itu, di sebelah kiri nanti, akan ada basis data yang bernama `phpmyadmin` yang barusan di buat tadi. Ketika Anda ke halaman utamanya, dan Anda *scroll* ke bawah lagi, harusnya sudah tidak muncul Pesan Peringatan ataupun Pesan Galat lagi, karena sudah kita konfigurasikan sebelumnya.
 
 Setelah itu, ada satu hal lagi yang harus di selesaikan. Lha, apa lagi itu? Yaitu......
 
 #### **6. (Opsional) Mengamankan phpMyAdmin**
 Lha, apa lagi ini? Tenang, ini opsional, kok, kalo gak mau di lakuin, yah, tidak apa-apa. Tapi, mengamankan phpMyAdmin ini sangatlah penting.
 
-Memang nya kenapa? Lha, phpMyAdmin ini kan Aplikasi untuk mengelola Basis Data (_Database_) MySQL/MariaDB kamu, yang suatu saat akan di gunakan untuk menghubungkan Web ke Basis Data.
+Memang nya kenapa? Lha, phpMyAdmin ini kan Aplikasi untuk mengelola Basis Data (*Database*) MySQL/MariaDB kamu, yang suatu saat akan di gunakan untuk menghubungkan Web ke Basis Data.
 
-Kalo sampai-sampai di akses oleh orang lain (di dalam jaringan yang sama), maka orang tersebut kemungkinan akan berusaha untuk membobol data Anda dengan melakukan serangan, seperti _Brute-force_, dll.
+Kalo sampai-sampai di akses oleh orang lain (di dalam jaringan yang sama), maka orang tersebut kemungkinan akan berusaha untuk membobol data Anda dengan melakukan serangan, seperti *Brute-force*, dll.
 
 Nah, serangan tersebut akan sangat berbahaya jika Kata Sandi untuk akun root yang kamu gunakan itu sangat mudah di tebak, apalagi kalo sampe gak ada Kata Sandi nya. 
 
@@ -761,7 +761,7 @@ Setelah Anda mengaktifkan nya, Anda bisa membuat dan meng-edit berkas .htaccess 
 $ nano /var/www/html/phpmyadmin/.htaccess
 ```
 
-Setelah Anda berhasil membuka nya, tambahkan dengan menyalinkan (_copy_) barisan kode, kemudian menempelkan nya (_paste_) (Alias, copas) dengan menekan tombol <kbd>CTRL</kbd> + <kbd>Shift</kbd> + <kbd>V</kbd> pada Keyboard, berikut di bawah ini ke dalam editor `nano`:
+Setelah Anda berhasil membuka nya, tambahkan dengan menyalinkan (*copy*) barisan kode, kemudian menempelkan nya (*paste*) (Alias, copas) dengan menekan tombol <kbd>CTRL</kbd> + <kbd>Shift</kbd> + <kbd>V</kbd> pada Keyboard, berikut di bawah ini ke dalam editor `nano`:
 
 ```plaintext
 order deny,allow
@@ -788,7 +788,7 @@ $ sudo systemctl restart apache2
 ##### B. Memberikan Autentikasi HTTP pada phpMyAdmin
 Tadi saya telah membahas tentang cara mengamankan phpMyAdmin dengan memblokir segala akses dari luar. Sekarang, saya membahas mengamankan phpMyAdmin dengan memberikan Autentikasi.
 
-Autentikasi yang saya maksud disini tentu saja Autentikasi HTTP (_HTTP Authentication_), yang mana sebelum di akses oleh Peramban Web, ia akan meminta pengakses nya itu memasukkan Nama Pengguna (_Username_) dan Kata Sandi (_Password_). Jika kita salah memasukkan nya beberapa kali, atau kita membatalkan nya, maka secara otomatis akan menimbulkan kesalahan/galat seperti “Authorization Required” atau “Unauthorized”.
+Autentikasi yang saya maksud disini tentu saja Autentikasi HTTP (*HTTP Authentication*), yang mana sebelum di akses oleh Peramban Web, ia akan meminta pengakses nya itu memasukkan Nama Pengguna (*Username*) dan Kata Sandi (*Password*). Jika kita salah memasukkan nya beberapa kali, atau kita membatalkan nya, maka secara otomatis akan menimbulkan kesalahan/galat seperti “Authorization Required” atau “Unauthorized”.
 
 Contohnya? [Googling](https://www.google.com/search?tbm=isch&q=HTTP+Auth) aja sendiri, ah, cape gue.
 
@@ -802,7 +802,7 @@ $ htpasswd -c /path/to/.htpasswd nama_pengguna_kamu
 
 Ganti `/path/to/.htapasswd` dengan lokasi berkas itu di buat nantinya dan di namakan sebagai apa berkasnya. Oh, iya, untuk membuat berkas `htpasswd` nya itu gak harus menggunakan nama berkas `.htpasswd`, bisa apa saja/bebas.
 
-Dan, kamu bisa ganti `nama_pengguna_kamu` dengan Nama Pengguna (_Username_) yang kamu inginkan.
+Dan, kamu bisa ganti `nama_pengguna_kamu` dengan Nama Pengguna (*Username*) yang kamu inginkan.
 
 Kalo kamu mau meletakannya di dalam folder `phpMyAdmin` nya, dan berkas tersebut mau kamu namakan dengan `.htpasswd`, serta ingin menggunakan Nama Pengguna `test123`, maka akan menjadi seperti ini perintah nya:
 
@@ -820,7 +820,7 @@ Nah, berkas .htpasswd sudah di buat. Setelah di buat, edit/buat berkas .htaccess
 $ nano /var/www/html/phpmyadmin/.htaccess
 ```
 
-Setelah Anda berhasil membuka nya, tambahkan dengan menyalinkan (_copy_) barisan kode, kemudian menempelkan nya (_paste_) (Alias, copas) dengan menekan tombol <kbd>CTRL</kbd> + <kbd>Shift</kbd> + <kbd>V</kbd> pada Keyboard, berikut di bawah ini ke dalam editor `nano`:
+Setelah Anda berhasil membuka nya, tambahkan dengan menyalinkan (*copy*) barisan kode, kemudian menempelkan nya (*paste*) (Alias, copas) dengan menekan tombol <kbd>CTRL</kbd> + <kbd>Shift</kbd> + <kbd>V</kbd> pada Keyboard, berikut di bawah ini ke dalam editor `nano`:
 
 ```plaintext
 AuthUserFile /path/to/.htpasswd
@@ -840,7 +840,7 @@ require valid-user
 
 Saya akan jelaskan Direktif nya satu-per-satu di bawah ini:
 
-- [`AuthUserFile`](https://httpd.apache.org/docs/2.4/mod/mod_authn_file.html#authuserfile) - Untuk menentukan di mana letak berkas `.htpasswd` itu berada. Berkas nya sendiri gak harus bernama `.htpasswd` sebenarnya, bisa kamu gunakan nama berkas lain, hanya saja yang menyimpan Nama Pengguna dan Kata Sandi yang sudah di-_hash_ (atau, yang di buat menggunakan perintah `htpasswd` tadi), yang akan di gunakan untuk Autentikasi nanti.
+- [`AuthUserFile`](https://httpd.apache.org/docs/2.4/mod/mod_authn_file.html#authuserfile) - Untuk menentukan di mana letak berkas `.htpasswd` itu berada. Berkas nya sendiri gak harus bernama `.htpasswd` sebenarnya, bisa kamu gunakan nama berkas lain, hanya saja yang menyimpan Nama Pengguna dan Kata Sandi yang sudah di-*hash* (atau, yang di buat menggunakan perintah `htpasswd` tadi), yang akan di gunakan untuk Autentikasi nanti.
 
 - [`AuthName`](https://httpd.apache.org/docs/2.4/mod/mod_authn_core.html#authname) - Direktif ini berfungsi untuk menentukan Pesan saat Autentikasi nanti. Pada kode diatas, saya isikan dengan "Ini adalah Area Terlarang!".
 
@@ -852,7 +852,7 @@ Jika Anda sudah selesai, simpan berkas tersebut. Setelah itu, cobalah untuk meng
 
 Jika tidak di masukkan dengan benar, maka akan muncul pesan kesalahan/galat seperti “Authorization Required” atau “Unauthorized”.
 
-Nah, dengan ini, maka phpMyAdmin sudah siap Anda gunakan sepenuhnya untuk mengelola Basis Data (_Database_) MariaDB Anda.
+Nah, dengan ini, maka phpMyAdmin sudah siap Anda gunakan sepenuhnya untuk mengelola Basis Data (*Database*) MariaDB Anda.
 
 ## Penutup
 Instalasi LAMP Stack pun akhirnya selesai, dan Anda sudah bisa mengetes/menguji Aplikasi Web Anda, kapanpun yang Anda mau. 
@@ -868,7 +868,7 @@ Jika adanya kesalahan dan kekeliruan, atau kalo Anda memiliki pertanyaan lain ny
 Terima kasih atas perhatian nya 😊
 
 ## Penggunaan Gambar dan Atribusi
-Berkas-berkas Gambar (seperti Cuplikan layar dan Gambar lain nya) yang di gunakan di dalam artikel ini, disediakan di dalam [_Repository_ Blog ini](https://github.com/FarrelF/Blog). 
+Berkas-berkas Gambar (seperti Cuplikan layar dan Gambar lain nya) yang di gunakan di dalam artikel ini, disediakan di dalam [*Repository* Blog ini](https://github.com/FarrelF/Blog). 
 
 Jika Anda ingin menjelajahi nya, silahkan kunjungi Alamat URL berikut:
 

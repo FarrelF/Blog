@@ -24,11 +24,11 @@ Description: |-
 ---
 
 ## Pembuka
-[Rclone](https://rclone.org/) adalah sebuah program berbasis baris perintah yang bertujuan untuk mengelola berkas di layanan penyimpanan berbasis awan (_Cloud Storage_).
+[Rclone](https://rclone.org/) adalah sebuah program berbasis baris perintah yang bertujuan untuk mengelola berkas di layanan penyimpanan berbasis awan (*Cloud Storage*).
 
 Perangkat lunak ini adalah alternatif yang kaya fitur dari antarmuka penyedia penyimpanan berbasis awan, selain itu Rclone sendiri mendukung berbagai macam penyedia penyimpanan awan dan protokol transfer standar. 
 
-Sedangkan [GitHub Actions](https://github.com/features/actions) adalah sebuah platform integrasi dan penyebaran berkelanjutan (disebut sebagai CI/CD, yang merupakan singkatan dari **_Continuous Integration and Continuous Deployment_**) dari GitHub yang memungkinkan Anda untuk mengotomatiskan alur pembangunan (_build_), pengujian, dan penyebaran Anda.
+Sedangkan [GitHub Actions](https://github.com/features/actions) adalah sebuah platform integrasi dan penyebaran berkelanjutan (disebut sebagai CI/CD, yang merupakan singkatan dari ***Continuous Integration and Continuous Deployment***) dari GitHub yang memungkinkan Anda untuk mengotomatiskan alur pembangunan (*build*), pengujian, dan penyebaran Anda.
 
 Platform tersebut dapat digunakan dengan berbagai tujuan, seperti menghimpun kode sumber, menguji sebuah perangkat lunak beserta fungsinya, menghasilkan sebuah web statis lalu mengunggahnya, dll.
 
@@ -133,7 +133,7 @@ Semua variabel "Secrets" pada konfigurasi di atas bisa diubah sesuka hati, conto
 
 Kalau sudah selesai, simpanlah berkas konfigurasi untuk GitHub Actions tersebut ke dalam direktori `.github/workflows` yang terletak di dalam repositori kamu.
 
-Setelah disimpan, jangan dibuat _commit_, lalu _di-push_ dulu. Bagian selanjutnya adalah membuat terlebih dahulu "Secret"-nya.
+Setelah disimpan, jangan dibuat *commit*, lalu *di-push* dulu. Bagian selanjutnya adalah membuat terlebih dahulu "Secret"-nya.
 
 ## Membuat GitHub Actions Secret
 Langkah-langkah untuk membuat **GitHub Actions Secret**-nya sebagai berikut:
@@ -144,9 +144,9 @@ Langkah-langkah untuk membuat **GitHub Actions Secret**-nya sebagai berikut:
 
 **Langkah ke-3:** Nanti di bagian **"Security"**, klik pada **"Secrets"**, lalu klik **"Actions"** di dalamnya
 
-**Langkah ke-4:** Kamu akan mengunjungi **"Actions secret"**, untuk membuatnya klik pada _Button_ **"New repository secret"**
+**Langkah ke-4:** Kamu akan mengunjungi **"Actions secret"**, untuk membuatnya klik pada *Button* **"New repository secret"**
 
-**Langkah ke-5:** Isikan nama dari "Secret" yang ingin Anda buat, lalu isikan juga nilainya. Jika sudah selesai dan merasa yakin, klik pada _Button_ **"Add secret"** untuk menambahkan "Secret"
+**Langkah ke-5:** Isikan nama dari "Secret" yang ingin Anda buat, lalu isikan juga nilainya. Jika sudah selesai dan merasa yakin, klik pada *Button* **"Add secret"** untuk menambahkan "Secret"
 
 **Langkah ke-6:** Jika sudah berhasil dibuat, seharusnya muncul pesan "Repository secret added" dan "Secret" dengan nama yang Anda tentukan tadi sudah langsung ada
 
@@ -155,9 +155,9 @@ Kalau Anda merasa tidak paham atau kebingungan dalam mengikuti langkah-langkah d
 ![1](Tombol_Settings_di_Repositori_GitHub.webp) ![2](Pengaturan_Repositori.webp) ![3](Tombol_buat_Rahasia_Baru.webp) ![4](Membuat_Rahasia_Baru.webp) ![5](Setelah_membuat_Rahasia.webp)
 
 ## Setelah GitHub Actions Secret dibuat
-Setelah itu, Anda perlu memeriksa apakah konfigurasi beserta variabelnya sudah benar-benar sesuai dengan kebutuhan Anda, kalau merasa yakin maka Anda dapat segera buat _commit_, lalu _push_ ke dalam repositori Anda.
+Setelah itu, Anda perlu memeriksa apakah konfigurasi beserta variabelnya sudah benar-benar sesuai dengan kebutuhan Anda, kalau merasa yakin maka Anda dapat segera buat *commit*, lalu *push* ke dalam repositori Anda.
 
-Setelah _di-push_, lihat log progresnya akan berjalan seperti apa, pastikan bahwa GitHub Actions dapat menjalankannya dengan baik tanpa mengalami masalah/galat (_error_).
+Setelah *di-push*, lihat log progresnya akan berjalan seperti apa, pastikan bahwa GitHub Actions dapat menjalankannya dengan baik tanpa mengalami masalah/galat (*error*).
 
 ## Penutup
 Terima kasih kepada Anda yang telah membaca dan memahami artikel ini. Itu saja dulu untuk artikel kali ini, ~~maaf artikelnya belum memiliki gambar ataupun cuplikan apa pun untuk saat ini, sehingga terkesan sangat kurang lengkap~~.

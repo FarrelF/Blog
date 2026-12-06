@@ -55,16 +55,16 @@ This is a **Hugo-based (not so) personal blog** (Farrel Franqois Blog) for [farr
 - Content language code: id-id
 - **Timezone**: Asia/Jakarta (WIB, UTC+7)
 - **Writing style**: Conversational, friendly Indonesian. The reader may be addressed formally (`Anda`) or informally (`kamu`) depending on the sentence and context, so both forms can appear in the same article. Keep it natural and do not mix them arbitrarily within one sentence.
-- **Technical terms in English** should be italicized using _underscores_ (e.g., _in-place upgrade_, _bootable_, _Feature update_)
+- **Technical terms in English** should be italicized using asterisks (e.g., *in-place upgrade*, *bootable*, *Feature update*)
 - Markdown uses Goldmark with `markup.goldmark.renderer.unsafe = true`, so raw HTML is allowed and used in some content
 
 ## Writing Style Guide
 
 1. **Language**: Bahasa Indonesia (Indonesian) for all content
 2. **Tone**: Conversational and friendly. Use `Anda` or `kamu` per sentence and context -- a mix of both within one article is fine as long as it reads naturally
-3. **Technical terms**: Italicize English technical terms with _underscores_ (e.g., _in-place upgrade_, _bootable_)
+3. **Technical terms**: Italicize English technical terms with asterisks (e.g., *in-place upgrade*, *bootable*)
 4. **Raw HTML**: Allowed in markdown (Goldmark unsafe = true) -- used frequently for complex layouts
-5. **Emphasis**: Use **bold** for important terms, _italic_ for technical jargon
+5. **Emphasis**: Use **bold** for important terms, *italic* for technical jargon. Use `*` and `**`, never `_` and `__` (enforced by MD049/MD050)
 6. **Code blocks**: Always specify the language
 7. **Links**: Use descriptive text, not raw URLs
 8. **Lists**: Use numbered lists for sequential steps, bullet points for non-sequential items
@@ -188,6 +188,7 @@ Use these in markdown content:
 | a-file | File attachment link (place the attachment in the same page bundle directory) | `{{< a-file path="RELATIVE_PATH_TO_FILE" download="true" >}}` |
 | bunny-stream | [Bunny Stream](https://bunny.net/stream/) video embed | `{{< bunny-stream libraryID="LIBRARY_ID" id="VIDEO_ID" newPlayer="true" autoplay="false" responsive="true" >}}` |
 | hugo-version | Hugo version display | `{{< hugo-version >}}` |
+| hugo-version-link | Hugo version linked to its GitHub release | `{{< hugo-version-link >}}` |
 | hugo-version-long | Full Hugo version | `{{< hugo-version-long platform="linux/amd64" vendorInfo="gohugo" isExtended="true" >}}` |
 | hugo-builddate | Hugo build timestamp | `{{< hugo-builddate >}}` |
 | hugo-hash | Hugo build hash | `{{< hugo-hash >}}` |
@@ -300,7 +301,7 @@ See `config/_default/module.toml` for default module configuration and `config/d
 1. NEVER put Hugo-processed assets in `static/` -- Use page bundles (alongside `index.md`) for post images, or `assets/` for Hugo-processed files like favicon
 2. All content must be in Indonesian -- titles, descriptions, body text, categories, tags
 3. Follow the front matter pattern shown above -- include every field marked Yes; fields marked Optional may be omitted
-4. Italicize English technical terms with _underscores_ -- this is the established writing style
+4. Italicize English technical terms with `*asterisks*` -- this is the established writing style, and MD049/MD050 enforce asterisk markers
 5. Use page bundles for posts -- create `YYYY/MM/DD-slug/index.md` with images in the same directory
 6. Use .webp format for images when possible -- it is the preferred format in existing posts
 7. README.md files are ignored by Hugo -- they serve as directory documentation only

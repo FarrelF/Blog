@@ -25,11 +25,11 @@ Tags:
 readMore: true
 DescriptionSEO: Apakah Anda ingin memasang ZeroSSL, tapi Anda juga ingin bisa me-renew-nya secara otomatis di Netlify, BunnyCDN, cPanel dan DirectAdmin? Jika iya, Anda bisa baca artikel ini untuk mengetahuinya.
 Description: |-
-    Blog ini pernah menggunakan ZeroSSL sebagai sertifikat SSL/TLS-nya setelah lama menggunakan Let's Encrypt, tapi kendalanya adalah CA ini tidak didukung oleh penyedia web secara luas, artinya sertifikat tersebut belum bisa _di-renew_ secara otomatis.
+    Blog ini pernah menggunakan ZeroSSL sebagai sertifikat SSL/TLS-nya setelah lama menggunakan Let's Encrypt, tapi kendalanya adalah CA ini tidak didukung oleh penyedia web secara luas, artinya sertifikat tersebut belum bisa *di-renew* secara otomatis.
     
     Namun akhirnya, kendala tersebut bisa saya atasi berkat bantuan dari beberapa referensi yang ada dan saya ingin membagikannya pada Anda, terutama untuk pengguna [Netlify](https://www.netlify.com), [BunnyCDN](https://afiliasi.farrelf.blog/bunny/cdn/), cPanel dan DirectAdmin.
     
-    Jika Anda ingin memasang sertifikat SSL/TLS dari ZeroSSL pada web statis Anda yang menggunakan Netlify sebagai hosting atau menggunakan BunnyCDN sebagai CDN, cPanel atau DirectAdmin sebagai panel untuk layanan hosting Anda, serta _me-renew-nya_ secara otomatis atau sekadar ingin tahu saja, mungkin Anda bisa baca artikel ini.
+    Jika Anda ingin memasang sertifikat SSL/TLS dari ZeroSSL pada web statis Anda yang menggunakan Netlify sebagai hosting atau menggunakan BunnyCDN sebagai CDN, cPanel atau DirectAdmin sebagai panel untuk layanan hosting Anda, serta *me-renew-nya* secara otomatis atau sekadar ingin tahu saja, mungkin Anda bisa baca artikel ini.
 ---
 
 ## Pembuka
@@ -49,13 +49,13 @@ Jika ingin langsung mulai, lewati bagian "Pembuka" dan buka [Persiapan](#persiap
 
 Artikel kali ini akan membahas tentang cara memasang ZeroSSL + Renew secara Otomatis di [Netlify](https://www.netlify.com), [BunnyCDN](https://afiliasi.farrelf.blog/bunnycdn), cPanel dan DirectAdmin.
 
-~~Blog ini telah menggunakan ZeroSSL sebagai sertifikat SSL/TLS-nya dalam bentuk _wildcard_. Gak percaya? Silakan Anda lihat sendiri.~~
+~~Blog ini telah menggunakan ZeroSSL sebagai sertifikat SSL/TLS-nya dalam bentuk *wildcard*. Gak percaya? Silakan Anda lihat sendiri.~~
 
 **PEMBARUAN 08 Mei 2022:** Blog ini telah memakai Google Trust Services (GTS), tidak lagi menggunakan ZeroSSL, tapi semua instruksi yang dibahas di dalam artikel ini nyaris tidak berubah.
 
 Kendala saat pemasangannya adalah tidak banyak penyedia yang mendukungnya, kebanyakan hanya mendukung Let's Encrypt saja.
 
-Sehingga saya perlu menggunakan acme.sh untuk menerbitkan/memperbarui sertifikat SSL/TLS, lalu saya melakukan _request_ ke server API-nya Netlify, Bunny CDN, cPanel dan DirectAdmin untuk memasangkan sertifikatnya menggunakan curl.
+Sehingga saya perlu menggunakan acme.sh untuk menerbitkan/memperbarui sertifikat SSL/TLS, lalu saya melakukan *request* ke server API-nya Netlify, Bunny CDN, cPanel dan DirectAdmin untuk memasangkan sertifikatnya menggunakan curl.
 
 Terlihat sederhana, bukan? Iya memang sederhana, tapi sebenarnya itu tidak semudah yang Anda bayangkan.
 
@@ -63,15 +63,15 @@ Berkat bantuan dari beberapa referensi, akhirnya saya dapat memasangkan sertifik
 
 Nah, makanya saya buat artikel ini, siapa tahu Anda tertarik atau merasa tertantang untuk memasang sertifikat SSL/TLS dari ZeroSSL ini ke dalam Web/Blog Anda bila dibandingkan dengan Let's Encrypt. Semoga artikel ini akan bermanfaat buat Anda 🙂
 
-Di sini, Anda akan mempelajari untuk menerbitkan sertifikat SSL/TLS yang bisa Anda dapatkan dari ZeroSSL, baik jangkauannya untuk 1 domain, banyak domain, subdomain, atau _wildcard_ dengan menggunakan acme.sh sebagai perkakasnya, setelah itu Anda akan memasangkannya dengan cara memanggil server API Netlify, bunny\.net, cPanel, dan DirectAdmin memakai curl.
+Di sini, Anda akan mempelajari untuk menerbitkan sertifikat SSL/TLS yang bisa Anda dapatkan dari ZeroSSL, baik jangkauannya untuk 1 domain, banyak domain, subdomain, atau *wildcard* dengan menggunakan acme.sh sebagai perkakasnya, setelah itu Anda akan memasangkannya dengan cara memanggil server API Netlify, bunny\.net, cPanel, dan DirectAdmin memakai curl.
 
-Bagi yang belum tahu, [ZeroSSL](https://zerossl.com) adalah salah satu CA (_Certificate Authority_) atau otoritas sertifikat yang menerbitkan, mengelola dan mencabut sertifikat SSL/TLS untuk Internet. Ia merupakan salah satu produk dari [HID Global](https://www.hidglobal.com), yang merupakan perusahaan pemilik [CA IdenTrust](https://www.identrust.com) dan juga bagian dari [ASSA ABLOY](https://www.assaabloy.com/).
+Bagi yang belum tahu, [ZeroSSL](https://zerossl.com) adalah salah satu CA (*Certificate Authority*) atau otoritas sertifikat yang menerbitkan, mengelola dan mencabut sertifikat SSL/TLS untuk Internet. Ia merupakan salah satu produk dari [HID Global](https://www.hidglobal.com), yang merupakan perusahaan pemilik [CA IdenTrust](https://www.identrust.com) dan juga bagian dari [ASSA ABLOY](https://www.assaabloy.com/).
 
-Sedangkan [acme.sh](https://acme.sh) adalah sebuah perkakas klien untuk protokol ACME, yang bertujuan sebagai alat bantu untuk menerbitkan, memperbarui, mencabut atau mengelola sertifikat SSL/TLS. Perkakas tersebut dibuat dengan menggunakan _shell_ dan kompatibel di hampir semua sistem operasi berbasis \*nix.
+Sedangkan [acme.sh](https://acme.sh) adalah sebuah perkakas klien untuk protokol ACME, yang bertujuan sebagai alat bantu untuk menerbitkan, memperbarui, mencabut atau mengelola sertifikat SSL/TLS. Perkakas tersebut dibuat dengan menggunakan *shell* dan kompatibel di hampir semua sistem operasi berbasis \*nix.
 
 ### Tunggu, ZeroSSL Gratis? Bukannya bayar? {#zerossl-gratis}
 
-Iya, untuk saat ini ZeroSSL memanglah gratis, bahkan Anda juga dapat menerbitkan sertifikat SSL/TLS secara gratis dalam bentuk apa pun (termasuk _Wildcard_) dengan jumlah sertifikat yang tidak terbatas, baik dengan menggunakan RSA maupun ECC sebagai algoritma kunci publiknya.
+Iya, untuk saat ini ZeroSSL memanglah gratis, bahkan Anda juga dapat menerbitkan sertifikat SSL/TLS secara gratis dalam bentuk apa pun (termasuk *Wildcard*) dengan jumlah sertifikat yang tidak terbatas, baik dengan menggunakan RSA maupun ECC sebagai algoritma kunci publiknya.
 
 Namun, itu hanya berlaku jika Anda menerbitkannya melalui server ACME-nya, bukan melalui situs web ataupun REST API-nya. Semua sertifikat yang diterbitkan melalui protokol ACME akan memiliki masa berlaku maksimum 90 hari ke depan.
 
@@ -85,23 +85,23 @@ Nah, sekarang sudah paham, kan? Jadi, Anda tidak perlu jadi orang kaya atau berd
 
 #### Kompatibilitas Perangkat
 
-Sertifikat TLS dari ZeroSSL menggunakan Sectigo (sebelumnya dikenal sebagai "COMODO CA"/"COMODO" saja) sebagai sertifikat akar dari rantai sertifikatnya (yang bisa disebut dengan "Rantai Kepercayaan", bahasa Inggrisnya: _Chain of Trust_), yang telah didukung dan dipercaya oleh mayoritas perangkat lunak sejak lama.
+Sertifikat TLS dari ZeroSSL menggunakan Sectigo (sebelumnya dikenal sebagai "COMODO CA"/"COMODO" saja) sebagai sertifikat akar dari rantai sertifikatnya (yang bisa disebut dengan "Rantai Kepercayaan", bahasa Inggrisnya: *Chain of Trust*), yang telah didukung dan dipercaya oleh mayoritas perangkat lunak sejak lama.
 
 Informasi mengenai sertifikat akarnya sebagai berikut:
 
-- Akar untuk Rantai (_Chain of Trust_) Pertama: "[AAA Certificate Services](https://crt.sh/?id=331986)" yang masa berlakunya sampai 31 Desember 2028 pukul 23:59:59 atau 01 Januari 2029 dalam waktu UTC
+- Akar untuk Rantai (*Chain of Trust*) Pertama: "[AAA Certificate Services](https://crt.sh/?id=331986)" yang masa berlakunya sampai 31 Desember 2028 pukul 23:59:59 atau 01 Januari 2029 dalam waktu UTC
 
-- Akar untuk Rantai (_Chain of Trust_) Kedua: "[USERTrust RSA Certification Authority](https://crt.sh/?id=1199354)" atau "[USERTrust ECC Certification Authority](https://crt.sh/?id=2841410)" yang masing-masing masa berlakunya sampai 18 Januari 2038 pukul 23:59:59 atau 19 Januari 2038 dalam waktu UTC
+- Akar untuk Rantai (*Chain of Trust*) Kedua: "[USERTrust RSA Certification Authority](https://crt.sh/?id=1199354)" atau "[USERTrust ECC Certification Authority](https://crt.sh/?id=2841410)" yang masing-masing masa berlakunya sampai 18 Januari 2038 pukul 23:59:59 atau 19 Januari 2038 dalam waktu UTC
 
 Ini artinya, hampir semua perangkat lunak bisa menggunakan sertifikat ini, bahkan oleh perangkat lunak versi lama sekali pun (cth. Internet Explorer 6.0+, Mozilla Firefox 1.0+, Opera 6.1+, AOL 5+, Peramban pada Blackberry 4.3.0+, Android 1.5+, dll)
 
 Untuk lebih lanjut, Anda bisa kunjungi halaman [daftar kompatibilitasnya](https://help.zerossl.com/hc/en-us/articles/360058294074-ZeroSSL-Compatibility-List).
 
-Sedangkan akar dari _Chain of Trust_-nya Let's Encrypt dahulu adalah "[DST Root CA X3](https://crt.sh/?id=8395)" (dari "IdenTrust") yang juga dipercaya oleh banyak perangkat lama, termasuk Windows XP SP3 dan Android 7.1.1 ke bawah.
+Sedangkan akar dari *Chain of Trust*-nya Let's Encrypt dahulu adalah "[DST Root CA X3](https://crt.sh/?id=8395)" (dari "IdenTrust") yang juga dipercaya oleh banyak perangkat lama, termasuk Windows XP SP3 dan Android 7.1.1 ke bawah.
 
-Namun, DST Root CA X3 sudah habis masa berlakunya pada 30 September 2021 dan digantikan oleh "[ISRG Root X1](https://crt.sh/?id=9314791)" (dari "Internet Security Research Group"). Agar perangkat lama tetap bisa terhubung, Let's Encrypt sempat melakukan _cross-signing_, yaitu menerbitkan sertifikat ISRG Root X1 yang ditandatangani oleh DST Root CA X3. Rantai _cross-sign_ tersebut juga sudah berakhir pada 30 September 2024.
+Namun, DST Root CA X3 sudah habis masa berlakunya pada 30 September 2021 dan digantikan oleh "[ISRG Root X1](https://crt.sh/?id=9314791)" (dari "Internet Security Research Group"). Agar perangkat lama tetap bisa terhubung, Let's Encrypt sempat melakukan *cross-signing*, yaitu menerbitkan sertifikat ISRG Root X1 yang ditandatangani oleh DST Root CA X3. Rantai *cross-sign* tersebut juga sudah berakhir pada 30 September 2024.
 
-![Cuplikan layar Rantai Kepercayaan dari Let's Encrypt di Android 6.0 (di dalam Peramban Web berbasis Chrome/Chromium), bukti bahwa _cross-sign_ pernah bekerja](Hierarki_Sertifikat_SSL_Lets_Encrypt_di_Android_6.webp)
+![Cuplikan layar Rantai Kepercayaan dari Let's Encrypt di Android 6.0 (di dalam Peramban Web berbasis Chrome/Chromium), bukti bahwa *cross-sign* pernah bekerja](Hierarki_Sertifikat_SSL_Lets_Encrypt_di_Android_6.webp)
 
 Artinya, perangkat lama yang belum mempercayai ISRG Root X1 dan tidak pernah memperbarui sertifikat akarnya bisa mengalami masalah saat mengakses situs yang memakai Let's Encrypt.
 
@@ -109,13 +109,13 @@ Karena itu, untuk perangkat lama, rantai sertifikat ZeroSSL yang menggunakan Sec
 
 Berdasarkan halaman ["Kompatibilitas sertifikat Let's Encrypt"](https://letsencrypt.org/docs/certificate-compatibility/), perangkat yang mempercayai "ISRG Root X1" memang lebih sedikit dibandingkan perangkat yang mempercayai "DST Root CA X3". Karena itu, perangkat lama yang tidak lagi diperbarui berpotensi mengalami masalah kompatibilitas.
 
-#### Menerapkan _Rate Limit_ yang jauh lebih longgar {#tidak-menerapkan-rate-limit}
+#### Menerapkan *Rate Limit* yang jauh lebih longgar {#tidak-menerapkan-rate-limit}
 
-Kalau dibandingkan dengan Let's Encrypt yang sudah menerapkannya sejak lama, ZeroSSL menerapkan _rate limit_ yang jauh lebih longgar, sehingga Anda tidak perlu takut melakukan percobaan beberapa kali.
+Kalau dibandingkan dengan Let's Encrypt yang sudah menerapkannya sejak lama, ZeroSSL menerapkan *rate limit* yang jauh lebih longgar, sehingga Anda tidak perlu takut melakukan percobaan beberapa kali.
 
 Gak percaya? Silakan Anda kunjungi [halaman komparasinya](https://zerossl.com/letsencrypt-alternative/#acme) (Baca bagian "ACME"-nya) atau [halaman dokumentasinya](https://zerossl.com/documentation/acme/).
 
-Jadi, _rate limit_ yang ditetapkan ZeroSSL jauh lebih longgar dan tidak sesibuk seperti yang ditetapkan Let's Encrypt. Tapi perlu diingat, itu **tetap bukan berarti tanpa batasan sama sekali**, jadi tetap lebih baik untuk tidak menerbitkan sertifikat secara berlebihan.
+Jadi, *rate limit* yang ditetapkan ZeroSSL jauh lebih longgar dan tidak sesibuk seperti yang ditetapkan Let's Encrypt. Tapi perlu diingat, itu **tetap bukan berarti tanpa batasan sama sekali**, jadi tetap lebih baik untuk tidak menerbitkan sertifikat secara berlebihan.
 
 ### Prakata {#prakata}
 
@@ -126,7 +126,7 @@ Meskipun artikel ini panjang kali lebar, saya usahakan agar semuanya saya bahas 
 Oleh karena itu, ada beberapa poin yang saya sarankan, yaitu:
 
 - Memakai perangkat dengan layar yang lebih besar ketimbang layar dari ponsel yang Anda pakai sekarang (cth. Komputer Desktop, Monitor, Tablet/Televisi Pintar, Penggunaan fitur "Desktop Mode" pada Ponsel/Tablet Pintar, dll)
-- Memiliki sebuah papan ketik (_Keyboard_) untuk mengikuti artikel ini
+- Memiliki sebuah papan ketik (*Keyboard*) untuk mengikuti artikel ini
 - Gunakan fitur "Cari di Halaman" di peramban web Anda dengan menekan tombol <kbd>Ctrl</kbd> + <kbd>F</kbd>, lalu isi dengan bagian atau teks yang ingin Anda cari
 
 Saya usahakan agar pembahasan di artikel ini dapat diterapkan atau diikuti oleh hampir semua pengguna sistem operasi, termasuk sistem operasi Windows dan hampir semua sistem operasi berbasis \*nix, seperti sistem operasi yang berbasis Linux (cth. GNU/Linux, Android, Alpine Linux, dll), macOS, BSD, dan sistem operasi \*nix lainnya.
@@ -144,11 +144,11 @@ Di artikel ini, Anda akan mempelajari menerbitkan sertifikat SSL/TLS (selanjutny
 Dengan ini, tentu saja salah satu hal yang harus Anda siapkan adalah sebagai berikut:
 
 - Mengetahui perintah-perintah dasar dari sistem operasi berbasis \*nix, seperti `ls`, `cd`, `cp`, `mv`, dll
-- Kenal variabel dasar seperti `$HOME` dan `$PATH`, serta menambahkan variabel di dalam _shell_
-- Bisa _copy-paste_ teks dari luar ke dalam Terminal dan sebaliknya
-- Mengetahui _shell_ yang digunakan dan bisa mengedit berkas di dalam Terminal
+- Kenal variabel dasar seperti `$HOME` dan `$PATH`, serta menambahkan variabel di dalam *shell*
+- Bisa *copy-paste* teks dari luar ke dalam Terminal dan sebaliknya
+- Mengetahui *shell* yang digunakan dan bisa mengedit berkas di dalam Terminal
 
-Kata "Terminal" di sini bukan merujuk pada "Terminal Kendaraan" atau "Terminal Bis", ya. "Terminal" yang saya maksud adalah aplikasi emulator terminal (_terminal emulator_) seperti XTerm, Konsole, GNOME Terminal, Windows Terminal, Git Bash, dan lain-lain.
+Kata "Terminal" di sini bukan merujuk pada "Terminal Kendaraan" atau "Terminal Bis", ya. "Terminal" yang saya maksud adalah aplikasi emulator terminal (*terminal emulator*) seperti XTerm, Konsole, GNOME Terminal, Windows Terminal, Git Bash, dan lain-lain.
 
 Selain itu, Anda juga harus mempersiapkan perangkat lunak yang diminta agar perkakas acme.sh bisa digunakan dan Anda bisa mengikuti artikel ini secara keseluruhan, apalagi jika Anda menggunakan sistem operasi Windows.
 
@@ -161,7 +161,7 @@ Hal-hal yang harus Anda siapkan untuk pengguna sistem operasi berbasis \*nix ada
 - OpenSSL (atau LibreSSL?)
 - curl
 - Cron (atau Systemd Timer untuk pengguna Systemd)
-- Socat (Socket Cat) (Opsional, hanya berlaku buat yang ingin menjalankan acme.sh dalam _Standalone Mode_, artikel ini tidak membahasnya lebih lanjut)
+- Socat (Socket Cat) (Opsional, hanya berlaku buat yang ingin menjalankan acme.sh dalam *Standalone Mode*, artikel ini tidak membahasnya lebih lanjut)
 
 #### Untuk Pengguna Windows {#persiapan-pengguna-windows}
 
@@ -176,7 +176,7 @@ Hal-hal yang harus Anda siapkan untuk pengguna Windows adalah sebagai berikut:
 
 Namun, jika Anda mempunyai ponsel berbasis Android 7.0 atau di atasnya, disarankan instal Termux di ponsel Anda dan buatlah agar Termux-nya dapat diakses dari komputer desktop atau laptop Anda melalui SSH, lalu aturlah agar Termux-nya dapat diaktifkan setelah perangkat dinyalakan dan terus aktif di latar belakang, caranya kunjungi [artikel ini]({{< relref "post/2021/11/17-cara-menggunakan-termux-dari-komputer-laptop/index.md" >}}).
 
-#### Untuk Pengguna Android (tidak perlu akses _root_) {#persiapan-pengguna-android}
+#### Untuk Pengguna Android (tidak perlu akses *root*) {#persiapan-pengguna-android}
 
 Hal-hal yang harus Anda siapkan untuk pengguna Android adalah sebagai berikut:
 
@@ -186,10 +186,10 @@ Hal-hal yang harus Anda siapkan untuk pengguna Android adalah sebagai berikut:
     1. Buka Termux
     2. Perbarui semua paket yang ada di Termux dengan perintah: `pkg upg -y`
     3. Instal semua keperluannya dengan perintah: `pkg i -y curl wget openssl-tool jq yq cronie termux-services`, lalu mulai ulang Termux jika berhasil
-    4. Aktifkan Layanan (_Service_) Cron di latar belakang dengan perintah: `sv-enable crond && sv up crond`
+    4. Aktifkan Layanan (*Service*) Cron di latar belakang dengan perintah: `sv-enable crond && sv up crond`
     5. Jika Anda memiliki komputer desktop atau laptop dan ponsel pintar berbasis Android yang terkoneksi dengan jaringan yang sama, maka sebaiknya Anda instal `openssh` (atau sejenisnya) di dalam Termux, lalu lakukan semuanya secara remot dari komputer desktop atau laptop Anda melalui perkakas klien SSH. Caranya bisa Anda baca [artikel ini]({{< relref "post/2021/11/17-cara-menggunakan-termux-dari-komputer-laptop/index.md" >}})
 
-**Catatan:** Semua hal di atas dapat Anda lakukan tanpa perlu akses _root_ sedikit pun dan perangkat tidak perlu _di-root_, sehingga tidak perlu khawatir soal garansi perangkat Anda.
+**Catatan:** Semua hal di atas dapat Anda lakukan tanpa perlu akses *root* sedikit pun dan perangkat tidak perlu *di-root*, sehingga tidak perlu khawatir soal garansi perangkat Anda.
 
 ## Sebelum menerbitkan Sertifikat TLS
 
@@ -203,7 +203,7 @@ Atau, Anda juga bisa lewati bagian ini jika Anda sudah pernah mendaftarkan akun 
 
 Anda bisa mendaftarkan akun ZeroSSL sebelum menerbitkan sertifikatnya melalui [situs webnya](https://zerossl.com), walau sebenarnya ini opsional. Jadi bisa [lewati ini](#install-acme-sh) kalau tidak mau mendaftarkan akunnya di sana.
 
-Setelah mendaftar, Anda tidak perlu membuat/menerbitkan sertifikatnya di sana, melainkan hanya perlu kredensial EAB (_External Account Binding_) yakni **"EAB KID"** dan **"EAB HMAC Key"-nya** saja.
+Setelah mendaftar, Anda tidak perlu membuat/menerbitkan sertifikatnya di sana, melainkan hanya perlu kredensial EAB (*External Account Binding*) yakni **"EAB KID"** dan **"EAB HMAC Key"-nya** saja.
 
 **Apa itu Kredensial EAB?** Kredensial EAB adalah sebuah kredensial untuk menghubungkan antara perkakas/perangkat lunak yang merupakan klien untuk protokol ACME dengan akun CA yang telah Anda daftarkan.
 
@@ -211,9 +211,9 @@ Tanpa basa-basi lagi, langkah-langkahnya sebagai berikut:
 
 1. Daftarkan akun ZeroSSL Anda [di situs webnya](https://app.zerossl.com/signup), lalu login. Jika sudah pernah mendaftar, Anda cukup [login](https://app.zerossl.com/login).
 2. Pada Dasbor ZeroSSL, klik **"Developer"**
-3. Setelah itu, pada bagian **"EAB Credentials for ACME Clients"**, klik pada _button_ **"Generate"**
+3. Setelah itu, pada bagian **"EAB Credentials for ACME Clients"**, klik pada *button* **"Generate"**
 4. Simpan **"EAB KID"** dan **"EAB HMAC Key"** yang telah dihasilkan itu dengan baik, nanti akan digunakan lagi untuk acme.sh
-5. Setelah menyimpannya, Anda tinggal klik _button_ **"Done"** dan selesai
+5. Setelah menyimpannya, Anda tinggal klik *button* **"Done"** dan selesai
 
 Jika Anda tidak memahami langkah-langkah di atas, Anda dapat melihat cuplikan layar berikut yang cukup menyesuaikan dengan langkah-langkah di atas: (Silakan perbesar gambarnya dengan mengkliknya)
 
@@ -267,13 +267,13 @@ Ganti `emailku@domain.com` dengan alamat surel Anda.
 
 Setelah selesai instal, pastikan acme.sh dapat dieksekusi dengan baik dengan mengetik `acme.sh --version` di Terminal, lalu tekan <kbd>&#8629; Enter</kbd>.
 
-_Khusus pengguna `fish` sebagai shell, silakan tambahkan direktori acme.sh ke dalam variabel `PATH` dengan [mengikuti konfigurasi `fish`](#konfigurasi-fish)._
+*Khusus pengguna `fish` sebagai shell, silakan tambahkan direktori acme.sh ke dalam variabel `PATH` dengan [mengikuti konfigurasi `fish`](#konfigurasi-fish).*
 
 Jika dapat dieksekusi dengan baik, maka akan tampil versi dari acme.sh dan selamat Anda telah menginstalnya dengan benar, silakan [klik di sini](#registrasi-akun-acme-sh) untuk melanjutkan ke langkah berikutnya.
 
-Jika tidak, tutup Terminal (bisa dengan menjalankan perintah `exit`), lalu buka lagi untuk memperbarui _shell_.
+Jika tidak, tutup Terminal (bisa dengan menjalankan perintah `exit`), lalu buka lagi untuk memperbarui *shell*.
 
-Kalau masih tidak bisa juga, maka Anda perlu memasukkan direktori acme.sh ke dalam variabel `PATH` dengan menambahkan teks berikut di bawah ini ke dalam berkas konfigurasi _shell_ yang nantinya akan digunakan ketika Anda menjalankan sebuah _shell_ secara interaktif.
+Kalau masih tidak bisa juga, maka Anda perlu memasukkan direktori acme.sh ke dalam variabel `PATH` dengan menambahkan teks berikut di bawah ini ke dalam berkas konfigurasi *shell* yang nantinya akan digunakan ketika Anda menjalankan sebuah *shell* secara interaktif.
 
 Berikut adalah teksnya:
 
@@ -283,11 +283,11 @@ source ~/.acme.sh/acme.sh.env
 
 Tambahkan baris di atas ke dalam berkas `~/.bashrc` jika Anda menggunakan GNU Bash atau `~/.zshrc` jika Anda adalah pengguna Z Shell.
 
-Setelah selesai menambahkannya, simpan berkas tersebut di editor teks favorit Anda dan perbarui _shell-nya_ dengan `exec bash`, `exec zsh` atau keluar dari Terminal lalu buka lagi. Setelah itu, coba jalankan ulang acme.sh.
+Setelah selesai menambahkannya, simpan berkas tersebut di editor teks favorit Anda dan perbarui *shell-nya* dengan `exec bash`, `exec zsh` atau keluar dari Terminal lalu buka lagi. Setelah itu, coba jalankan ulang acme.sh.
 
 #### Konfigurasi untuk `fish` {#konfigurasi-fish}
 
-Jika Anda menggunakan `fish` sebagai _shell_, maka Anda perlu menambahkan direktori acme.sh ke dalam variabel `PATH` secara manual. Silakan [lewati ini](#registrasi-akun-acme-sh) jika tidak memakainya.
+Jika Anda menggunakan `fish` sebagai *shell*, maka Anda perlu menambahkan direktori acme.sh ke dalam variabel `PATH` secara manual. Silakan [lewati ini](#registrasi-akun-acme-sh) jika tidak memakainya.
 
 Tambahkan barisan berikut di bawah ini:
 
@@ -303,11 +303,11 @@ set -gx PATH "$HOME/.acme.sh" $PATH
 set -gx LE_WORKING_DIR "$HOME"/.acme.sh
 ```
 
-Ke dalam berkas `~/.config/fish/conf.d/acme.sh.fish`, lalu simpan berkasnya. Setelah itu, jalankan perintah `exec fish` untuk memperbarui _shell_ atau cukup tutup Terminal (bisa dengan eksekusi perintah `exit`), lalu buka lagi.
+Ke dalam berkas `~/.config/fish/conf.d/acme.sh.fish`, lalu simpan berkasnya. Setelah itu, jalankan perintah `exec fish` untuk memperbarui *shell* atau cukup tutup Terminal (bisa dengan eksekusi perintah `exit`), lalu buka lagi.
 
 ### Registrasi Akun melalui acme.sh {#registrasi-akun-acme-sh}
 
-Secara baku, acme.sh menggunakan ZeroSSL sebagai CA (_Certificate Authority_)-nya, jadi untuk registrasi akun ke server ACME-nya, cukup Anda jalankan perintah berikut:
+Secara baku, acme.sh menggunakan ZeroSSL sebagai CA (*Certificate Authority*)-nya, jadi untuk registrasi akun ke server ACME-nya, cukup Anda jalankan perintah berikut:
 
 ```shell
 acme.sh --register-account
@@ -364,23 +364,23 @@ Kalau belum, silakan dibuat terlebih dahulu, caranya sebagai berikut:
 0. Buka [halaman Applications di Netlify](https://app.netlify.com/user/applications), lalu login jika diminta.
 1. Klik tombol **"New access token"** di bagian **"Personal access tokens"**
 
-!["Personal access tokens" di Netlify](Netlify_Access_Token_1.webp)
+    !["Personal access tokens" di Netlify](Netlify_Access_Token_1.webp)
 
 2. Masukkan nama atau deskripsi untuk token tersebut.
 3. Klik tombol **"Generate"** untuk menghasilkan **"Access Token"**-nya.
 
-![Membuat "Personal access token" di Netlify](Netlify_Access_Token_2.webp)
+    ![Membuat "Personal access token" di Netlify](Netlify_Access_Token_2.webp)
 
 4. Setelah **"Access Token"** tampil, simpan baik-baik karena token tersebut tidak bisa ditampilkan lagi. Pastikan tidak ada orang lain yang mengetahuinya.
 5. Klik tombol **"Done"** jika sudah selesai.
 
-![Setelah Token berhasil dibuat](Netlify_Access_Token_3.webp)
+    ![Setelah Token berhasil dibuat](Netlify_Access_Token_3.webp)
 
 Setelah mendapatkan semua itu, sekali lagi, simpanlah informasi tersebut baik-baik karena akan digunakan kembali, pastikan juga bahwa tidak ada seorang pun yang dapat mengetahui informasi tersebut kecuali Anda sendiri atau orang yang dapat Anda percayakan.
 
 #### bunny\.net (sebelumnya BunnyCDN) {#bunny-access-key}
 
-Jika Anda menggunakan bunny\.net (sebelumnya: BunnyCDN) sebagai CDN, _reverse proxy_, penyedia DNS, ataupun hosting, maka Anda bisa mendapatkan **"Access Key"**-nya melalui langkah-langkah di bawah ini.
+Jika Anda menggunakan bunny\.net (sebelumnya: BunnyCDN) sebagai CDN, *reverse proxy*, penyedia DNS, ataupun hosting, maka Anda bisa mendapatkan **"Access Key"**-nya melalui langkah-langkah di bawah ini.
 
 Namun, jika sebelumnya sudah pernah menerbitkan sertifikatnya, sudah mendapatkan dan menyimpan **Access Key**-nya, serta ingin memasangkan sertifikatnya di sana melalui akses API, silakan lewati bagian ini dan verifikasi DNS dengan [klik di sini](#pasang-ssl-di-bunnycdn) untuk langsung melompat ke caranya.
 
@@ -410,23 +410,23 @@ Fitur ini masih dalam tahap eksperimental, jadi silakan tanggung sendiri segala 
 
 Kalau belum, silakan buat terlebih dahulu, caranya sebagai berikut:
 
-1. Masuk ke cPanel menggunakan akun cPanel Anda, bukan Akun _Billing_ (Akun cPanel dan _Billing_ itu beda loh, jangan salah)
+1. Masuk ke cPanel menggunakan akun cPanel Anda, bukan Akun *Billing* (Akun cPanel dan *Billing* itu beda loh, jangan salah)
 2. Setelah masuk ke cPanel, gulir ke bawah sampai bagian **"Security"** (bahasa Indonesia: **"Keamanan"**), lalu klik **"Manage API Tokens"** seperti pada cuplikan berikut. (Atau, cari langsung **"Manage API Tokens"** dan klik hasilnya.)
 
-![Fitur "Manage API Tokens" di cPanel](cPanel_Manage_API_Tokens.webp)
+    ![Fitur "Manage API Tokens" di cPanel](cPanel_Manage_API_Tokens.webp)
 
 3. Jika Anda baru pertama kali membuat kode token, Anda akan langsung diminta untuk melengkapi informasi yang ada di sana untuk dibuatkan kode token-nya. Lengkapi informasi berikut ini:
 
     ![Pembuatan "API Token" di cPanel](cPanel_Create_API_Token.webp)
 
-    - **API Token Name:** Itu merupakan Nama kode token yang ingin Anda buat, Anda bisa mengisinya dengan bebas, tapi karakter yang boleh dimasukkan adalah alfanumerik (besar dan kecil diperbolehkan), tanda hubung/pisah dan tanda garis bawah saja, serta peka terhadap huruf besar dan kecil (_case sensitive_)
-    - **Should the API Token Expire?:** Itu menentukan masa berlaku _API Token_ yang Anda buat, jika tidak ingin ada masa berlaku, Anda tinggal pilih **"The API Token will not expire"** atau **"Specify an expiration date"** jika Anda ingin menyetel tanggalnya (Saran saya jangan ada masa berlaku, kalau mau ada masa berlakunya pastikan Anda bisa memperbaruinya secara otomatis)
+    - **API Token Name:** Itu merupakan Nama kode token yang ingin Anda buat, Anda bisa mengisinya dengan bebas, tapi karakter yang boleh dimasukkan adalah alfanumerik (besar dan kecil diperbolehkan), tanda hubung/pisah dan tanda garis bawah saja, serta peka terhadap huruf besar dan kecil (*case sensitive*)
+    - **Should the API Token Expire?:** Itu menentukan masa berlaku *API Token* yang Anda buat, jika tidak ingin ada masa berlaku, Anda tinggal pilih **"The API Token will not expire"** atau **"Specify an expiration date"** jika Anda ingin menyetel tanggalnya (Saran saya jangan ada masa berlaku, kalau mau ada masa berlakunya pastikan Anda bisa memperbaruinya secara otomatis)
 
-4. Jika sudah selesai, klik pada _button_ **"Create"** (bahasa Indonesia: **"Buat"**)
+4. Jika sudah selesai, klik pada *button* **"Create"** (bahasa Indonesia: **"Buat"**)
 
-5. Setelah mengkliknya, Anda akan melihat Kode _API Token_ yang hanya bisa dilihat sekali saja, jadi simpanlah _API Token_ tersebut baik-baik dan pastikan tidak ada seorang pun yang mengetahuinya kecuali Anda sendiri.
+5. Setelah mengkliknya, Anda akan melihat Kode *API Token* yang hanya bisa dilihat sekali saja, jadi simpanlah *API Token* tersebut baik-baik dan pastikan tidak ada seorang pun yang mengetahuinya kecuali Anda sendiri.
 
-   Jika sudah, centang pada bagian **"Create another token after I click Yes, I saved my token."**, lalu klik pada _Button_ **"Yes, I Saved My Token"**, seperti cuplikan berikut:
+   Jika sudah, centang pada bagian **"Create another token after I click Yes, I saved my token."**, lalu klik pada *Button* **"Yes, I Saved My Token"**, seperti cuplikan berikut:
 
     ![Setelah sukses membuat "API Token" di cPanel](cPanel_API_Token_Created.webp)
 
@@ -440,15 +440,15 @@ Namun, jika sebelumnya sudah pernah menerbitkan sertifikatnya dan sudah membuat 
 
 Kalau belum, silakan dibuat terlebih dahulu, caranya sebagai berikut:
 
-1. Masuk ke DirectAdmin menggunakan Akun DirectAdmin Anda, bukan Akun _Billing_ (Akun DirectAdmin dan _Billing_ itu beda lho, jangan salah)
+1. Masuk ke DirectAdmin menggunakan Akun DirectAdmin Anda, bukan Akun *Billing* (Akun DirectAdmin dan *Billing* itu beda lho, jangan salah)
 
 2. Setelah masuk ke DirectAdmin, gunakan fasilitas pencarian untuk mencari **"Login Keys"** (tanpa kutip), jika ketemu klik pada **"Login Keys"**. Seperti cuplikan berikut:
 
-!["Login Keys" pada DirectAdmin](DirectAdmin_Login_Keys.webp)
+    !["Login Keys" pada DirectAdmin](DirectAdmin_Login_Keys.webp)
 
-3. Setelah masuk ke **"Login Keys"**, klik pada _Button_ **"Create"** untuk membuat **"Login Key"**-nya. Seperti cuplikan berikut:
+3. Setelah masuk ke **"Login Keys"**, klik pada *Button* **"Create"** untuk membuat **"Login Key"**-nya. Seperti cuplikan berikut:
 
-![Proses pembuatan "Login Key" di DirectAdmin](DirectAdmin_Create_Login_Key.webp)
+    ![Proses pembuatan "Login Key" di DirectAdmin](DirectAdmin_Create_Login_Key.webp)
 
 4. Lalu, lengkapi informasi berikut untuk membuatnya:
 
@@ -464,7 +464,7 @@ Kalau belum, silakan dibuat terlebih dahulu, caranya sebagai berikut:
     - **Allowed IPs:** Anda bisa menentukan dari alamat IP mana saja kunci ini boleh dipakai. Saran saya, biarkan kosong agar semua alamat IP diizinkan, kecuali jika Anda punya kebutuhan khusus.
     - **Current Password:** Isikan ini dengan kata sandi Akun DirectAdmin Anda yang sekarang
 
-5. Jika sudah selesai, klik pada _Button_ **"Create"** untuk membuatkan kuncinya
+5. Jika sudah selesai, klik pada *Button* **"Create"** untuk membuatkan kuncinya
 
 6. Setelah mengkliknya, Anda akan melihat **"Key Value"** yang Anda isi dan itu adalah **"Login Key"**-nya yang hanya bisa dilihat satu kali saja, jadi simpanlah kunci tersebut baik-baik dan pastikan tidak ada seorang pun yang dapat mengetahuinya kecuali Anda sendiri dan orang yang Anda percayakan.
 
@@ -476,17 +476,17 @@ Kalau belum, silakan dibuat terlebih dahulu, caranya sebagai berikut:
 
 Agar sertifikat TLS dapat diterbitkan melalui protokol ACME, pengguna perlu melakukan verifikasi untuk menyelesaikan tantangan. Salah satu caranya adalah verifikasi DNS.
 
-Verifikasi DNS merupakan sebuah metode yang menggunakan catatan DNS (_DNS Record_) pada domain pengguna untuk memverifikasi bukti kepemilikan domain sebelum sertifikat diterbitkan atau diperbarui.
+Verifikasi DNS merupakan sebuah metode yang menggunakan catatan DNS (*DNS Record*) pada domain pengguna untuk memverifikasi bukti kepemilikan domain sebelum sertifikat diterbitkan atau diperbarui.
 
-Verifikasi seperti ini tidak memerlukan keberadaan _web server_, sehingga Anda bisa menerbitkannya di mana saja dan di perangkat apa saja (termasuk ponsel pintar, komputer desktop, dll), selama dapat menjalankan acme.sh di dalam perangkat Anda.
+Verifikasi seperti ini tidak memerlukan keberadaan *web server*, sehingga Anda bisa menerbitkannya di mana saja dan di perangkat apa saja (termasuk ponsel pintar, komputer desktop, dll), selama dapat menjalankan acme.sh di dalam perangkat Anda.
 
-Ini juga sebagai syarat agar dapat menerbitkan sertifikat TLS untuk semua subdomain Anda (_Wildcard SSL_) dengan mudah.
+Ini juga sebagai syarat agar dapat menerbitkan sertifikat TLS untuk semua subdomain Anda (*Wildcard SSL*) dengan mudah.
 
 Selain itu, karena Anda ingin memasang sertifikat TLS di penyedia web yang sedang saya bahas di artikel ini, yakni Netlify, Bunny CDN, cPanel dan DirectAdmin, serta melakukannya di dalam perangkat yang Anda miliki, maka metode verifikasi seperti ini wajib dipelajari.
 
 Namun, agar perkakas acme.sh dapat melakukan verifikasi DNS secara otomatis saat menerbitkan dan memperbarui sertifikat TLS-nya, maka acme.sh harus dapat mengakses dan mengubah catatan DNS di dalam domain milik Anda dengan mengakses akun penyedia DNS milik Anda.
 
-Untuk itu, Anda perlu memasukkan kredensial penyedia DNS milik Anda, bisa berupa kode _API Token_, kunci API atau apa pun itu untuk mengakses API atau bahkan nama pengguna dan kata sandi untuk acme.sh.
+Untuk itu, Anda perlu memasukkan kredensial penyedia DNS milik Anda, bisa berupa kode *API Token*, kunci API atau apa pun itu untuk mengakses API atau bahkan nama pengguna dan kata sandi untuk acme.sh.
 
 **Kalau saya tidak mau, bagaimana?** Anda bisa melakukannya secara manual, yaitu menambahkan catatan DNS-nya sendiri.
 
@@ -520,7 +520,7 @@ export CF_Account_ID="ACCOUNT_ID_KAMU_DI_SINI"
 export CF_Zone_ID="ZONE_ID_KAMU_DI_SINI"
 ```
 
-Atau di bawah ini jika Anda menggunakan `fish` sebagai _shell_:
+Atau di bawah ini jika Anda menggunakan `fish` sebagai *shell*:
 
 ```fish {linenos=true}
 set -x CF_Token "API_TOKEN_KAMU_DI_SINI"
@@ -528,7 +528,7 @@ set -x CF_Account_ID "ACCOUNT_ID_KAMU_DI_SINI"
 set -x CF_Zone_ID "ZONE_ID_KAMU_DI_SINI"
 ```
 
-Saya sarankan agar Anda memasukkan kredensialnya langsung di dalam Terminal-nya (atau _Shell_) yang sedang Anda gunakan.
+Saya sarankan agar Anda memasukkan kredensialnya langsung di dalam Terminal-nya (atau *Shell*) yang sedang Anda gunakan.
 
 Udah itu aja, jika Anda menggunakan Cloudflare dan sudah memasukkan kredensial di atas, Anda hanya perlu langsung melanjutkan ke [langkah berikutnya](#menerbitkan-sertifikat-ssl) saja untuk mempelajari penerbitan sertifikat.
 
@@ -544,7 +544,7 @@ Setelah berhasil dibuat, tinggal Anda masukkan saja informasinya ke dalam variab
 export NETLIFY_ACCESS_TOKEN="ACCESS_TOKEN_KAMU_DI_SINI"
 ```
 
-Atau, di bawah ini jika Anda menggunakan `fish` sebagai _shell_:
+Atau, di bawah ini jika Anda menggunakan `fish` sebagai *shell*:
 
 ```fish
 set -x NETLIFY_ACCESS_TOKEN "ACCESS_TOKEN_KAMU_DI_SINI"
@@ -564,7 +564,7 @@ Setelah berhasil ditemukan, tinggal Anda masukkan saja informasinya ke dalam var
 export BUNNY_API_KEY="ACCESS_KEY_KAMU_DI_SINI"
 ```
 
-Atau, di bawah ini jika Anda menggunakan `fish` sebagai _shell_:
+Atau, di bawah ini jika Anda menggunakan `fish` sebagai *shell*:
 
 ```fish
 set -x BUNNY_API_KEY "ACCESS_KEY_KAMU_DI_SINI"
@@ -589,7 +589,7 @@ Ada beberapa cara untuk menerbitkannya menggunakan acme.sh, tidak perlu Anda iku
 Berikut adalah cara-caranya:
 
 {{< info title="**Perhatian !**" >}}
-Jika Anda sedang mempelajari penggunaan perkakas acme.sh, maka saya sarankan agar Anda **selalu tambahkan parameter `--test` atau `--staging`** untuk menjalankan perkakas acme.sh dalam mode pengujian, ini cocok untuk Anda yang sedang belajar atau sedang menguji metode verifikasi yang berbeda tanpa mempengaruhi _rate limit_ aslinya.
+Jika Anda sedang mempelajari penggunaan perkakas acme.sh, maka saya sarankan agar Anda **selalu tambahkan parameter `--test` atau `--staging`** untuk menjalankan perkakas acme.sh dalam mode pengujian, ini cocok untuk Anda yang sedang belajar atau sedang menguji metode verifikasi yang berbeda tanpa mempengaruhi *rate limit* aslinya.
 
 Dengan ini, Anda akan menggunakan **Let's Encrypt Staging** sebagai CA, bukan ZeroSSL. Sementara itu, kalau parameter `--test` atau `--staging`-nya dihilangkan, maka acme.sh akan kembali ke **CA baku** yakni ZeroSSL.
 
@@ -610,7 +610,7 @@ Parameter `-d` berfungsi untuk menentukan domain yang dijangkau oleh sertifikat 
 
 Sebenarnya, Anda juga dapat menambahkan parameter `-d` agar sertifikat TLS menjangkau setiap domain yang Anda masukkan, sebanyak yang Anda mau.
 
-Domain pertama yang Anda masukkan itu merupakan domain utama dan akan menjadi **"Common Name"**, **"Subject"** atau **"Issued to"** pada sertifikat TLS, sedangkan domain kedua dan seterusnya atau selain itu hanya dimasukkan ke dalam SAN (_Subject Alternative Name_) saja.
+Domain pertama yang Anda masukkan itu merupakan domain utama dan akan menjadi **"Common Name"**, **"Subject"** atau **"Issued to"** pada sertifikat TLS, sedangkan domain kedua dan seterusnya atau selain itu hanya dimasukkan ke dalam SAN (*Subject Alternative Name*) saja.
 
 Selain itu, nama direktori untuk sertifikat TLS-nya sendiri akan ditentukan berdasarkan domain pertama yang Anda masukkan.
 
@@ -622,7 +622,7 @@ Atau, di bawah ini untuk peramban web berbasis Chromium/Google Chrome di platfor
 
 !["Common Name" pada Sertifikat TLS saya](Certificate_Viewer_1.webp) ![SAN pada Sertifikat TLS saya](Certificate_Viewer_2.webp)
 
-Jika Anda lihat cuplikan di atas, **"Common Name"** yang tampil adalah `farrel.franqois.id` bukan `*.farrel.franqois.id`, padahal sertifikat yang saya terbitkan itu adalah sertifikat TLS _Wildcard_, dan `*.farrel.franqois.id` malah cuma dimasukkan ke dalam SAN (_Subject Alternative Name_) saja bersamaan dengan Domain Utamanya.
+Jika Anda lihat cuplikan di atas, **"Common Name"** yang tampil adalah `farrel.franqois.id` bukan `*.farrel.franqois.id`, padahal sertifikat yang saya terbitkan itu adalah sertifikat TLS *Wildcard*, dan `*.farrel.franqois.id` malah cuma dimasukkan ke dalam SAN (*Subject Alternative Name*) saja bersamaan dengan Domain Utamanya.
 
 **Kenapa bisa begitu?** Sederhananya karena domain pertama yang saya masukkan ketika menerbitkan sebuah sertifikat TLS adalah `farrel.franqois.id`, bukan `*.farrel.franqois.id`. Nah, sekarang sudah paham, kan?
 
@@ -638,7 +638,7 @@ Parameter `--issue` berfungsi agar acme.sh menerbitkan sertifikat TLS Anda. Para
 
 Anda harus menggantikan `METODE_VERIFIKASI` di atas dengan parameter/argumen mengenai metode verifikasi yang ada, menjadi parameter berikut: (Setidaknya gunakan salah satu parameter)
 
-- `--webroot lokasi_webroot` atau `-w lokasi_webroot` jika Anda ingin menggunakan metode _Webroot_.
+- `--webroot lokasi_webroot` atau `-w lokasi_webroot` jika Anda ingin menggunakan metode *Webroot*.
 
     Ganti `lokasi_webroot` dengan lokasi Web Anda, seperti `/var/www/html`, `/home/username/public_html`, atau direktori apa saja asalkan menunjukkan lokasi Web Anda.
 
@@ -646,14 +646,14 @@ Anda harus menggantikan `METODE_VERIFIKASI` di atas dengan parameter/argumen men
 
     Ganti `nama_dns` dengan yang ada di [halaman dokumentasinya](https://github.com/acmesh-official/acme.sh/wiki/dnsapi) dan sesuaikan dengan Penyedia DNS yang Anda gunakan. (Saya bahas ini di bagian terpisah)
 
-- `--apache` jika Anda ingin menggunakan _Web Server_ Apache2 sebagai verifikasinya.
-- `--nginx (lokasi_conf)` jika Anda ingin menggunakan _web server_ NGINX sebagai verifikasinya.
+- `--apache` jika Anda ingin menggunakan *Web Server* Apache2 sebagai verifikasinya.
+- `--nginx (lokasi_conf)` jika Anda ingin menggunakan *web server* NGINX sebagai verifikasinya.
 
     Anda bisa ganti `(lokasi_conf)` dengan lokasi berkas konfigurasi untuk NGINX Anda jika diinginkan barangkali acme.sh tidak dapat mendeteksi berkas konfigurasi NGINX secara otomatis, kalau acme.sh dapat mengenalinya maka cukup tulis `--nginx` saja.
 
-- `--standalone` jika Anda tidak mempunyai aplikasi _web server_ atau sedang tidak berada di dalam server web (cth. Sedang berada di dalam Server FTP atau SMTP).
+- `--standalone` jika Anda tidak mempunyai aplikasi *web server* atau sedang tidak berada di dalam server web (cth. Sedang berada di dalam Server FTP atau SMTP).
 
-Dengan adanya verifikasi seperti ini, artinya Anda tidak bisa sembarangan membuat sertifikat TLS untuk domain lain, berhasil atau gagal akan menambahkan _rate limit_ apabila CA yang Anda gunakan menerapkannya, seperti misalnya Let's Encrypt.
+Dengan adanya verifikasi seperti ini, artinya Anda tidak bisa sembarangan membuat sertifikat TLS untuk domain lain, berhasil atau gagal akan menambahkan *rate limit* apabila CA yang Anda gunakan menerapkannya, seperti misalnya Let's Encrypt.
 
 Jadi, berhati-hatilah ketika Anda ingin menerbitkan sertifikat TLS dengan menggunakan protokol ACME, terutama jika Anda menggunakan CA selain ZeroSSL.
 
@@ -662,9 +662,9 @@ Jadi, berhati-hatilah ketika Anda ingin menerbitkan sertifikat TLS dengan menggu
 Anda bisa menggantikan `PARAMETER_TAMBAHAN` dengan parameter lain yang ingin Anda tambahkan saat menerbitkan sertifikat TLS, parameter lainnya sebagai berikut:
 
 - `--force` jika Anda ingin melakukannya dengan cara paksa. Ini cocok bagi Anda yang ingin menerbitkan ulang sertifikat, memperbarui masa berlaku sertifikat meski belum mau habis/belum waktunya, dll
-- `--test` atau `--staging` jika Anda ingin menjalankannya dalam mode pengujian. Ini cocok bagi Anda yang sedang belajar menggunakan acme.sh atau menguji penerbitan sertifikat TLS dengan metode verifikasi yang berbeda tanpa mempengaruhi _Rate Limit_ aslinya.
+- `--test` atau `--staging` jika Anda ingin menjalankannya dalam mode pengujian. Ini cocok bagi Anda yang sedang belajar menggunakan acme.sh atau menguji penerbitan sertifikat TLS dengan metode verifikasi yang berbeda tanpa mempengaruhi *Rate Limit* aslinya.
 
-    Jadi, saya sarankan agar Anda selalu memakai parameter ini jika Anda sedang mempelajari penggunaan acme.sh atau memastikan apakah sertifikat TLS bisa diterbitkan dengan benar atau tidaknya tanpa mempengaruhi _rate limit_ dari suatu CA.
+    Jadi, saya sarankan agar Anda selalu memakai parameter ini jika Anda sedang mempelajari penggunaan acme.sh atau memastikan apakah sertifikat TLS bisa diterbitkan dengan benar atau tidaknya tanpa mempengaruhi *rate limit* dari suatu CA.
 
     Kalau sudah merasa yakin, Anda dapat terbitkan ulang sertifikat TLS-nya untuk produksi dengan menggunakan parameter `--issue --force`, tanpa parameter `--test` atau `--staging`
 
@@ -678,12 +678,12 @@ Anda bisa menggantikan `PARAMETER_TAMBAHAN` dengan parameter lain yang ingin And
 - `--cert-file file` untuk menyalinkan berkas sertifikat ke dalam direktori lain setelah menerbitkan/memperbarui sertifikat TLS-nya. Ganti `file` menjadi lokasi dan/atau nama berkas yang Anda inginkan
 - `--key-file file` untuk menyalinkan berkas Kunci ke dalam direktori lain setelah menerbitkan/memperbarui sertifikat TLS-nya. Ganti `file` menjadi lokasi dan/atau nama berkas yang Anda inginkan
 - `--ca-file file` untuk menyalinkan berkas sertifikat CA/Penengah ke dalam direktori lain setelah menerbitkan/memperbarui sertifikat TLS-nya. Ganti `file` menjadi lokasi dan/atau nama berkas yang Anda inginkan
-- `--fullchain-file file` untuk menyalinkan berkas sertifikat _Fullchain_ ke dalam direktori lain setelah menerbitkan/memperbarui sertifikat TLS-nya. Ganti `file` menjadi lokasi dan/atau nama berkas yang Anda inginkan.
-- `--reloadcmd perintah` untuk menjalankan perintah _reload_ server setelah menerbitkan/memperbarui sertifikat TLS-nya. Ganti `perintah` menjadi perintahnya.
+- `--fullchain-file file` untuk menyalinkan berkas sertifikat *Fullchain* ke dalam direktori lain setelah menerbitkan/memperbarui sertifikat TLS-nya. Ganti `file` menjadi lokasi dan/atau nama berkas yang Anda inginkan.
+- `--reloadcmd perintah` untuk menjalankan perintah *reload* server setelah menerbitkan/memperbarui sertifikat TLS-nya. Ganti `perintah` menjadi perintahnya.
 
-    Jika Anda tidak mempunyai _web server_ di dalam perangkat Anda, dan ingin memasangkannya ke layanan yang mana itu udah di luar perangkat Anda, maka saya sarankan agar memakai parameter `--renew-hook` saja
+    Jika Anda tidak mempunyai *web server* di dalam perangkat Anda, dan ingin memasangkannya ke layanan yang mana itu udah di luar perangkat Anda, maka saya sarankan agar memakai parameter `--renew-hook` saja
 
-- `--renew-hook perintah` untuk menentukan perintah yang akan dieksekusi setelah sertifikat berhasil diperbarui (_di-renew_). Ganti `perintah` menjadi perintah yang ingin Anda jalankan.
+- `--renew-hook perintah` untuk menentukan perintah yang akan dieksekusi setelah sertifikat berhasil diperbarui (*di-renew*). Ganti `perintah` menjadi perintah yang ingin Anda jalankan.
 
     Karena acme.sh tidak akan langsung mengeksekusi perintahnya, melainkan nanti saat diperbarui, maka saya sarankan langsung gunakan parameter ini saat ingin menerbitkan sertifikat dan isikan parameter tersebut dengan menggantikan `perintah` menjadi perintah untuk memasang sertifikatnya (cth. `--renew-hook env sh deploy.sh`).
 
@@ -699,8 +699,8 @@ Anda bisa menggantikan `PARAMETER_TAMBAHAN` dengan parameter lain yang ingin And
 
     Bedanya dengan `--pre-hook` adalah bahwa perintah tersebut langsung dieksekusi setelah acme.sh menjalankan tugasnya, tidak peduli apakah tugas sebelumnya berhasil atau gagal
 
-- `--always-force-new-domain-key` untuk membuat kunci pribadi (_Private Key_) baru setiap kali pembaruan sertifikat, parameter ini hanya bisa digunakan saat ingin menerbitkan sertifikat saja. Perkakas acme.sh secara baku tidak membuat kunci pribadi baru setiap kali pembaruan sertifikat, makanya ada parameter ini
-- `--dnssleep 300` agar acme.sh menunggu beberapa detik setelah _DNS record_ berhasil ditambahkan/diubah dan sebelum verifikasi oleh CA agar DNS terpropagasi. Tujuannya agar proses verifikasi dari CA berjalan dengan lancar. Ganti `300` menjadi durasi berapa detik yang diperlukan untuk menunggu
+- `--always-force-new-domain-key` untuk membuat kunci pribadi (*Private Key*) baru setiap kali pembaruan sertifikat, parameter ini hanya bisa digunakan saat ingin menerbitkan sertifikat saja. Perkakas acme.sh secara baku tidak membuat kunci pribadi baru setiap kali pembaruan sertifikat, makanya ada parameter ini
+- `--dnssleep 300` agar acme.sh menunggu beberapa detik setelah *DNS record* berhasil ditambahkan/diubah dan sebelum verifikasi oleh CA agar DNS terpropagasi. Tujuannya agar proses verifikasi dari CA berjalan dengan lancar. Ganti `300` menjadi durasi berapa detik yang diperlukan untuk menunggu
 - `--ecc` agar perintah tersebut ditujukan untuk sertifikat TLS yang telah diterbitkan menggunakan ECC/ECDSA sebagai algoritma kunci publiknya.
 
     Tanpa parameter ini, maka perintah tersebut akan dieksekusi untuk sertifikat TLS yang menggunakan RSA sebagai algoritma kuncinya. Parameter ini hanya bisa digunakan jika ada parameter `--install-cert`, `--renew`, `--remove`, `--revoke`, `--deploy`, `--to-pkcs8`, `--to-pkcs12` dan `--create-csr` saja.
@@ -816,7 +816,7 @@ Dan seterusnya akan seperti itu caranya.
 
 ### Menerbitkan Sertifikat TLS yang menjangkau Seluruh Subdomain {#wildcard-ssl}
 
-Jika Anda ingin menerbitkan sertifikat TLS yang menjangkau seluruh subdomain atau dalam bentuk _wildcard_, maka tambahkan parameter `-d '*.domain.com'` saja, tapi Anda juga harus menambahkan parameter `--dns nama_dns`, karena dibutuhkan verifikasi melalui Metode DNS sebagai syarat wajib agar bisa menerbitkannya dalam bentuk _wildcard_.
+Jika Anda ingin menerbitkan sertifikat TLS yang menjangkau seluruh subdomain atau dalam bentuk *wildcard*, maka tambahkan parameter `-d '*.domain.com'` saja, tapi Anda juga harus menambahkan parameter `--dns nama_dns`, karena dibutuhkan verifikasi melalui Metode DNS sebagai syarat wajib agar bisa menerbitkannya dalam bentuk *wildcard*.
 
 Contoh di bawah ini adalah perintah untuk menerbitkan sertifikat TLS untuk 1 domain dan semua subdomainnya dengan menggunakan DNS dari Cloudflare sebagai verifikasi:
 
@@ -830,17 +830,17 @@ Sertifikat yang diterbitkan dengan perintah di atas adalah untuk `*.domain.com` 
 
 Jika Anda bukan pengguna Cloudflare, maka tinggal Anda ganti saja `dns_cf`-nya.
 
-**Kenapa _wildcard-nya_ dikutip?** Karena terkadang _shell_ lain memperlakukan tanda bintang dengan berbeda jika tidak dikutip, seperti Zsh (Z shell) misalnya.
+**Kenapa *wildcard-nya* dikutip?** Karena terkadang *shell* lain memperlakukan tanda bintang dengan berbeda jika tidak dikutip, seperti Zsh (Z shell) misalnya.
 
-**Kenapa _wildcard-nya_ diletakkan di awal?** Agar Domain _Wildcard-nya_ tampil sebagai "Common Name"/"Subject"/"Issued to" pada sertifikat TLS.
+**Kenapa *wildcard-nya* diletakkan di awal?** Agar Domain *Wildcard-nya* tampil sebagai "Common Name"/"Subject"/"Issued to" pada sertifikat TLS.
 
-**Kenapa seperti itu?** Karena sertifikat TLS _wildcard_ yang saya lihat menampilkan domain _wildcard_ sebagai "Issued to"/"Common Name"-nya. Sebenarnya terserah Anda, contoh di atas hanyalah salah satu kemungkinan.
+**Kenapa seperti itu?** Karena sertifikat TLS *wildcard* yang saya lihat menampilkan domain *wildcard* sebagai "Issued to"/"Common Name"-nya. Sebenarnya terserah Anda, contoh di atas hanyalah salah satu kemungkinan.
 
 **Apa itu "Issued to"/"Common Name"?** Itu sudah saya jelaskan [di bagian awal](#issue-cert).
 
 **Apakah itu menjangkau Sub-subdomain seperti `sub.sub.domain.com`?** Tentu saja tidak, karena sertifikat TLS tersebut cuma diterbitkan untuk `*.domain.com` dan `domain.com`, yang mana cuma menjangkau `sub1.domain.com`, `sub2.domain.com`, dst, bukan `sub.sub.domain.com`.
 
-Kalau mau seperti itu, tambahkan subdomain Anda dalam bentuk _wildcard_ **dan** domain apex-nya, lalu kutip tanda bintangnya: `-d '*.sub.domain.com' -d sub.domain.com`. Jangan hanya memakai `-d '*.sub.domain.com'`, karena pola itu tidak mencakup `sub.domain.com`.
+Kalau mau seperti itu, tambahkan subdomain Anda dalam bentuk *wildcard* **dan** domain apex-nya, lalu kutip tanda bintangnya: `-d '*.sub.domain.com' -d sub.domain.com`. Jangan hanya memakai `-d '*.sub.domain.com'`, karena pola itu tidak mencakup `sub.domain.com`.
 
 Contohnya menjadi seperti berikut:
 
@@ -852,7 +852,7 @@ Nah, sekarang paham, kan?
 
 ### Menerbitkan Sertifikat TLS dengan menggunakan Mode Alias DNS {#dns-alias-mode}
 
-Jika penyedia DNS Anda tidak mendukung akses API/tidak didukung oleh acme.sh, atau khawatir tentang masalah keamanan karena memberikan akses API DNS ke domain utama Anda, maka Anda dapat menggunakan mode alias DNS (_DNS Alias Mode_).
+Jika penyedia DNS Anda tidak mendukung akses API/tidak didukung oleh acme.sh, atau khawatir tentang masalah keamanan karena memberikan akses API DNS ke domain utama Anda, maka Anda dapat menggunakan mode alias DNS (*DNS Alias Mode*).
 
 Sebagai contoh, domain utamanya adalah `domain.com` yang mana DNS yang digunakan oleh domain tersebut tidak memiliki akses API ataupun didukung oleh acme.sh atau Anda tidak mau memberikan akses API-nya karena domain tersebut penting bagi Anda.
 
@@ -879,7 +879,7 @@ _acme-challenge.domain.com
    =>   _acme-challenge.domain-lain.com
 ```
 
-Atau, di bawah ini jika Anda ingin melihatnya dalam format standar berkas zona DNS (_DNS Zone File_) (cth. ISC BIND atau NSD):
+Atau, di bawah ini jika Anda ingin melihatnya dalam format standar berkas zona DNS (*DNS Zone File*) (cth. ISC BIND atau NSD):
 
 ```bind
 _acme-challenge.domain.com IN CNAME _acme-challenge.domain-lain.com.
@@ -889,7 +889,7 @@ _acme-challenge.domain.com IN CNAME _acme-challenge.domain-lain.com.
 
 Jika Anda ingin menerbitkan sertifikat TLS hanya untuk domain utama dan beberapa subdomain tertentu saja, seperti `domain.com`, `www.domain.com`, `sub.domain.com`, `sub2.domain.com`, dsb, maka catatan dengan informasi di atas seharusnya sudah cukup.
 
-Namun, jika Anda ingin menerbitkan sertifikat TLS yang tidak hanya pada domain utamanya saja dalam bentuk _wildcard_, melainkan subdomainnya yang dalam bentuk _wildcard_ juga, yakni `*.sub.domain.com`, `*.domain.com` dan `domain.com`, maka Anda perlu membuat catatan DNS untuk subdomainnya juga, contohnya seperti di bawah ini:
+Namun, jika Anda ingin menerbitkan sertifikat TLS yang tidak hanya pada domain utamanya saja dalam bentuk *wildcard*, melainkan subdomainnya yang dalam bentuk *wildcard* juga, yakni `*.sub.domain.com`, `*.domain.com` dan `domain.com`, maka Anda perlu membuat catatan DNS untuk subdomainnya juga, contohnya seperti di bawah ini:
 
 ```plain
 _acme-challenge.domain.com
@@ -899,7 +899,7 @@ _acme-challenge.sub.domain.com
    =>   _acme-challenge.domain-lain.com
 ```
 
-Atau, di bawah ini jika Anda ingin melihatnya dalam format standar berkas zona DNS (_DNS Zone File_) (cth. ISC BIND atau NSD):
+Atau, di bawah ini jika Anda ingin melihatnya dalam format standar berkas zona DNS (*DNS Zone File*) (cth. ISC BIND atau NSD):
 
 ```bind
 _acme-challenge.domain.com IN CNAME _acme-challenge.domain-lain.com.
@@ -908,7 +908,7 @@ _acme-challenge.sub.domain.com IN CNAME _acme-challenge.domain-lain.com.
 
 Setelah membuat catatan DNS-nya, Anda perlu menyiapkan kode akses API ke pengaturan catatan DNS untuk domain alias Anda.
 
-Yap, Anda tidak salah baca, untuk domain alias, karena Anda memakai _DNS alias mode_, maka catatan DNS yang akan dibuat oleh acme.sh secara otomatis adalah untuk domain alias, bukan domain utama Anda.
+Yap, Anda tidak salah baca, untuk domain alias, karena Anda memakai *DNS alias mode*, maka catatan DNS yang akan dibuat oleh acme.sh secara otomatis adalah untuk domain alias, bukan domain utama Anda.
 
 Setelah semua telah dipersiapkan, Anda dapat lanjut menerbitkan sertifikatnya.
 
@@ -933,7 +933,7 @@ acme.sh --issue \
 
 *Sebelum Anda menjalankan perintah di atas, saya sarankan agar Anda membaca terlebih dahulu catatan mengenai penggunaan `--test` atau `--staging` yang ada di dalam bagian ["Menerbitkan Sertifikat TLS (Wajib dipelajari)"](#issue-cert).*
 
-Perintah di atas akan menerbitkan sertifikat TLS yang menjangkau domain `*.domain.com` dan `domain.com` dengan menggunakan _DNS alias mode_ dan diverifikasi menggunakan Cloudflare sebagai penyedia DNS.
+Perintah di atas akan menerbitkan sertifikat TLS yang menjangkau domain `*.domain.com` dan `domain.com` dengan menggunakan *DNS alias mode* dan diverifikasi menggunakan Cloudflare sebagai penyedia DNS.
 
 Setelah menjalankan perintah di atas, maka secara otomatis perkakas acme.sh akan membuatkan catatan DNS berjenis TXT untuk domain `domain-lain.com` dengan nama `_acme-challenge`.
 
@@ -974,7 +974,7 @@ acme.sh --issue \
         --challenge-alias domain-lain.com --dns dns_cf
 ```
 
-Atau, perintah di bawah ini jika Anda ingin menerbitkannya dalam bentuk _wildcard_:
+Atau, perintah di bawah ini jika Anda ingin menerbitkannya dalam bentuk *wildcard*:
 
 ```shell
 acme.sh --issue \
@@ -1022,7 +1022,7 @@ acme.sh --issue \
 
 Contoh di atas diasumsikan bahwa domain `domain-lain.com` menggunakan Cloudflare sebagai Penyedia DNS, sedangkan domain `domain-lain-2.com` menggunakan Netlify sebagai Penyedia DNS.
 
-**Bagaimana jika dalam bentuk _wildcard_?** Tetap saja Anda harus menambahkan `--challenge-alias`-nya juga satu per satu, contohnya berikut di bawah ini:
+**Bagaimana jika dalam bentuk *wildcard*?** Tetap saja Anda harus menambahkan `--challenge-alias`-nya juga satu per satu, contohnya berikut di bawah ini:
 
 ```shell
 acme.sh --issue \
@@ -1075,7 +1075,7 @@ acme.sh --issue \
 
 Contoh di atas diasumsikan bahwa `domain-lain.com` menggunakan Cloudflare sebagai Penyedia DNS, sedangkan `domain.id` menggunakan Netlify sebagai Penyedia DNS-nya.
 
-**Bagaimana jika dalam bentuk _wildcard_?** Ya tetap saja harus ditambahkan satu per satu parameter `--challenge-alias`-nya, contohnya seperti berikut:
+**Bagaimana jika dalam bentuk *wildcard*?** Ya tetap saja harus ditambahkan satu per satu parameter `--challenge-alias`-nya, contohnya seperti berikut:
 
 ```shell
 acme.sh --issue \
@@ -1132,7 +1132,7 @@ acme.sh --issue -d domain.com --domain-alias alias.domain-lain.com --dns dns_cf
 
 **Catatan:** Jangan gunakan nama domainnya saja untuk `--domain-alias`
 
-Ini akan meminta perkakas untuk membuatkan catatan TXT di dalam puncak domain Anda (_apex domain_). Karena menambahkan sebuah catatan dan nilainya di puncak domain itu memerlukan sintaks yang berbeda, maka hal ini tidak bisa dilakukan dalam bentuk di atas.
+Ini akan meminta perkakas untuk membuatkan catatan TXT di dalam puncak domain Anda (*apex domain*). Karena menambahkan sebuah catatan dan nilainya di puncak domain itu memerlukan sintaks yang berbeda, maka hal ini tidak bisa dilakukan dalam bentuk di atas.
 
 Jika Anda benar-benar ingin membuat catatan tersebut di puncak domain, Anda dapat gunakan perintah berikut: (Namun hal ini akan bergantung pada implementasi dukungan DNS API pada acme.sh dan juga penyedia DNS-nya)
 
@@ -1167,7 +1167,7 @@ acme.sh --issue \
         --dns dns_cf
 ```
 
-Atau berikut di bawah ini jika Anda ingin menerbitkannya dalam bentuk _wildcard_:
+Atau berikut di bawah ini jika Anda ingin menerbitkannya dalam bentuk *wildcard*:
 
 ```shell
 acme.sh --issue \
@@ -1202,7 +1202,7 @@ acme.sh --issue -d domain.com -d www.domain.com -k 3072
 
 *Sebelum Anda menjalankan perintah di atas, saya sarankan agar Anda membaca terlebih dahulu catatan mengenai penggunaan `--test` atau `--staging` yang ada di dalam bagian ["Menerbitkan Sertifikat TLS (Wajib dipelajari)"](#issue-cert).*
 
-Atau, berikut di bawah ini jika Anda ingin menerbitkannya dalam bentuk _wildcard_:
+Atau, berikut di bawah ini jika Anda ingin menerbitkannya dalam bentuk *wildcard*:
 
 ```shell
 acme.sh --issue -d '*.domain.com' -d domain.com -k 3072 --dns dns_cf
@@ -1229,7 +1229,7 @@ acme.sh --issue -d domain.com -d www.domain.com -k ec-384
 
 *Sebelum Anda menjalankan perintah di atas, saya sarankan agar Anda membaca terlebih dahulu catatan mengenai penggunaan `--test` atau `--staging` yang ada di dalam bagian ["Menerbitkan Sertifikat TLS (Wajib dipelajari)"](#issue-cert).*
 
-Atau, berikut di bawah ini jika Anda ingin menerbitkannya dalam bentuk _wildcard_:
+Atau, berikut di bawah ini jika Anda ingin menerbitkannya dalam bentuk *wildcard*:
 
 ```shell
 acme.sh --issue -d '*.domain.com' -d domain.com -k ec-384 --dns dns_cf
@@ -1248,7 +1248,7 @@ Ukuran Kunci ECC/ECDSA yang didukung oleh acme.sh beserta nilai dari parameter `
 {{< info title="**PERINGATAN !**" >}}
 Saya tidak menyarankan Anda untuk menerbitkan serta menggunakan ukuran kunci yang terlalu besar.
 
-Karena selain menghasilkan kunci dengan ukuran yang besar, terkadang proses pemuatan konten pada perangkat lunak (termasuk peramban web) akan memakan waktu saat sedang proses 'jabat tangan' TLS (_TLS handshake_), yang berakibat pada membengkaknya penggunaan CPU atau prosesor pada perangkat tertentu untuk mengenkripsi transaksi data saat proses 'jabat tangan'.
+Karena selain menghasilkan kunci dengan ukuran yang besar, terkadang proses pemuatan konten pada perangkat lunak (termasuk peramban web) akan memakan waktu saat sedang proses 'jabat tangan' TLS (*TLS handshake*), yang berakibat pada membengkaknya penggunaan CPU atau prosesor pada perangkat tertentu untuk mengenkripsi transaksi data saat proses 'jabat tangan'.
 
 Jika Anda merupakan pemilik situs web atau blog, maka kemungkinan hal ini akan mempengaruhi performa situs web secara keseluruhan dan ini mungkin akan berpotensi mengurangi pengunjung pada situs web Anda.
 
@@ -1257,7 +1257,7 @@ Saya sarankan agar Anda gunakan ukuran kunci yang ideal. Untuk kunci RSA, ukuran
 
 Sekadar informasi saja, jika Anda menerbitkan sertifikat TLS dengan kunci ECC/ECDSA, maka berkas-berkas sertifikat TLS akan tersimpan di dalam direktori yang berakhiran dengan `_ecc`, seperti: `/home/username/.acme.sh/domain.com_ecc`, bukan di dalam direktori yang biasanya.
 
-Nama berkas-berkasnya akan sama saja, tidak ada yang berbeda. Satu hal lagi, jika Anda ingin mencabut, menghapus, atau memperbarui/_me-renew_ sertifikat TLS secara manual, maka Anda perlu menambahkan parameter `--ecc` juga.
+Nama berkas-berkasnya akan sama saja, tidak ada yang berbeda. Satu hal lagi, jika Anda ingin mencabut, menghapus, atau memperbarui/*me-renew* sertifikat TLS secara manual, maka Anda perlu menambahkan parameter `--ecc` juga.
 
 Contoh perintahnya sebagai berikut:
 
@@ -1309,17 +1309,17 @@ drwxr-xr-x  2 user user   4096 Jul  5 16:41  notify
 Setiap direktori dan berkas yang ada di dalam sana memiliki fungsinya masing-masing. Fungsi-fungsi dari isi direktori acme.sh adalah sebagai berikut:
 
 1. Berkas `acme.sh`: Berkas utama untuk perkakas acme.sh, berkas tersebut akan dieksekusi ketika Anda menjalankan perkakas acme.sh
-2. Berkas `acme.sh.env`: Berkas yang digunakan untuk menyimpan lingkungan variabel (_environment variables_) yang mengatur bagaimana perkakas acme.sh dijalankan
+2. Berkas `acme.sh.env`: Berkas yang digunakan untuk menyimpan lingkungan variabel (*environment variables*) yang mengatur bagaimana perkakas acme.sh dijalankan
 3. Berkas `account.conf`: Berkas konfigurasi untuk perkakas acme.sh
 4. Direktori `ca`: Direktori yang digunakan sebagai tempat penyimpanan Informasi mengenai akun CA yang telah Anda registrasikan/kaitkan sebelumnya melalui parameter `--register-account` atau secara otomatis jika Anda menerbitkan sertifikat TLS untuk pertama kalinya.
 
     Direktori tersebut (dan berkas-berkas di dalamnya) akan digunakan oleh perkakas acme.sh untuk menerbitkan, memperbarui dan mencabut sertifikat TLS dengan menggunakan akun yang telah Anda registrasikan/kaitkan sebelumnya
 
-5. Direktori `deploy`: Direktori yang digunakan sebagai tempat penyimpanan berkas skrip _shell_ untuk penggunaan fitur _deploy hook_ yang ada pada perkakas acme.sh, isi direktori tersebut adalah skrip _deploy hook_ yang disediakan oleh perkakas tersebut.
+5. Direktori `deploy`: Direktori yang digunakan sebagai tempat penyimpanan berkas skrip *shell* untuk penggunaan fitur *deploy hook* yang ada pada perkakas acme.sh, isi direktori tersebut adalah skrip *deploy hook* yang disediakan oleh perkakas tersebut.
 
-    Direktori tersebut (dan berkas-berkas di dalamnya) akan digunakan oleh perkakas acme.sh jika Anda menggunakan fitur _deploy hook-nya_. Untuk cara penggunaannya, silakan kunjungi [halaman dokumentasinya](https://github.com/acmesh-official/acme.sh/wiki/deployhooks)
+    Direktori tersebut (dan berkas-berkas di dalamnya) akan digunakan oleh perkakas acme.sh jika Anda menggunakan fitur *deploy hook-nya*. Untuk cara penggunaannya, silakan kunjungi [halaman dokumentasinya](https://github.com/acmesh-official/acme.sh/wiki/deployhooks)
 
-6. Direktori `dnsapi`: Direktori yang digunakan sebagai tempat penyimpanan berkas skrip _shell_ untuk penggunaan fitur verifikasi DNS yang ada pada perkakas acme.sh saat menerbitkan dan memperbarui sertifikat TLS. Isi direktori tersebut adalah penyedia DNS yang telah didukung oleh acme.sh untuk verifikasi.
+6. Direktori `dnsapi`: Direktori yang digunakan sebagai tempat penyimpanan berkas skrip *shell* untuk penggunaan fitur verifikasi DNS yang ada pada perkakas acme.sh saat menerbitkan dan memperbarui sertifikat TLS. Isi direktori tersebut adalah penyedia DNS yang telah didukung oleh acme.sh untuk verifikasi.
 
     Direktori tersebut (dan berkas-berkas di dalamnya) akan digunakan oleh perkakas acme.sh jika Anda menggunakan DNS sebagai verifikasi dalam menerbitkan dan memperbarui sertifikat TLS-nya. Untuk cara penggunaannya itu sudah saya jelaskan sebelumnya, yakni di dalam bagian "[Menerbitkan Sertifikat TLS dengan Menggunakan DNS sebagai Metode Verifikasi](#verifikasi-dns)".
 
@@ -1331,9 +1331,9 @@ Setiap direktori dan berkas yang ada di dalam sana memiliki fungsinya masing-mas
 
 8. Direktori yang berawalan dengan nama domain dan berakhiran `_ecc` (cth. `domain.com_ecc` dan `'*.domain.com_ecc'`): Sama saja seperti no. 7, bedanya di sini menyimpan sertifikat TLS yang telah diterbitkan dengan kunci ECC/ECDSA, yang telah saya bahas di dalam [bagian sebelumnya](#ecdsa-ssl).
 9. Berkas `http.header`: Entah berkas ini fungsinya untuk apaan, tapi mungkin berkas ini akan digunakan untuk menerbitkan dan memperbarui sertifikat TLS dengan perkakas acme.sh, jadi sebaiknya jangan dihapus
-10. Direktori `notify`: Direktori yang digunakan sebagai tempat penyimpanan berkas skrip _shell_ untuk penggunaan fitur _notify hook_ yang ada pada perkakas acme.sh, isi direktori tersebut adalah skrip _notify hook_ yang disediakan oleh perkakas tersebut.
+10. Direktori `notify`: Direktori yang digunakan sebagai tempat penyimpanan berkas skrip *shell* untuk penggunaan fitur *notify hook* yang ada pada perkakas acme.sh, isi direktori tersebut adalah skrip *notify hook* yang disediakan oleh perkakas tersebut.
 
-    Direktori tersebut (dan berkas-berkas di dalamnya) akan digunakan oleh perkakas acme.sh jika Anda menggunakan fitur _notify hook-nya_. Untuk cara penggunaannya, silakan kunjungi [halaman dokumentasinya](https://github.com/acmesh-official/acme.sh/wiki/notify)
+    Direktori tersebut (dan berkas-berkas di dalamnya) akan digunakan oleh perkakas acme.sh jika Anda menggunakan fitur *notify hook-nya*. Untuk cara penggunaannya, silakan kunjungi [halaman dokumentasinya](https://github.com/acmesh-official/acme.sh/wiki/notify)
 
 Nah, itulah letak acme.sh, isi direktorinya beserta fungsi-fungsinya.
 
@@ -1341,7 +1341,7 @@ Nah, itulah letak acme.sh, isi direktorinya beserta fungsi-fungsinya.
 
 Letak berkas konfigurasi utama acme.sh terletak di `$HOME/.acme.sh/account.conf`.
 
-Berkas tersebut menyimpan sejumlah kredensial yang Anda masukkan melalui variabel dari sebuah _shell_ (Seperti _Token_, Kunci API, atau bahkan Nama Pengguna dan Kata Sandi), acme.sh akan menyimpan informasi tersebut secara otomatis ke dalam berkas `account.conf` jika dijalankan dan akan digunakan kembali jika tersimpan.
+Berkas tersebut menyimpan sejumlah kredensial yang Anda masukkan melalui variabel dari sebuah *shell* (Seperti *Token*, Kunci API, atau bahkan Nama Pengguna dan Kata Sandi), acme.sh akan menyimpan informasi tersebut secara otomatis ke dalam berkas `account.conf` jika dijalankan dan akan digunakan kembali jika tersimpan.
 
 Berikut adalah contoh isi berkas `account.conf`:
 
@@ -1390,7 +1390,7 @@ Atau, jika mereka cuma memerlukan 2 informasi saja, maka berkas yang perlu Anda 
 
 Udah itu saja? Udah, hanya itu yang perlu Anda unggah nantinya. Berkas `.csr`, `.csr.conf` dan `.conf` tidak perlu Anda unggah sama sekali, karena itu akan berguna nantinya untuk memperbarui sertifikat TLS Anda.
 
-Praktik terbaik dalam memasang sertifikat TLS, selain sertifikat untuk domain, adalah Anda diharuskan untuk memasang/memberikan Informasi mengenai kunci dan sertifikat penengah (_Intermediate Certificate_) dari CA kepada penyedianya.
+Praktik terbaik dalam memasang sertifikat TLS, selain sertifikat untuk domain, adalah Anda diharuskan untuk memasang/memberikan Informasi mengenai kunci dan sertifikat penengah (*Intermediate Certificate*) dari CA kepada penyedianya.
 
 Jika Anda hanya menggunakan berkas `domain.com.cer` daripada `fullchain.cer` sebagai Informasi sertifikat saat penyedia hanya perlu 2 informasi saja, maka rantai pada sertifikat TLS yang terpasang malah tidak sempurna, karena tidak ada sertifikat penengah dari CA-nya.
 
@@ -1423,12 +1423,12 @@ Langkah selanjutnya adalah memasang sertifikat TLS melalui API-nya.
 #### Memasang Sertifikat TLS melalui API dari Netlify
 
 {{< info title="**PEMBARUAN:**" >}}
-Sejak Oktober 2025, acme.sh sudah memiliki _Deploy Hook_ untuk Netlify, DirectAdmin, KeyHelp, CacheFly, dan Edgio setelah [Pull Request #5061](https://github.com/acmesh-official/acme.sh/pull/5061) digabung.
+Sejak Oktober 2025, acme.sh sudah memiliki *Deploy Hook* untuk Netlify, DirectAdmin, KeyHelp, CacheFly, dan Edgio setelah [Pull Request #5061](https://github.com/acmesh-official/acme.sh/pull/5061) digabung.
 
-Artinya, Anda sekarang bisa memakai _Deploy Hook_ tersebut sebagai alternatif dari cara manual di bawah ini. Tutorial manual tetap dipertahankan karena berguna untuk memahami cara kerja API-nya dan untuk layanan yang belum memiliki _Deploy Hook_.
+Artinya, Anda sekarang bisa memakai *Deploy Hook* tersebut sebagai alternatif dari cara manual di bawah ini. Tutorial manual tetap dipertahankan karena berguna untuk memahami cara kerja API-nya dan untuk layanan yang belum memiliki *Deploy Hook*.
 {{< /info >}}
 
-Untuk memasang sertifikat TLS di Netlify melalui API-nya, maka pertama-tama, Anda perlu menavigasikan Terminal/_Shell_ Anda ke dalam folder tempat berkas sertifikat itu disimpan dengan perintah `cd` terlebih dahulu. Contoh:
+Untuk memasang sertifikat TLS di Netlify melalui API-nya, maka pertama-tama, Anda perlu menavigasikan Terminal/*Shell* Anda ke dalam folder tempat berkas sertifikat itu disimpan dengan perintah `cd` terlebih dahulu. Contoh:
 
 ```shell
 cd "$HOME"/.acme.sh/domain.com
@@ -1454,7 +1454,7 @@ NETLIFY_PLAIN_CA="$(awk -v ORS="\\\n" '1' ca.cer)"
 NETLIFY_ACCESS_TOKEN="ACCESS_TOKEN_KAMU_DI_SINI"
 ```
 
-Atau, di bawah ini jika Anda menggunakan `fish` sebagai _Shell_:
+Atau, di bawah ini jika Anda menggunakan `fish` sebagai *Shell*:
 
 ```fish {linenos=true}
 set NETLIFY_PLAIN_CERT (sed 's/$/\\\n/' domain.com.cer | tr -d '\n')
@@ -1463,7 +1463,7 @@ set NETLIFY_PLAIN_CA (sed 's/$/\\\n/' ca.cer | tr -d '\n')
 set NETLIFY_ACCESS_TOKEN "ACCESS_TOKEN_KAMU_DI_SINI"
 ```
 
-Silakan ubah direktori dan nama berkas di atas sesuai dengan letak berkas sertifikat yang telah tersimpan di dalam perangkat Anda dan ubah teks `ACCESS_TOKEN_KAMU_DI_SINI` menjadi _Personal access token_ yang telah Anda buat dan simpan sebelumnya.
+Silakan ubah direktori dan nama berkas di atas sesuai dengan letak berkas sertifikat yang telah tersimpan di dalam perangkat Anda dan ubah teks `ACCESS_TOKEN_KAMU_DI_SINI` menjadi *Personal access token* yang telah Anda buat dan simpan sebelumnya.
 
 Selain nilai variabel, Anda juga bisa bebas menggantikan nama variabelnya sesuka hati Anda, misalnya variabel `NETLIFY_PLAIN_CERT` diubah menjadi `PLAIN_CERT`, atau `CERT`, atau apa saja, asal bisa Anda gunakan kembali variabel tersebut.
 
@@ -1483,7 +1483,7 @@ Atau, gunakan perintah berikut ini jika Anda ingin memanggilnya dalam satu baris
 curl -sH "Authorization: Bearer $NETLIFY_ACCESS_TOKEN" -H "content-type: application/json" --data "{\"certificate\": \"$NETLIFY_PLAIN_CERT\", \"key\": \"$NETLIFY_PLAIN_KEY\", \"ca_certificates\": \"$NETLIFY_PLAIN_CA\"}" --url "https://api.netlify.com/api/v1/sites/SITE_ID_KAMU_DI_SINI/ssl"
 ```
 
-Sebelum dieksekusi, silakan ganti `SITE_ID_KAMU_DI_SINI` terlebih dahulu dengan _Site ID_, domain atau subdomain di Netlify yang ingin Anda pasangkan sertifikatnya.
+Sebelum dieksekusi, silakan ganti `SITE_ID_KAMU_DI_SINI` terlebih dahulu dengan *Site ID*, domain atau subdomain di Netlify yang ingin Anda pasangkan sertifikatnya.
 
 Jika sukses, maka akan tampil pesan dalam format JSON, seperti di bawah ini:
 
@@ -1512,7 +1512,7 @@ Atau, penampilannya akan seperti di bawah ini jika dipercantik:
 }
 ```
 
-Jika gagal, maka pesan yang muncul tidak seperti di atas, melainkan pesan galat (_error_) yang isinya berbeda-beda tergantung penyebabnya.
+Jika gagal, maka pesan yang muncul tidak seperti di atas, melainkan pesan galat (*error*) yang isinya berbeda-beda tergantung penyebabnya.
 
 ### Di bunny\.net (Sebelumnya: BunnyCDN) {#pasang-ssl-di-bunnycdn}
 
@@ -1525,7 +1525,7 @@ Untuk mendapatkan **"Access Key"**, saya sudah membahasnya di bagian "Membuat Ak
 Untuk **"Pull Zone ID"**-nya, Anda bisa dapatkan itu di pengaturannya. Caranya seperti berikut:
 
 1. Setelah login dan diarahkan ke Halaman Dasbor, klik pada **"CDN"** di bagian **"Delivery"**
-2. Pilih _Pull Zone_ yang ingin Anda pasangkan sertifikatnya
+2. Pilih *Pull Zone* yang ingin Anda pasangkan sertifikatnya
 3. Klik pada titik 3 (atau "...") di pojok kanan atas
 4. Terakhir, klik **"Copy Pull Zone ID"** untuk menyalin ID-nya
 
@@ -1543,7 +1543,7 @@ Setelah mendapatkan semuanya, selanjutnya adalah memasang sertifikat TLS melalui
 
 Sekarang Anda tinggal memasang sertifikatnya saja dengan melakukan pemanggilan server API dari bunny\.net.
 
-Pertama-tama, Anda perlu menavigasikan Terminal/_Shell_ Anda ke dalam folder tempat berkas sertifikat itu disimpan dengan perintah `cd` terlebih dahulu. Contoh:
+Pertama-tama, Anda perlu menavigasikan Terminal/*Shell* Anda ke dalam folder tempat berkas sertifikat itu disimpan dengan perintah `cd` terlebih dahulu. Contoh:
 
 ```shell
 cd "$HOME"/.acme.sh/domain.com
@@ -1559,7 +1559,7 @@ BUNNY_BASE64_KEY="$(openssl base64 -A < domain.com.key)"
 BUNNY_ACCESS_KEY="ACCESS_KEY_KAMU_DI_SINI"
 ```
 
-Atau, di bawah ini jika Anda menggunakan `fish` sebagai _Shell_:
+Atau, di bawah ini jika Anda menggunakan `fish` sebagai *Shell*:
 
 ```fish {linenos=true}
 set BUNNY_BASE64_FULLCHAIN (openssl base64 -A < fullchain.cer)
@@ -1567,7 +1567,7 @@ set BUNNY_BASE64_KEY (openssl base64 -A < domain.com.key)
 set BUNNY_ACCESS_KEY "ACCESS_KEY_KAMU_DI_SINI"
 ```
 
-Silakan ubah direktori dan nama berkas di atas sesuai dengan sertifikat TLS yang tersimpan di dalam perangkat Anda dan ubah teks `ACCESS_KEY_KAMU_DI_SINI` menjadi _Access Key_ yang telah Anda simpan sebelumnya.
+Silakan ubah direktori dan nama berkas di atas sesuai dengan sertifikat TLS yang tersimpan di dalam perangkat Anda dan ubah teks `ACCESS_KEY_KAMU_DI_SINI` menjadi *Access Key* yang telah Anda simpan sebelumnya.
 
 Setelah memasukkannya ke dalam variabel, tinggal panggil saja API-nya dengan perintah berikut:
 
@@ -1580,7 +1580,7 @@ curl -s \
      "https://api.bunny.net/pullzone/PULL_ZONE_ID_KAMU_DI_SINI/addCertificate"
 ```
 
-Sebelum dieksekusi, silakan ganti `PULL_ZONE_ID_KAMU_DI_SINI` terlebih dahulu dengan ID _Pull Zone_ dan `CUSTOM_HOSTNAME_KAMU_DI_SINI` dengan Nama Hos/Domain Kustom di dalam _Pull Zone_ yang ingin Anda pasangkan sertifikatnya.
+Sebelum dieksekusi, silakan ganti `PULL_ZONE_ID_KAMU_DI_SINI` terlebih dahulu dengan ID *Pull Zone* dan `CUSTOM_HOSTNAME_KAMU_DI_SINI` dengan Nama Hos/Domain Kustom di dalam *Pull Zone* yang ingin Anda pasangkan sertifikatnya.
 
 Jika berhasil, maka tidak akan muncul pesan apa pun (Kode Status: [**204 No Content**](https://http.cat/204)), berbeda bila dibandingkan dengan Netlify yang menampilkan pesan dalam format JSON. Sebaliknya, jika tidak berhasil, maka pesan galat akan muncul dengan pesan yang berbeda-beda, tergantung penyebabnya.
 
@@ -1588,9 +1588,9 @@ Jika berhasil, maka tidak akan muncul pesan apa pun (Kode Status: [**204 No Cont
 
 #### Membuat API Token dan Persiapannya
 
-Jika Anda merupakan pengguna cPanel sebagai kontrol panelnya, baik itu di dalam server ataupun pada layanan _shared hosting_ yang Anda gunakan, maka Anda dapat melakukannya tanpa harus mengakses SSH-nya terlebih dahulu.
+Jika Anda merupakan pengguna cPanel sebagai kontrol panelnya, baik itu di dalam server ataupun pada layanan *shared hosting* yang Anda gunakan, maka Anda dapat melakukannya tanpa harus mengakses SSH-nya terlebih dahulu.
 
-Tidak ada syarat khusus dalam _hosting_ untuk memasangkan sertifikat TLS melalui akses API ini. Anda dapat memakainya bahkan dengan paket _hosting_ termurah, selama layanan tersebut mendukung pemasangan sertifikat TLS kustom dan cPanel API. Mayoritas layanan hosting mendukungnya, meskipun ada beberapa paket yang membatasi akses API.
+Tidak ada syarat khusus dalam *hosting* untuk memasangkan sertifikat TLS melalui akses API ini. Anda dapat memakainya bahkan dengan paket *hosting* termurah, selama layanan tersebut mendukung pemasangan sertifikat TLS kustom dan cPanel API. Mayoritas layanan hosting mendukungnya, meskipun ada beberapa paket yang membatasi akses API.
 
 Namun sebelum itu, Anda harus membuat **"API Token"**-nya terlebih dahulu di cPanel-nya, yang tentu saja Anda perlu masuk ke dalam cPanel-nya untuk ini.
 
@@ -1606,7 +1606,7 @@ Pada langkah ini Anda akan memasangkan sertifikat TLS-nya melalui pemanggilan AP
 
 Kedua metode ini memiliki perbedaan dalam mengirimkan datanya, tapi dengan tujuan yang sama.
 
-Tanpa basa-basi lagi, pertama-tama, Anda perlu menavigasikan Terminal/_Shell_ Anda ke dalam folder tempat berkas sertifikat itu disimpan dengan perintah `cd` terlebih dahulu. Contoh:
+Tanpa basa-basi lagi, pertama-tama, Anda perlu menavigasikan Terminal/*Shell* Anda ke dalam folder tempat berkas sertifikat itu disimpan dengan perintah `cd` terlebih dahulu. Contoh:
 
 ```shell
 cd "$HOME"/.acme.sh/domain.com
@@ -1626,7 +1626,7 @@ CPANEL_USERNAME="USERNAME_CPANEL_KAMU_DI_SINI" # Username cPanel Anda
 CPANEL_API_TOKEN="API_TOKEN_KAMU_DI_SINI" # API Token cPanel Anda
 ```
 
-Atau, di bawah ini jika Anda menggunakan `fish` sebagai _shell_:
+Atau, di bawah ini jika Anda menggunakan `fish` sebagai *shell*:
 
 ```fish {linenos=true}
 set CPANEL_PLAIN_CERT (jq -sRr @uri < domain.com.cer)
@@ -1640,7 +1640,7 @@ set CPANEL_API_TOKEN "API_TOKEN_KAMU_DI_SINI" # API Token cPanel Anda
 
 Silakan ubah direktori dan nama berkas di atas sesuai dengan berkas sertifikat TLS yang tersimpan di dalam perangkat Anda, serta ubah nilai dari ketiga variabel di atas lainnya sesuai kredensial cPanel Anda dan cara Anda mengaksesnya.
 
-Sedangkan variabel `CPANEL_ENDPOINT` adalah alamat domain/IP beserta _port_ yang Anda gunakan untuk mengakses cPanel, ini bisa Anda dapatkan di dalam halaman _billing_ dari hostingnya, di pesan surel dari hosting Anda mengenai informasi login-nya, atau bisa juga diakses dari domain yang Anda hubungkan ke server hostingnya dengan menambahkan _port_ `2083` untuk HTTPS atau `2082` untuk HTTP (cth. `contoh-domain.id:2083`).
+Sedangkan variabel `CPANEL_ENDPOINT` adalah alamat domain/IP beserta *port* yang Anda gunakan untuk mengakses cPanel, ini bisa Anda dapatkan di dalam halaman *billing* dari hostingnya, di pesan surel dari hosting Anda mengenai informasi login-nya, atau bisa juga diakses dari domain yang Anda hubungkan ke server hostingnya dengan menambahkan *port* `2083` untuk HTTPS atau `2082` untuk HTTP (cth. `contoh-domain.id:2083`).
 
 Setelah memasukkannya ke dalam variabel, Anda tinggal panggil saja API-nya dengan perintah berikut:
 
@@ -1663,7 +1663,7 @@ Jika sukses, maka akan tampil pesan dalam format JSON, seperti di bawah ini:
 
 Atau, penampilannya akan seperti berikut jika dipercantik:
 
-**Catatan:** Teks pesan di atas bisa muncul dalam bahasa Inggris atau Indonesia, tergantung pengaturan _locale_ cPanel. Yang perlu Anda perhatikan adalah nilai `status` sama dengan `1`.
+**Catatan:** Teks pesan di atas bisa muncul dalam bahasa Inggris atau Indonesia, tergantung pengaturan *locale* cPanel. Yang perlu Anda perhatikan adalah nilai `status` sama dengan `1`.
 
 ```json {linenos=true}
 {
@@ -1700,11 +1700,11 @@ Atau, penampilannya akan seperti berikut jika dipercantik:
 }
 ```
 
-Jika gagal, maka pesan yang muncul tidak seperti di atas, melainkan pesan galat (_error_) yang isinya berbeda-beda tergantung penyebabnya.
+Jika gagal, maka pesan yang muncul tidak seperti di atas, melainkan pesan galat (*error*) yang isinya berbeda-beda tergantung penyebabnya.
 
 ### Di DirectAdmin {#pasang-ssl-di-directadmin}
 
-Jika Anda merupakan pengguna DirectAdmin sebagai kontrol panelnya, baik itu di dalam server ataupun pada layanan _shared hosting_ yang digunakan, maka Anda dapat melakukannya tanpa harus mengakses SSH-nya terlebih dahulu.
+Jika Anda merupakan pengguna DirectAdmin sebagai kontrol panelnya, baik itu di dalam server ataupun pada layanan *shared hosting* yang digunakan, maka Anda dapat melakukannya tanpa harus mengakses SSH-nya terlebih dahulu.
 
 Tidak ada syarat khusus dalam hosting untuk memasangkan sertifikat TLS melalui API ini, jadi Anda bisa memasangnya dengan memakai paket hosting termurah sekali pun, selama hosting mendukung pemasangan sertifikat TLS kustom.
 
@@ -1716,11 +1716,11 @@ Jika sudah dibuat, silakan lanjut ke langkah berikutnya.
 
 #### Memasang Sertifikat TLS melalui API dari DirectAdmin
 
-**Catatan:** Sejak Oktober 2025, acme.sh juga memiliki _Deploy Hook_ untuk DirectAdmin. Cara manual di bawah ini tetap bisa dipakai, tetapi Anda juga bisa memakai _Deploy Hook_ tersebut.
+**Catatan:** Sejak Oktober 2025, acme.sh juga memiliki *Deploy Hook* untuk DirectAdmin. Cara manual di bawah ini tetap bisa dipakai, tetapi Anda juga bisa memakai *Deploy Hook* tersebut.
 
 Sekarang Anda tinggal memasang sertifikatnya saja melalui Akses API dari DirectAdmin.
 
-Tanpa basa-basi lagi, pertama-tama, Anda perlu menavigasikan Terminal/_Shell_ Anda ke dalam folder tempat berkas sertifikat itu disimpan dengan perintah `cd` terlebih dahulu. Contoh:
+Tanpa basa-basi lagi, pertama-tama, Anda perlu menavigasikan Terminal/*Shell* Anda ke dalam folder tempat berkas sertifikat itu disimpan dengan perintah `cd` terlebih dahulu. Contoh:
 
 ```shell
 cd "$HOME"/.acme.sh/domain.com
@@ -1750,7 +1750,7 @@ DIRECTADMIN_PLAIN_FULLCHAIN="$(awk -v ORS="\\\n" '1' fullchain.cer)"
 DIRECTADMIN_PLAIN_KEY="$(awk -v ORS="\\\n" '1' domain.com.key)"
 ```
 
-Atau, di bawah ini jika Anda menggunakan `fish` sebagai _Shell_:
+Atau, di bawah ini jika Anda menggunakan `fish` sebagai *Shell*:
 
 ```fish {linenos=true}
 set DIRECTADMIN_SCHEME "https" # Pilih pakai 'https' atau 'http'
@@ -1763,7 +1763,7 @@ set DIRECTADMIN_PLAIN_KEY (sed 's/$/\\\n/' domain.com.key | tr -d '\n')
 
 Silakan ubah direktori, nama berkas dan nilai variabel di atas sesuai dengan kredensial DirectAdmin dan sertifikat TLS yang tersimpan di dalam perangkat Anda.
 
-Variabel `DIRECTADMIN_ENDPOINT` adalah alamat domain/IP beserta _port_ yang Anda gunakan untuk login ke dalam DirectAdmin, ini bisa Anda dapatkan di dalam halaman _billing_ dari hostingnya, di pesan surel dari hosting Anda mengenai informasi login-nya, atau bisa juga diakses melalui domain yang Anda hubungkan ke server hostingnya dengan menambahkan _port_ `2222` (cth. `contoh-domain:2222`).
+Variabel `DIRECTADMIN_ENDPOINT` adalah alamat domain/IP beserta *port* yang Anda gunakan untuk login ke dalam DirectAdmin, ini bisa Anda dapatkan di dalam halaman *billing* dari hostingnya, di pesan surel dari hosting Anda mengenai informasi login-nya, atau bisa juga diakses melalui domain yang Anda hubungkan ke server hostingnya dengan menambahkan *port* `2222` (cth. `contoh-domain:2222`).
 
 Setelah memasukkannya ke dalam variabel, tinggal panggil saja API-nya dengan perintah berikut:
 
@@ -1774,7 +1774,7 @@ curl -s \
      "$DIRECTADMIN_SCHEME://$DIRECTADMIN_USERNAME:$DIRECTADMIN_LOGIN_KEY@$DIRECTADMIN_ENDPOINT/CMD_API_SSL?json=yes"
 ```
 
-Ganti `ALAMAT_DOMAIN_KAMU_DI_SINI` menjadi alamat "Domain" yang ada di DirectAdmin yang ingin Anda pasangkan sertifikatnya. `?json=yes` pada akhir alamat URL di atas berfungsi agar keluaran ditampilkan sebagai JSON, Anda dapat menghapusnya agar keluaran yang ditampilkan adalah URI yang dikodekan (_URI Encoded_).
+Ganti `ALAMAT_DOMAIN_KAMU_DI_SINI` menjadi alamat "Domain" yang ada di DirectAdmin yang ingin Anda pasangkan sertifikatnya. `?json=yes` pada akhir alamat URL di atas berfungsi agar keluaran ditampilkan sebagai JSON, Anda dapat menghapusnya agar keluaran yang ditampilkan adalah URI yang dikodekan (*URI Encoded*).
 
 Jika Anda ingin memasangkan sertifikatnya untuk subdomain, Anda perlu menambahkan subdomain tersebut ke dalam **"Domain"** di DirectAdmin (bukan ke **"Subdomain Management"**, ya).
 
@@ -1795,7 +1795,7 @@ error=0&text=Certificate%20and%20Key%20Saved%2E&details=&
 
 Yap, tidak ada rincian lebih lanjut, hanya pesan itu saja yang tampil, tapi jika tidak berhasil maka pesannya tidak seperti di atas, melainkan pesan galat yang berbeda-beda tergantung penyebabnya.
 
-Nah, gimana? Cukup mudah, bukan? Jika Anda berhasil memasang sertifikat TLS di DirectAdmin melalui akses API-nya dan tidak ada penyedia lain, maka Anda hanya perlu membuat sebuah skrip _shell_ agar sertfikat TLS bisa [diperbarui secara otomatis](#renew-ssl) atau mungkin Anda perlu mempelajari [Konfigurasi acme.sh untuk Domain tertentu](#konfigurasi-acme-sh-untuk-domain) terlebih dahulu sebelum itu.
+Nah, gimana? Cukup mudah, bukan? Jika Anda berhasil memasang sertifikat TLS di DirectAdmin melalui akses API-nya dan tidak ada penyedia lain, maka Anda hanya perlu membuat sebuah skrip *shell* agar sertfikat TLS bisa [diperbarui secara otomatis](#renew-ssl) atau mungkin Anda perlu mempelajari [Konfigurasi acme.sh untuk Domain tertentu](#konfigurasi-acme-sh-untuk-domain) terlebih dahulu sebelum itu.
 
 ### Lainnya
 
@@ -1805,7 +1805,7 @@ Kenapa? Karena setiap penyedia dan perangkat lunak mempunyai cara yang berbeda u
 
 Anda dapat membaca dan mempelajari masing-masing dokumentasinya sebagai referensi dalam memasang sertifikat TLS di penyedia lain. Bila berkenan, Anda juga dapat membantu saya menambahkan penyedianya di sini dengan berkomentar di dalam kolom komentar yang tersedia.
 
-Atau, Anda dapat menggunakan _Deploy Hook_ dari acme.sh untuk memasangkan sertifikat TLS ke berbagai layanan yang didukung olehnya, silakan baca [halaman dokumentasinya](https://github.com/acmesh-official/acme.sh/wiki/deployhooks) untuk lebih lanjut.
+Atau, Anda dapat menggunakan *Deploy Hook* dari acme.sh untuk memasangkan sertifikat TLS ke berbagai layanan yang didukung olehnya, silakan baca [halaman dokumentasinya](https://github.com/acmesh-official/acme.sh/wiki/deployhooks) untuk lebih lanjut.
 
 ## Konfigurasi acme.sh untuk Domain tertentu {#konfigurasi-acme-sh-untuk-domain}
 
@@ -1813,7 +1813,7 @@ Salah satu kelebihan acme.sh selain ringan dan kompatibel di hampir semua sistem
 
 Konfigurasi tersebut dapat Anda lakukan untuk alamat domain tertentu, sehingga tidak semua domain yang menggunakan acme.sh terkena efeknya. Hal ini akan menjadi kelebihan tersendiri sejak domain dan subdomainnya dapat menggunakan Hosting/CDN yang berbeda-beda.
 
-Jadi, sebelum membuat/menentukan skrip untuk _me-renew_/memperbarui sertifikat TLS, mungkin ada baiknya Anda pelajari terlebih dahulu cara mengkonfigurasi acme.sh untuk alamat domain tertentu di sini.
+Jadi, sebelum membuat/menentukan skrip untuk *me-renew*/memperbarui sertifikat TLS, mungkin ada baiknya Anda pelajari terlebih dahulu cara mengkonfigurasi acme.sh untuk alamat domain tertentu di sini.
 
 ### Mengubah opsi yang sudah ada
 
@@ -1852,15 +1852,15 @@ Jadi, saya bahas yang boleh diubah saja. Berikut adalah penjelasan mengenai nila
 
 - `Le_PreHook`: Opsi ini menentukan perintah yang akan dieksekusi sebelum perkakas acme.sh menjalankan tugasnya untuk menerbitkan/memperbarui sertifikat TLS.
 
-    Nilai baku untuk opsi ini adalah tidak ada, tapi jika Anda menerbitkan sertifikatnya dibarengi parameter `--pre-hook`, maka opsi tersebut akan _di-encode_ menjadi Base64 dan terisi secara otomatis
+    Nilai baku untuk opsi ini adalah tidak ada, tapi jika Anda menerbitkan sertifikatnya dibarengi parameter `--pre-hook`, maka opsi tersebut akan *di-encode* menjadi Base64 dan terisi secara otomatis
 
 - `Le_PostHook`: Opsi ini menentukan perintah yang akan dieksekusi setelah perkakas acme.sh menjalankan tugasnya untuk menerbitkan/memperbarui sertifikat TLS, tidak peduli apakah berhasil atau gagal
 
-    Nilai baku untuk opsi ini adalah tidak ada, tapi jika Anda menerbitkan sertifikatnya dibarengi parameter `--post-hook`, maka opsi tersebut akan _di-encode_ menjadi Base64 dan terisi secara otomatis
+    Nilai baku untuk opsi ini adalah tidak ada, tapi jika Anda menerbitkan sertifikatnya dibarengi parameter `--post-hook`, maka opsi tersebut akan *di-encode* menjadi Base64 dan terisi secara otomatis
 
 - `Le_RenewHook`: Opsi ini menentukan perintah yang akan dieksekusi setelah perkakas acme.sh berhasil memperbarui sertifikat TLS-nya
 
-    Nilai baku untuk opsi ini adalah tidak ada, tapi jika Anda menerbitkan sertifikatnya dibarengi parameter `--renew-hook`, maka opsi tersebut akan _di-encode_ menjadi Base64 dan terisi secara otomatis
+    Nilai baku untuk opsi ini adalah tidak ada, tapi jika Anda menerbitkan sertifikatnya dibarengi parameter `--renew-hook`, maka opsi tersebut akan *di-encode* menjadi Base64 dan terisi secara otomatis
 
 Ketiga opsi tersebut dapat Anda isi langsung dengan perintah. Contoh berikut adalah ketika Anda ingin mencetak teks `Halo, Dunia!` sebelum perkakas acme.sh menjalankan tugasnya:
 
@@ -1868,7 +1868,7 @@ Ketiga opsi tersebut dapat Anda isi langsung dengan perintah. Contoh berikut ada
 Le_PreHook='echo "Halo, Dunia!"'
 ```
 
-Namun, jika perintah yang ingin Anda jalankan itu mengandung multibaris atau lebih dari satu baris perintah, saya sarankan buat saja berkas _Shell_ di dalam direktori di mana berkas `domain.com.conf` itu berada (cth. di dalam direktori `$HOME/.acme.sh/domain.com`).
+Namun, jika perintah yang ingin Anda jalankan itu mengandung multibaris atau lebih dari satu baris perintah, saya sarankan buat saja berkas *Shell* di dalam direktori di mana berkas `domain.com.conf` itu berada (cth. di dalam direktori `$HOME/.acme.sh/domain.com`).
 
 Setelah itu, ubah nilai dari opsi `Le_RenewHook`, `Le_PreHook` atau `Le_PostHook` menjadi cara Anda menjalankan berkas skripnya.
 
@@ -1884,7 +1884,7 @@ Walau sebenarnya tidak wajib, Anda tetap bisa menggunakan perintah yang biasa di
 
 Namun perlu diingat, perintah yang dieksekusi atau dijalankan melalui acme.sh akan menggunakan direktori di mana berkas `domain.com.conf` itu berada sebagai direktori kerjanya.
 
-Jadi, segala aktivitas masukan/keluaran (_input_ atau _output_) pada penyimpanan yang Anda lakukan saat perintah tersebut dijalankan (cth. membuat berkas atau folder, melihat isi berkas dengan `cat`, dll.) tanpa menyertakan direktori lengkapnya akan dilakukan di dalam direktori `$HOME/.acme.sh/domain.com/`.
+Jadi, segala aktivitas masukan/keluaran (*input* atau *output*) pada penyimpanan yang Anda lakukan saat perintah tersebut dijalankan (cth. membuat berkas atau folder, melihat isi berkas dengan `cat`, dll.) tanpa menyertakan direktori lengkapnya akan dilakukan di dalam direktori `$HOME/.acme.sh/domain.com/`.
 
 Setelah perintah tersebut berhasil dieksekusi, maka nilai opsi yang telah Anda ubah sebelumnya akan menjadi seperti berikut:
 
@@ -1892,13 +1892,13 @@ Setelah perintah tersebut berhasil dieksekusi, maka nilai opsi yang telah Anda u
 __ACME_BASE64__START_<BARIS_PERINTAH_DALAM_BENTUK_BASE64>__ACME_BASE64__END_
 ```
 
-`<BARIS_PERINTAH_DALAM_BENTUK_BASE64>` adalah Base64 dari perintah yang sebelumnya Anda terapkan di dalam opsi tersebut. Ya, acme.sh secara otomatis _meng-encode_ perintah yang telah Anda tentukan menjadi Base64.
+`<BARIS_PERINTAH_DALAM_BENTUK_BASE64>` adalah Base64 dari perintah yang sebelumnya Anda terapkan di dalam opsi tersebut. Ya, acme.sh secara otomatis *meng-encode* perintah yang telah Anda tentukan menjadi Base64.
 
 ### Menambahkan opsi di dalam konfigurasi
 
 Selain mengubah ketiga opsi di atas, Anda juga dapat menambahkan opsi-opsi lain di dalam konfigurasinya, berikut adalah salah satu opsinya beserta penjelasannya:
 
-- `Le_ForceNewDomainKey`: Opsi ini bertujuan agar acme.sh membuat kunci pribadi (_Private key_) baru setiap pembaruan sertifikat. Nilai yang diterima hanya dua, yakni `1` untuk mengaktifkan dan `0` untuk menonaktifkan.
+- `Le_ForceNewDomainKey`: Opsi ini bertujuan agar acme.sh membuat kunci pribadi (*Private key*) baru setiap pembaruan sertifikat. Nilai yang diterima hanya dua, yakni `1` untuk mengaktifkan dan `0` untuk menonaktifkan.
 
     Contoh: `Le_ForceNewDomainKey='1'` untuk mengaktifkan pembuatan kunci setiap pembaruan sertifikat.
 
@@ -1928,19 +1928,19 @@ Selain mengubah ketiga opsi di atas, Anda juga dapat menambahkan opsi-opsi lain 
 
 - `Le_ReloadCmd`: Opsi ini bertujuan agar acme.sh mengeksekusi sebuah skrip setelah proses menyalinkan berkas-berkas yang diperlukan ke lokasi tertentu itu selesai jika ada opsi `Le_RealCertPath`, `Le_RealCACertPath`, `Le_RealKeyPath`, atau `Le_RealFullChainPath` di dalam konfigurasi.
 
-    Anda dapat mengisi opsi ini dengan perintah yang ingin Anda jalankan, tapi biasanya perintah yang diisi adalah perintah untuk memuat ulang konfigurasi perangkat lunak server (termasuk _Web Server_), sesuai nama opsinya.
+    Anda dapat mengisi opsi ini dengan perintah yang ingin Anda jalankan, tapi biasanya perintah yang diisi adalah perintah untuk memuat ulang konfigurasi perangkat lunak server (termasuk *Web Server*), sesuai nama opsinya.
 
     Contoh: `Le_ReloadCmd='systemctl reload nginx'`
 
     Jika Anda mengisinya seperti contoh di atas, maka setelah pembaruan sertifikat, lebih tepatnya setelah berkas-berkas yang diperlukan tadi telah disalin ke lokasi tertentu, maka acme.sh akan secara otomatis menjalankan perintah `systemctl reload nginx` untuk memuat ulang konfigurasi NGINX.
 
-    Setelah dieksekusi, nilai dari opsi tersebut akan _di-encode_ ke dalam Base64, sama seperti skrip _Renew Hook_.
+    Setelah dieksekusi, nilai dari opsi tersebut akan *di-encode* ke dalam Base64, sama seperti skrip *Renew Hook*.
 
-    Bedanya dengan _Renew Hook_ (`Le_RenewHook`) adalah skala prioritas dan peruntukannya, skrip _Reload Command_ (`Le_ReloadCmd`) akan dijalankan lebih dulu dan akan dijalankan setelah proses menyalinkan berkasnya selesai, skrip tersebut untuk memuat ulang konfigurasi perangkat lunak server.
+    Bedanya dengan *Renew Hook* (`Le_RenewHook`) adalah skala prioritas dan peruntukannya, skrip *Reload Command* (`Le_ReloadCmd`) akan dijalankan lebih dulu dan akan dijalankan setelah proses menyalinkan berkasnya selesai, skrip tersebut untuk memuat ulang konfigurasi perangkat lunak server.
 
-    Sedangkan skrip _Renew Hook_ akan dijalankan setelahnya dan peruntukannya lebih luas daripada itu
+    Sedangkan skrip *Renew Hook* akan dijalankan setelahnya dan peruntukannya lebih luas daripada itu
 
-- `Le_DNSSleep`: Opsi ini bertujuan agar acme.sh menunggu selama beberapa detik setelah _DNS record_ ditambahkan/diubah dan sebelum verifikasi oleh CA sampai DNS benar-benar terpropagasi. Tujuannya tentu saja agar proses verifikasi dari CA berjalan tanpa kendala hanya karena tidak adanya catatan yang diminta oleh CA.
+- `Le_DNSSleep`: Opsi ini bertujuan agar acme.sh menunggu selama beberapa detik setelah *DNS record* ditambahkan/diubah dan sebelum verifikasi oleh CA sampai DNS benar-benar terpropagasi. Tujuannya tentu saja agar proses verifikasi dari CA berjalan tanpa kendala hanya karena tidak adanya catatan yang diminta oleh CA.
 
     Anda hanya dapat mengisi opsi ini dengan angka saja (disarankan diapit dengan tanda kutip), tidak bisa dengan nilai lainnya. Opsi yang Anda isi itu menentukan durasi berapa detik acme.sh akan menunggu setelah catatan DNS berhasil ditambahkan/diubah.
 
@@ -1962,7 +1962,7 @@ Ya sudah, itu saja dulu mengenai opsi-opsinya. Di bawah ini akan dibahas contoh 
 
 #### Menjalankan sebuah Berkas Skrip setelah Memperbarui Sertifikat TLS {#menjalankan-sebuah-berkas-skrip-setelah-memperbarui-sertifikat-tls}
 
-Si Udin membuat sebuah berkas skrip yang bernama `deploy.sh` untuk memperbarui TLS pada domain `www.si-udin.com` miliknya yang _di-hosting_ menggunakan Netlify dan dia ingin agar skrip tersebut dieksekusi setelah sertifikat TLS sukses diperbarui.
+Si Udin membuat sebuah berkas skrip yang bernama `deploy.sh` untuk memperbarui TLS pada domain `www.si-udin.com` miliknya yang *di-hosting* menggunakan Netlify dan dia ingin agar skrip tersebut dieksekusi setelah sertifikat TLS sukses diperbarui.
 
 Isi berkas skripnya sebagai berikut:
 
@@ -2015,9 +2015,9 @@ Teks `L3Vzci9iaW4vZW52IHNoIGRlcGxveS5zaA==` di atas adalah Base64 dari perintah 
 
 Nah, sekarang Anda sudah paham, kan? Kalau sudah paham, silakan lanjut ke [bagian selanjutnya](#renew-ssl).
 
-## Membuat Skrip untuk _me-renew_ Sertifikat TLS {#renew-ssl}
+## Membuat Skrip untuk *me-renew* Sertifikat TLS {#renew-ssl}
 
-Setelah mempelajari di bagian-bagian sebelumnya, sekarang tinggal membuat sertifikat TLS ini dapat diperbarui/_di-renew_ secara otomatis. Bagaimana caranya?
+Setelah mempelajari di bagian-bagian sebelumnya, sekarang tinggal membuat sertifikat TLS ini dapat diperbarui/*di-renew* secara otomatis. Bagaimana caranya?
 
 Caranya Anda perlu membuat sebuah skrip terlebih dahulu agar sertifikat TLS dapat diperbarui. Contoh skripnya sebagai berikut:
 
@@ -2040,13 +2040,13 @@ curl -s \
      "https://api.netlify.com/api/v1/sites/$NETLIFY_SITE_ID/ssl"
 ```
 
-Intinya, isi skrip tersebut adalah perintah-perintah untuk memasang sertifikat pada beberapa layanan yang saya bahas di [bagian sebelumnya](#memasang-ssl). _Shebang_ bisa Anda ganti, kalau di Termux disarankan untuk menggantinya menjadi barisan berikut:
+Intinya, isi skrip tersebut adalah perintah-perintah untuk memasang sertifikat pada beberapa layanan yang saya bahas di [bagian sebelumnya](#memasang-ssl). *Shebang* bisa Anda ganti, kalau di Termux disarankan untuk menggantinya menjadi barisan berikut:
 
 ```bash
 #!/data/data/com.termux/files/usr/bin/env sh
 ```
 
-Kalau sudah selesai, simpanlah berkas tersebut di dalam direktori domain pada acme.sh (cth. `$HOME/.acme.sh/domain.com`) sebagai berkas _Shell_.
+Kalau sudah selesai, simpanlah berkas tersebut di dalam direktori domain pada acme.sh (cth. `$HOME/.acme.sh/domain.com`) sebagai berkas *Shell*.
 
 Anda bisa gunakan konfigurasi dari perkakas acme.sh agar dia mengeksekusi baris perintah setelah acme.sh berhasil memperbarui sertifikatnya untuk domain tertentu. Untuk selengkapnya, bisa Anda pelajari itu di [bagian sebelumnya](#konfigurasi-acme-sh-untuk-domain), beserta salah satu [contoh kasusnya](#menjalankan-sebuah-berkas-skrip-setelah-memperbarui-sertifikat-tls).
 
@@ -2062,9 +2062,9 @@ Cara mengotomatiskan yang bisa Anda pilih ada 2, yakni sebagai berikut:
 
 ### Menggunakan Systemd Timer {#otomatisasi-dengan-systemd-timer}
 
-Bagi Anda yang sistemnya tidak memiliki _Cron job_ atau memang tidak ingin memakainya, Systemd Timer bisa menjadi alternatif atau bahkan pengganti _Cron job_ itu sendiri.
+Bagi Anda yang sistemnya tidak memiliki *Cron job* atau memang tidak ingin memakainya, Systemd Timer bisa menjadi alternatif atau bahkan pengganti *Cron job* itu sendiri.
 
-Selain itu, cara ini lebih saya rekomendasikan jika sistem operasi Anda memakai Systemd. Setiap tugas memiliki unit _timer-nya_ sendiri, punya catatan tersendiri di jurnal Systemd sehingga lebih mudah _di-debug_, dan sebagainya. Cron Job juga bisa dipisah ke beberapa berkas di `/etc/cron.d`, tetapi Systemd Timer memang lebih terstruktur.
+Selain itu, cara ini lebih saya rekomendasikan jika sistem operasi Anda memakai Systemd. Setiap tugas memiliki unit *timer-nya* sendiri, punya catatan tersendiri di jurnal Systemd sehingga lebih mudah *di-debug*, dan sebagainya. Cron Job juga bisa dipisah ke beberapa berkas di `/etc/cron.d`, tetapi Systemd Timer memang lebih terstruktur.
 
 **Langkah ke-1:** Untuk memulainya, Anda perlu membuat terlebih dahulu layanan Systemd-nya. Pertama-tama, buatlah terlebih dahulu folder-nya dengan perintah berikut:
 
@@ -2093,7 +2093,7 @@ Sedangkan `/lokasi/ke/folder/acme.sh` dengan lokasi perkakas acme.sh itu berada,
 
 Simpan berkas tersebut, lalu silakan ke langkah selanjutnya.
 
-**Langkah ke-2 (Opsional):** Kamu bisa nonaktifkan _timestamp_ di dalam acme.sh, supaya pas _debugging_ tidak muncul waktunya secara ganda. Caranya Anda tinggal tambahkan barisan berikut di dalam berkas `account.conf` yang terletak di direktori acme.sh:
+**Langkah ke-2 (Opsional):** Kamu bisa nonaktifkan *timestamp* di dalam acme.sh, supaya pas *debugging* tidak muncul waktunya secara ganda. Caranya Anda tinggal tambahkan barisan berikut di dalam berkas `account.conf` yang terletak di direktori acme.sh:
 
 ```text
 NO_TIMESTAMP='1'
@@ -2101,7 +2101,7 @@ NO_TIMESTAMP='1'
 
 Simpan konfigurasinya, lalu maju ke langkah selanjutnya.
 
-**Langkah ke-3:** Muat ulang _daemon_ Systemd terlebih dahulu dengan perintah berikut:
+**Langkah ke-3:** Muat ulang *daemon* Systemd terlebih dahulu dengan perintah berikut:
 
 ```bash
 systemctl --user daemon-reload
@@ -2127,13 +2127,13 @@ Kalau di lingkungan `root` gimana? Ya tinggal hapus aja parameter `--user`-nya.
 
 Keluaran yang muncul adalah keluaran dari acme.sh itu sendiri dengan berbagai tambahan dari Systemd. Jangan kaget bila muncul tulisan `Active: inactive (dead)` saat melihat statusnya, itu berarti layanan tersebut sudah selesai berjalan. Lihat baris `Process`/`status=0/SUCCESS` untuk memastikan tidak ada kegagalan.
 
-Kenapa kok begitu? Ya karena memang jenisnya _oneshot_, yakni cuma sekali jalan aja, 'kan nanti mau dijalanin sama _timer-nya_ jadinya masih sesuai ekspektasi.
+Kenapa kok begitu? Ya karena memang jenisnya *oneshot*, yakni cuma sekali jalan aja, 'kan nanti mau dijalanin sama *timer-nya* jadinya masih sesuai ekspektasi.
 
 Kalau sudah seperti itu, ayo langsung ke langkah selanjutnya.
 
-**Apakah layanan ini perlu _di-enable_?** Tidak. `acme.sh.service` hanya dipicu oleh _timer_, jadi tidak perlu _di-enable_ sendiri. Yang perlu _di-enable_ adalah `acme.sh.timer` yang nanti dibuat.
+**Apakah layanan ini perlu *di-enable*?** Tidak. `acme.sh.service` hanya dipicu oleh *timer*, jadi tidak perlu *di-enable* sendiri. Yang perlu *di-enable* adalah `acme.sh.timer` yang nanti dibuat.
 
-**Langkah ke-4** Buatlah sebuah berkas _timer_ di dalam direktori yang sama kayak tadi, yakni `~/.config/systemd/user` yang bernama sama cuma beda ekstensi aja, yakni `acme.sh.timer`. Isinya seperti berikut:
+**Langkah ke-4** Buatlah sebuah berkas *timer* di dalam direktori yang sama kayak tadi, yakni `~/.config/systemd/user` yang bernama sama cuma beda ekstensi aja, yakni `acme.sh.timer`. Isinya seperti berikut:
 
 ```systemd
 [Unit]
@@ -2157,7 +2157,7 @@ Kenapa bisa seperti itu? Di kata kunci atau opsi `OnCalendar` itu saya isikan `0
 
 - `hh` artinya waktu pukul berapa, saya isi `00`
 - `r` itu artinya pengulangan yang nilainya adalah 2, yang berarti nilai `hh` ditambah semua kelipatan dari nilai pengulangan yang cocok (cth. 00, 02, 04, 06, 08, 10, 12, 14, 16, dan seterusnya)
-- `mm` artinya berapa menit tiap jam itu, kalau misalnya diisi `30` maka _timer_ akan dijalankan mulai dari pukul 00:30, 02:30, dst
+- `mm` artinya berapa menit tiap jam itu, kalau misalnya diisi `30` maka *timer* akan dijalankan mulai dari pukul 00:30, 02:30, dst
 
 Kamu bisa menggantikan `00/2:00` di atas menjadi `hourly` agar dapat dijalankan setiap jam, `daily` agar dijalankan setiap hari atau `weekly` agar dijalankan setiap minggu.
 
@@ -2207,9 +2207,9 @@ Terus apa itu `RandomizedDelaySec`, `AccuracySec` sama `Persistent`? Opsi-opsi t
 
     Nilai baku dari opsi ini adalah `1m` yang artinya opsi ini tetap aktif meski tidak disetel, tapi penundaan maksimum hanya sampai 1 menit saja
 
-- `Persistent` itu menerima nilai _boolean_, hanya bisa diisi dengan `true` atau `false`. Jika diisi `true`, seperti di kasus ini, maka waktu terakhir layanan dipicu oleh _timer_ disimpan ke dalam disk.
+- `Persistent` itu menerima nilai *boolean*, hanya bisa diisi dengan `true` atau `false`. Jika diisi `true`, seperti di kasus ini, maka waktu terakhir layanan dipicu oleh *timer* disimpan ke dalam disk.
 
-    Jika karena alasan apa pun jadwal eksekusi terlewatkan, layanan akan dijalankan segera saat _timer_ diaktifkan kembali, asalkan dalam waktu yang telah berlalu layanan tersebut seharusnya telah dipicu setidaknya sekali.
+    Jika karena alasan apa pun jadwal eksekusi terlewatkan, layanan akan dijalankan segera saat *timer* diaktifkan kembali, asalkan dalam waktu yang telah berlalu layanan tersebut seharusnya telah dipicu setidaknya sekali.
 
     Tentu opsi ini dapat berguna, misalnya untuk menjalankan jadwal yang terlewatkan akibat sistem dimatikan pada kali berikutnya mesin dinyalakan kembali.
 
@@ -2217,28 +2217,28 @@ Kenapa kok ditunda seperti itu? Agar layanan bisa berjalan dengan optimal dan ti
 
 Sudah mengaturnya? Kalau sudah, simpan berkas tersebut dan silakan ke langkah selanjutnya.
 
-**Langkah ke-5:** Aktifkan dan jalankan _timer_ tersebut dengan perintah berikut:
+**Langkah ke-5:** Aktifkan dan jalankan *timer* tersebut dengan perintah berikut:
 
 ```bash
 systemctl --user enable acme.sh.timer
 systemctl --user start acme.sh.timer
 ```
 
-Gunakan perintah berikut untuk memastikan bahwa _timer_ berhasil dijalankan:
+Gunakan perintah berikut untuk memastikan bahwa *timer* berhasil dijalankan:
 
 ```bash
 systemctl --user status acme.sh.timer
 ```
 
-Pastikan statusnya adalah `Active: active (waiting)` yang artinya _timer_ tersebut aktif sedang menunggu.
+Pastikan statusnya adalah `Active: active (waiting)` yang artinya *timer* tersebut aktif sedang menunggu.
 
-Kalau Anda mau melihat keluaran dari acme.sh di situ, hasilnya tidak akan muncul karena yang ada di situ hanya _timer-nya_ sebagai pemicu. Jadi, gunakan perintah berikut untuk melihatnya:
+Kalau Anda mau melihat keluaran dari acme.sh di situ, hasilnya tidak akan muncul karena yang ada di situ hanya *timer-nya* sebagai pemicu. Jadi, gunakan perintah berikut untuk melihatnya:
 
 ```bash
 systemctl --user status acme.sh
 ```
 
-Silakan gunakan perintah berikut untuk melihat _timer_ yang aktif dan ekspektasi waktu layanan di jalankan:
+Silakan gunakan perintah berikut untuk melihat *timer* yang aktif dan ekspektasi waktu layanan di jalankan:
 
 ```bash
 systemctl --user list-timers
@@ -2258,17 +2258,17 @@ Seperti yang Anda lihat pada keluaran tabel di atas, `NEXT` di atas itu menunjuk
 
 Kalau pakai `AccuracySec` memang tidak akan nambah, tapi layanan akan mengalami penundaan terlebih dahulu untuk dijalankan setelah waktunya dijalankan.
 
-Nah, itu saja pembahasan mengenai mengotomatiskan pembaruan sertifikat menggunakan _Systemd Timer_ ini.
+Nah, itu saja pembahasan mengenai mengotomatiskan pembaruan sertifikat menggunakan *Systemd Timer* ini.
 
-### Menggunakan _Cron Job_ {#otomatisasi-dengan-cron-job}
+### Menggunakan *Cron Job* {#otomatisasi-dengan-cron-job}
 
-_Cron job_ merupakan cara yang paling dikenal untuk mengotomatiskan suatu tugas di dunia \*nix selain cara di atas, kalau Anda terjun ke dunia per-server-an pasti tidak asing dengan benda ini.
+*Cron job* merupakan cara yang paling dikenal untuk mengotomatiskan suatu tugas di dunia \*nix selain cara di atas, kalau Anda terjun ke dunia per-server-an pasti tidak asing dengan benda ini.
 
-Selain itu, setelah perkakas acme.sh diinstal, biasanya _cron job_ akan otomatis terpasang untuk keperluan pembaruan sertifikat kalau ada. Jadi, sebenarnya Anda tidak perlu membuatnya lagi secara manual.
+Selain itu, setelah perkakas acme.sh diinstal, biasanya *cron job* akan otomatis terpasang untuk keperluan pembaruan sertifikat kalau ada. Jadi, sebenarnya Anda tidak perlu membuatnya lagi secara manual.
 
 Namun, Anda dapat mengubah jadwal dan waktu eksekusi perkakas acme.sh-nya kalau mau. Bagaimana caranya? Caranya sebagai berikut:
 
-Edit _Crontab_ dengan perintah berikut: (tanpa perlu akses _root_ ataupun memakai `sudo`)
+Edit *Crontab* dengan perintah berikut: (tanpa perlu akses *root* ataupun memakai `sudo`)
 
 ```shell
 crontab -e
@@ -2280,17 +2280,17 @@ Saat mengedit, Anda akan menemukan sebuah Cron dengan teks yang mirip seperti be
 6 0 * * * "/home/username/.acme.sh"/acme.sh --cron --home "/home/username/.acme.sh" > /dev/null
 ```
 
-`6 0 * * *` adalah parameter _Crontab_ yang menentukan kapan perintah tersebut dilaksanakan, `6 0 * * *` artinya kalau perintah tersebut akan dilaksanakan pada pukul 00:06 pada setiap harinya. Parameter yang Anda temukan nanti mungkin berbeda-beda, jadi silakan ganti parameter tersebut sesuka hati Anda, selama masih mengikuti aturan dari Cron.
+`6 0 * * *` adalah parameter *Crontab* yang menentukan kapan perintah tersebut dilaksanakan, `6 0 * * *` artinya kalau perintah tersebut akan dilaksanakan pada pukul 00:06 pada setiap harinya. Parameter yang Anda temukan nanti mungkin berbeda-beda, jadi silakan ganti parameter tersebut sesuka hati Anda, selama masih mengikuti aturan dari Cron.
 
 Misalnya, kalau Anda ingin perintah tersebut dieksekusi pada menit ke-0 dan setiap jam ke-2 dari pukul 0 hingga 23, atau setiap 2 jam sekali pada pukul dengan kelipatan 2 di menit ke-0 (seperti pukul 00:00, 02:00, 04:00, 06:00, 08:00, 10:00, 12:00, 14:00, dst), maka Anda dapat menggantinya menjadi `0 */2 * * *`.
 
-Atau, manfaatkan situs web [Crontab.guru](https://crontab.guru/) untuk membantu Anda dalam menentukan parameter pada _crontab-nya_.
+Atau, manfaatkan situs web [Crontab.guru](https://crontab.guru/) untuk membantu Anda dalam menentukan parameter pada *crontab-nya*.
 
-`"/home/username/.acme.sh"/acme.sh` adalah perintahnya dan seterusnya adalah parameter atau argumen dari perintah tersebut. Perintah pada _crontab_ untuk acme.sh mungkin akan berbeda-beda, karena perbedaan nama pengguna, dll.
+`"/home/username/.acme.sh"/acme.sh` adalah perintahnya dan seterusnya adalah parameter atau argumen dari perintah tersebut. Perintah pada *crontab* untuk acme.sh mungkin akan berbeda-beda, karena perbedaan nama pengguna, dll.
 
-Untuk `> /dev/null`-nya biarkan saja, fungsinya itu hanya membuang keluaran, karena ini dijalankan melalui _Cron Job_ maka keluaran tidak diperlukan untuk itu, tapi Anda dapat menggantinya atau menghapusnya jika merasa tidak yakin.
+Untuk `> /dev/null`-nya biarkan saja, fungsinya itu hanya membuang keluaran, karena ini dijalankan melalui *Cron Job* maka keluaran tidak diperlukan untuk itu, tapi Anda dapat menggantinya atau menghapusnya jika merasa tidak yakin.
 
-Setelah semuanya selesai, simpanlah berkas tersebut dan keluar dari editor teks yang Anda gunakan sekarang. Setelahnya, _Cron Job_ akan dijalankan, tinggal tunggu waktunya saja agar skrip dijalankan sesuai jadwal.
+Setelah semuanya selesai, simpanlah berkas tersebut dan keluar dari editor teks yang Anda gunakan sekarang. Setelahnya, *Cron Job* akan dijalankan, tinggal tunggu waktunya saja agar skrip dijalankan sesuai jadwal.
 
 Ya sudah, itu saja langkah-langkahnya.
 
@@ -2320,7 +2320,7 @@ Seperti yang Anda lihat, keluarannya berbentuk tabel, tapi tanpa garis. Saya jel
 
 - `Main_Domain` merupakan bahasa Inggris dari "Domain Utama" dan domain utama adalah domain pertama yang Anda masukkan saat menerbitkan sertifikat tadi
 - `KeyLength` merupakan kunci dan ukuran yang digunakan sekarang, di tabel tersebut menunjukkan `ec-384` yang berarti sertifikat tersebut diterbitkan dengan ECC/ECDSA sebagai algoritma kunci publik yang berukuran P-384
-- `SAN_Domains` merupakan domain SAN (_Subject Alternative Names_) dan singkat kata ini adalah domain lain selain domain utama di dalam sertifikat atau domain kedua dan seterusnya yang Anda masukkan saat menerbitkan sertifikat
+- `SAN_Domains` merupakan domain SAN (*Subject Alternative Names*) dan singkat kata ini adalah domain lain selain domain utama di dalam sertifikat atau domain kedua dan seterusnya yang Anda masukkan saat menerbitkan sertifikat
 - `CA` merupakan CA yang digunakan, di tabel tersebut menunjukkan `ZeroSSL` yang berarti sertifikat tersebut diterbitkan oleh ZeroSSL
 - `Created` merupakan tanggal dan waktu sertifikat tersebut dibuat/diterbitkan, format yang digunakan sesuai dengan standar internasional [ISO 8601](https://www.iso.org/iso-8601-date-and-time-format.html)
 - `Renew` merupakan tanggal dan waktu sertifikat tersebut akan diperbarui, format yang digunakan sesuai dengan standar internasional ISO 8601
@@ -2414,7 +2414,7 @@ Nah, kira-kira begitu.
 
 ### Mencabut dan Menghapus Sertifikat
 
-Anda dapat mencabut dan menghapus sertifikat TLS dari perangkat Anda (meskipun ini sudah beberapa kali dibahas di bagian sebelumnya sih), tapi dengan catatan bahwa mencabut (_revoke_) sertifikat akan menyebabkan aplikasi, web ataupun blog yang menggunakan sertifikat tersebut menjadi tidak dapat diakses, terutama dari perangkat Desktop.
+Anda dapat mencabut dan menghapus sertifikat TLS dari perangkat Anda (meskipun ini sudah beberapa kali dibahas di bagian sebelumnya sih), tapi dengan catatan bahwa mencabut (*revoke*) sertifikat akan menyebabkan aplikasi, web ataupun blog yang menggunakan sertifikat tersebut menjadi tidak dapat diakses, terutama dari perangkat Desktop.
 
 Jika sudah siap, Anda dapat mencabutnya dengan perintah berikut:
 
@@ -2454,7 +2454,7 @@ Keluarannya akan seperti berikut:
 [Fri Sep  9 13:20:22 WIB 2022] You can remove them by yourself.
 ```
 
-Setelah perintah di atas berhasil, silakan hapus sendiri foldernya dengan `rm -rf`. Jika terdapat tanda bintang di nama foldernya, saya sarankan agar Anda mengapit nama folder tersebut dengan tanda petik agar _shell_ tidak salah menghapus folder/berkas karena salah menginterpretasi nama yang dituju.
+Setelah perintah di atas berhasil, silakan hapus sendiri foldernya dengan `rm -rf`. Jika terdapat tanda bintang di nama foldernya, saya sarankan agar Anda mengapit nama folder tersebut dengan tanda petik agar *shell* tidak salah menghapus folder/berkas karena salah menginterpretasi nama yang dituju.
 
 Akhirnya, selesai juga setelah mengikuti langkah-langkah di atas. Bagaimana, pusing? Atau malah bosan? Wajar, artikel ini memang panjang sekali.
 
@@ -2466,9 +2466,9 @@ Namun, jika Anda memiliki pertanyaan, maka ada baiknya baca terlebih dahulu bagi
 
 ### Pertanyaan ke-1: Apa itu Protokol ACME? {#pertanyaan-ke1}
 
-Menurut salah satu artikel di [Wikipedia](https://en.wikipedia.org/wiki/Automated_Certificate_Management_Environment), Protokol ACME (singkatan dari "Automatic Certificate Management Environment") adalah protokol komunikasi untuk mengotomatisasi interaksi antara Penyelenggara sertifikat (bahasa Inggris: **_Certificate Authority_** atau disingkat dengan **CA**) dan Pengguna Server Web-nya.
+Menurut salah satu artikel di [Wikipedia](https://en.wikipedia.org/wiki/Automated_Certificate_Management_Environment), Protokol ACME (singkatan dari "Automatic Certificate Management Environment") adalah protokol komunikasi untuk mengotomatisasi interaksi antara Penyelenggara sertifikat (bahasa Inggris: ***Certificate Authority*** atau disingkat dengan **CA**) dan Pengguna Server Web-nya.
 
-Hal ini memungkinkan penyebaran/penerapan Infrastruktur Kunci Publik (bahasa Inggris: **_Public Key Infrastructure_** atau disingkat **PKI**) dengan biaya yang rendah.
+Hal ini memungkinkan penyebaran/penerapan Infrastruktur Kunci Publik (bahasa Inggris: ***Public Key Infrastructure*** atau disingkat **PKI**) dengan biaya yang rendah.
 
 Protokol tersebut dirancang oleh pihak [Internet Security Research Group](https://www.abetterinternet.org/) (ISRG), yang pada awalnya untuk layanan [Let's Encrypt](https://letsencrypt.org/) mereka.
 
@@ -2476,15 +2476,15 @@ Protokol yang berbasis pada penyampaian pesan berformat JSON melalui HTTPS ini t
 
 ### Pertanyaan ke-2: Apa itu CA? {#pertanyaan-ke2}
 
-**_Certificate Authority_** (disebut juga sebagai: **_Certification Authority_**) atau disingkat **CA** (bahasa Indonesia: **Otoritas Sertifikat**) adalah sebuah entitas yang mengeluarkan/menerbitkan sertifikat digital dengan memverifikasi identitas pihak subjek (seperti Situs Web, Alamat Surel, Perusahaan, Organisasi/Lembaga/Yayasan atau perorangan).
+***Certificate Authority*** (disebut juga sebagai: ***Certification Authority***) atau disingkat **CA** (bahasa Indonesia: **Otoritas Sertifikat**) adalah sebuah entitas yang mengeluarkan/menerbitkan sertifikat digital dengan memverifikasi identitas pihak subjek (seperti Situs Web, Alamat Surel, Perusahaan, Organisasi/Lembaga/Yayasan atau perorangan).
 
 Dalam sertifikat TLS, CA juga bertindak sebagai pihak ketiga yang tepercaya/dipercaya baik oleh subjek (pemilik) sertifikat dan oleh pihak yang mengandalkan sertifikat (Perangkat Lunak).
 
 ### Pertanyaan ke-3: Apa itu PKI? {#pertanyaan-ke3}
 
-Menurut salah satu artikel di [Wikipedia](https://en.wikipedia.org/wiki/Public_key_infrastructure), **_Public key Infrastructure_** (bukan tentang **Partai Komunis Indonesia**) atau disingkat **PKI** (bahasa Indonesia: **Infrastruktur Kunci Publik** atau disingkat dengan **IKP**) adalah seperangkat peran, kebijakan, perangkat keras, perangkat lunak, dan prosedur yang diperlukan untuk membuat, mengelola, mendistribusikan, menggunakan, menyimpan, dan mencabut sertifikat digital dan mengelola enkripsi kunci publik.
+Menurut salah satu artikel di [Wikipedia](https://en.wikipedia.org/wiki/Public_key_infrastructure), ***Public key Infrastructure*** (bukan tentang **Partai Komunis Indonesia**) atau disingkat **PKI** (bahasa Indonesia: **Infrastruktur Kunci Publik** atau disingkat dengan **IKP**) adalah seperangkat peran, kebijakan, perangkat keras, perangkat lunak, dan prosedur yang diperlukan untuk membuat, mengelola, mendistribusikan, menggunakan, menyimpan, dan mencabut sertifikat digital dan mengelola enkripsi kunci publik.
 
-Tujuan IKP adalah untuk memfasilitasi transfer informasi elektronik yang aman untuk berbagai aktivitas jaringan seperti perdagangan elektronik (_e-commerce_), perbankan melalui internet (_internet banking_), dan perpesanan surel rahasia.
+Tujuan IKP adalah untuk memfasilitasi transfer informasi elektronik yang aman untuk berbagai aktivitas jaringan seperti perdagangan elektronik (*e-commerce*), perbankan melalui internet (*internet banking*), dan perpesanan surel rahasia.
 
 IKP diperlukan untuk aktivitas di mana kata sandi sederhana merupakan metode otentikasi yang kurang memadai dan juga diperlukan sebagai bukti yang lebih ketat untuk mengonfirmasi identitas pihak yang terlibat dalam komunikasi, serta untuk memvalidasi informasi yang ditransfer.
 
@@ -2500,7 +2500,7 @@ Sedangkan yang berbayar ada [DigiCert](https://www.digicert.com/tls-ssl/certcent
 
 ### Pertanyaan ke-5: Saya memasang CAA Record pada DNS domain saya, CAA apa yang harus saya isi agar bisa menggunakan ZeroSSL? {#pertanyaan-ke5}
 
-Anda bisa mengisinya dengan `sectigo.com`. ZeroSSL menggunakan infrastruktur penerbitan Sectigo, jadi nilai CAA yang dikenali adalah `sectigo.com` (bukan `zerossl.com`). Jika Anda memakai CAA dan menerbitkan sertifikat _wildcard_, pastikan `issue` atau `issuewild` mengizinkan `sectigo.com`.
+Anda bisa mengisinya dengan `sectigo.com`. ZeroSSL menggunakan infrastruktur penerbitan Sectigo, jadi nilai CAA yang dikenali adalah `sectigo.com` (bukan `zerossl.com`). Jika Anda memakai CAA dan menerbitkan sertifikat *wildcard*, pastikan `issue` atau `issuewild` mengizinkan `sectigo.com`.
 
 ### Pertanyaan ke-6: Bagaimana caranya agar saya dapat menggantikan sertifikat TLS menjadi dari Let's Encrypt atau CA lainnya, saya tidak ingin Sertifikat TLS dari ZeroSSL? {#pertanyaan-ke6}
 
@@ -2516,16 +2516,16 @@ acme.sh --issue -d domain.com -d www.domain.com --server opsi_ca --force
 
 Anda bisa mengganti `opsi_ca` dengan nama pendek dari CA yang didukung oleh acme.sh atau dengan Alamat URL Direktori ACME yang dimiliki oleh CA, serta domain-domain tersebut menjadi alamat domain milik Anda.
 
-Setelah menerbitkan ulang sertifikatnya, tentu saja acme.sh tidak menjalankan skrip _renewal-nya_ secara otomatis, jadi sertifikat TLS yang terpasang pada aplikasi atau situs web yang Anda miliki tidak terganti, apalagi jika Anda lebih memilih untuk membuatkan skripnya secara terpisah.
+Setelah menerbitkan ulang sertifikatnya, tentu saja acme.sh tidak menjalankan skrip *renewal-nya* secara otomatis, jadi sertifikat TLS yang terpasang pada aplikasi atau situs web yang Anda miliki tidak terganti, apalagi jika Anda lebih memilih untuk membuatkan skripnya secara terpisah.
 
-**Lalu, bagaimana caranya agar saya bisa menggantikan sertifikatnya?** Ya, Anda tinggal jalankan saja skrip _renewal_ tersebut secara manual untuk memasangkan sertifikat TLS yang terbaru di Situs Web/Blog atau Aplikasi Anda.
+**Lalu, bagaimana caranya agar saya bisa menggantikan sertifikatnya?** Ya, Anda tinggal jalankan saja skrip *renewal* tersebut secara manual untuk memasangkan sertifikat TLS yang terbaru di Situs Web/Blog atau Aplikasi Anda.
 
 ### Pertanyaan ke-7: Apa bedanya dengan mengikuti tutorial di sini kalau dari panel saja ada? Apa saja kelebihannya dan sebaiknya metode apa yang saya pakai? {#pertanyaan-ke7}
 
 Saya tahu bahwa DirectAdmin dan cPanel memiliki antarmukanya sendiri dalam menerbitkan sertifikat TLS-nya, tapi kelebihan dalam mengelola sertifikat TLS-nya sendiri seperti yang ditulis di artikel ini adalah sebagai berikut:
 
-- Pilihan CA yang lebih beragam ketimbang DirectAdmin yang biasanya hanya bisa menerbitkan sertifikat dari Let's Encrypt dan ZeroSSL, dan cPanel yang biasanya hanya bisa menerbitkan sertifikat dari Comodo/Sectigo melalui AutoSSL serta Let's Encrypt jika _add-on-nya_ tersedia
-- Anda dapat menerbitkan dan bahkan memperbarui/_me-renew_ sertifikat-sertifikat tersebut ke mana saja dengan mengatur skripnya dengan benar, tanpa harus berdiam di satu tempat saja, ini akan cocok bagi Anda yang tidak hanya menggunakan 1 server/layanan dalam 1 domain saja dan ini membuat sertifikat TLS dalam bentuk _wildcard_ menjadi lebih berguna
+- Pilihan CA yang lebih beragam ketimbang DirectAdmin yang biasanya hanya bisa menerbitkan sertifikat dari Let's Encrypt dan ZeroSSL, dan cPanel yang biasanya hanya bisa menerbitkan sertifikat dari Comodo/Sectigo melalui AutoSSL serta Let's Encrypt jika *add-on-nya* tersedia
+- Anda dapat menerbitkan dan bahkan memperbarui/*me-renew* sertifikat-sertifikat tersebut ke mana saja dengan mengatur skripnya dengan benar, tanpa harus berdiam di satu tempat saja, ini akan cocok bagi Anda yang tidak hanya menggunakan 1 server/layanan dalam 1 domain saja dan ini membuat sertifikat TLS dalam bentuk *wildcard* menjadi lebih berguna
 - Anda dapat menggunakan metode verifikasi yang Anda suka ketimbang di cPanel yang hanya bisa menerbitkan sertifikatnya jika terhubung ke dalam layanannya saja dan DirectAdmin yang hanya mendukung DNS (bisa dari luar) dan HTTP sebagai metode verifikasinya
 - Anda dapat mengelola dan mengatur sertifikat TLS beserta skrip dan konfigurasinya dengan lebih fleksibel ketimbang menggunakan antarmuka yang tersedia
 
@@ -2536,7 +2536,7 @@ Hal yang perlu diperhatikan:
 
 Pilih yang mana? Tergantung kebutuhan, jika Anda lebih menginginkan kemudahan dan langkah yang lebih sederhana, mungkin menggunakan antarmuka yang disediakan itu cocok buat Anda dan biarkan server yang memperbaruinya secara otomatis setelah ini, tapi mengorbankan fleksibilitas dan kemungkinan untuk dapat digunakan oleh server/layanan lain.
 
-Atau, jika Anda ingin sertifikatnya dapat digunakan di mana saja dan dapat diperbarui ke mana saja, dapat menggunakan metode verifikasi yang Anda suka, pilihan CA yang lebih beragam serta konfigurasi yang lebih fleksibel, mungkin mengelola sertifikatnya sendiri akan lebih cocok buat Anda, tapi ini akan mengorbankan kemudahan dan kesederhanaan langkah yang ada pada antarmuka di panel atau mungkin keamanan juga semenjak kunci pribadi (_private key_) disebar ke server lain, tergantung bagaimana Anda mengelola sertifikatnya.
+Atau, jika Anda ingin sertifikatnya dapat digunakan di mana saja dan dapat diperbarui ke mana saja, dapat menggunakan metode verifikasi yang Anda suka, pilihan CA yang lebih beragam serta konfigurasi yang lebih fleksibel, mungkin mengelola sertifikatnya sendiri akan lebih cocok buat Anda, tapi ini akan mengorbankan kemudahan dan kesederhanaan langkah yang ada pada antarmuka di panel atau mungkin keamanan juga semenjak kunci pribadi (*private key*) disebar ke server lain, tergantung bagaimana Anda mengelola sertifikatnya.
 
 ### Pertanyaan ke-8: Sertifikat TLS sudah saya hapus, tapi pas saya jalankan acme.sh dalam Cron atau untuk memperbarui semua SSL (`--renew-all`), kok domain yang terhapus masih ada saat saya cek di Terminal? {#pertanyaan-ke8}
 
@@ -2552,7 +2552,7 @@ Perkakas tersebut bisa diakses tanpa perlu akun `root` atau perintah `sudo` sama
 
 Saya dengar kalau Certbot memerlukan akses root atau menggunakan perintah `sudo` untuk itu, kalau itu benar maka hal itu gak enak banget, apalagi kalau kasusnya adalah memasangkan sertifikat TLS di Netlify dan BunnyCDN.
 
-Selain itu, acme.sh juga mendukung berbagai sistem operasi \*nix dan lebih ringan karena itu merupakan berkas skrip _shell_, serta mendukung berbagai penyedia DNS yang ada di internet dan berbagai CA selain Let's Encrypt dan ZeroSSL yang dapat Anda ganti tanpa perlu memasukkan alamat URL-nya lagi, mudah dipindahkan atau digandakan ke perangkat lain, dan sebagainya.
+Selain itu, acme.sh juga mendukung berbagai sistem operasi \*nix dan lebih ringan karena itu merupakan berkas skrip *shell*, serta mendukung berbagai penyedia DNS yang ada di internet dan berbagai CA selain Let's Encrypt dan ZeroSSL yang dapat Anda ganti tanpa perlu memasukkan alamat URL-nya lagi, mudah dipindahkan atau digandakan ke perangkat lain, dan sebagainya.
 
 Mengenai alasan kenapa saya tidak menggunakan [Lego](https://github.com/go-acme/lego) sebagai perkakas klien ACME, karena jujur saja pengelolaan sertifikatnya tidak seenak atau senyaman acme.sh, mungkin ini masalah keterampilan aja jadi perlu waktu buat mempelajarinya.
 
@@ -2576,9 +2576,9 @@ Anda tinggal ketik perintah berikut:
 acme.sh --uninstall
 ```
 
-Lalu, hapus sebuah skrip yang berkaitan dengan acme.sh di dalam berkas konfigurasi _shell_ yang Anda gunakan, seperti di dalam berkas `$HOME/.bashrc` atau `$HOME/.zshrc`.
+Lalu, hapus sebuah skrip yang berkaitan dengan acme.sh di dalam berkas konfigurasi *shell* yang Anda gunakan, seperti di dalam berkas `$HOME/.bashrc` atau `$HOME/.zshrc`.
 
-Setelah itu, gunakan perintah `exec bash` atau `exec zsh` atau cukup menutup, lalu buka lagi Terminal untuk menyegarkan kembali _shell_ Anda. Kalau perlu, Anda juga dapat menghapus direktori acme.sh dengan perintah `rm -rf "$HOME"/.acme.sh` jika direktori tersebut masih ada.
+Setelah itu, gunakan perintah `exec bash` atau `exec zsh` atau cukup menutup, lalu buka lagi Terminal untuk menyegarkan kembali *shell* Anda. Kalau perlu, Anda juga dapat menghapus direktori acme.sh dengan perintah `rm -rf "$HOME"/.acme.sh` jika direktori tersebut masih ada.
 
 ### Pertanyaan ke-12: Jika Netlify hanya menerima sertifikat TLS dalam bentuk teks biasa, kenapa kita pakai perintah `awk`? Kenapa tidak pakai perintah `cat` saja? {#pertanyaan-ke12}
 
@@ -2586,9 +2586,9 @@ Karena isi berkas sertifikat itu mengandung multibaris, sedangkan Netlify tidak 
 
 Jika saya hanya menggunakan perintah `cat`, maka akan tampil isi dari berkas sertifikat yang sebenarnya sebagai keluaran.
 
-Jadi, saya ganti setiap jeda baris/baris pemutus (_line break_) dengan `\n` menggunakan perintah `awk`, agar si Netlify bisa memproses permintaan dari kita.
+Jadi, saya ganti setiap jeda baris/baris pemutus (*line break*) dengan `\n` menggunakan perintah `awk`, agar si Netlify bisa memproses permintaan dari kita.
 
-### Pertanyaan ke-13: Kenapa pakai OpenSSL untuk melakukan konversi/_encoding_ teks ke Base64? Kenapa tidak pakai perintah `base64` saja? {#pertanyaan-ke13}
+### Pertanyaan ke-13: Kenapa pakai OpenSSL untuk melakukan konversi/*encoding* teks ke Base64? Kenapa tidak pakai perintah `base64` saja? {#pertanyaan-ke13}
 
 Karena artikel ini saya buat agar bisa diikuti oleh banyak perangkat dan sistem operasi, seperti oleh pengguna Windows, GNU/Linux, Android, BSD dan macOS. Maka saya usahakan agar perintah-perintah yang saya bahas di sini kompatibel oleh banyak perangkat lunak dengan hasil yang sama.
 
@@ -2608,7 +2608,7 @@ Namun, jika Anda bisa menawarkan solusi yang lebih baik daripada ini, silakan be
 
 ### Pertanyaan ke-14: Saya menggunakan Windows 10/11 dan WSL, saya berhasil memasang sertifikat TLS dengan mengikuti artikel ini, tapi bagaimana caranya agar saya bisa memperbaruinya secara otomatis? {#pertanyaan-ke14}
 
-Kalau Anda menggunakan WSL (Windows Subsystem for Linux) 2, sebaiknya gunakan _Systemd Timer_ untuk mengotomatiskan pembaruan sertifikat. WSL 2 sudah mendukung Systemd secara penuh, dan di beberapa distribusi WSL 2 Systemd juga sudah aktif secara bawaan (seperti Arch Linux WSL yang saya pakai).
+Kalau Anda menggunakan WSL (Windows Subsystem for Linux) 2, sebaiknya gunakan *Systemd Timer* untuk mengotomatiskan pembaruan sertifikat. WSL 2 sudah mendukung Systemd secara penuh, dan di beberapa distribusi WSL 2 Systemd juga sudah aktif secara bawaan (seperti Arch Linux WSL yang saya pakai).
 
 Kalau kurang yakin, silakan buka Terminal WSL dan cek dengan perintah berikut:
 
@@ -2634,17 +2634,17 @@ wsl --shutdown
 
 Setelah itu buka lagi WSL-nya, maka Systemd sudah aktif dan Anda bisa pastikan itu lagi.
 
-Perlu diingat, WSL bukanlah mesin virtual yang selalu menyala. Jika Anda mem-_terminate_ distribusi, menjalankan `wsl --shutdown`, atau mematikan/merestart komputer, WSL dan _Systemd Timer_-nya ikut berhenti. Agar pembaruan otomatis berjalan, WSL harus menyala dan _timer_-nya aktif.
+Perlu diingat, WSL bukanlah mesin virtual yang selalu menyala. Jika Anda mem-*terminate* distribusi, menjalankan `wsl --shutdown`, atau mematikan/merestart komputer, WSL dan *Systemd Timer*-nya ikut berhenti. Agar pembaruan otomatis berjalan, WSL harus menyala dan *timer*-nya aktif.
 
-Kalau WSL-nya mati karena alasan apa pun itu, termasuk mematikan dan menyalakan ulang komputer desktop Anda, maka Anda perlu menyalakan WSL-nya cukup dengan membuka Terminal WSL saja, bisa saat _start-up_ atau pas buka Windows Terminal atau terserah Anda caranya bagaimana.
+Kalau WSL-nya mati karena alasan apa pun itu, termasuk mematikan dan menyalakan ulang komputer desktop Anda, maka Anda perlu menyalakan WSL-nya cukup dengan membuka Terminal WSL saja, bisa saat *start-up* atau pas buka Windows Terminal atau terserah Anda caranya bagaimana.
 
 Gak mau repot dengan hal seperti ini? Ya disarankan pakai komputer kecil seperti STB HG680P atau B860H v2 yang berbasiskan Armbian atau Raspberry Pi yang bisa Anda nyalakan selama mungkin, kalau gak punya bisa pakai aplikasi Termux di Ponsel Android Anda, seperti yang saya jelaskan di awal. Toh, ponsel 'kan bisa dinyalakan jauh lebih lama dan konektivitasnya lebih banyak ketimbang komputer desktop atau laptop.
 
 ### Pertanyaan ke-15: Apa yang terjadi jika rantai pada sertifikat TLS yang terpasang malah tidak sempurna/tidak lengkap? {#pertanyaan-ke15}
 
-Tergantung pada ketidaksempurnaannya/tidak lengkapnya seperti apa, jika Anda hanya memasang sertifikat dan kunci pribadi (_private key_)-nya saja tanpa sertifikat CA-nya, ada perangkat lunak yang mendukung dan ada yang tidak.
+Tergantung pada ketidaksempurnaannya/tidak lengkapnya seperti apa, jika Anda hanya memasang sertifikat dan kunci pribadi (*private key*)-nya saja tanpa sertifikat CA-nya, ada perangkat lunak yang mendukung dan ada yang tidak.
 
-Biasanya kebanyakan peramban web di desktop dan seluler (terutama versi terbaru) masih mendukungnya karena mereka memanfaatkan ekstensi AIA (_Authority Information Access_) yang tertera di dalam sertifikat untuk mengunduh sertifikat penengah yang hilang, sesuai [RFC 5280 bagian 4.2.2.1](https://datatracker.ietf.org/doc/html/rfc5280#section-4.2.2.1). Ada pula peramban yang menyimpan (_cache_) sertifikat penengah untuk melengkapi rantai sertifikat.
+Biasanya kebanyakan peramban web di desktop dan seluler (terutama versi terbaru) masih mendukungnya karena mereka memanfaatkan ekstensi AIA (*Authority Information Access*) yang tertera di dalam sertifikat untuk mengunduh sertifikat penengah yang hilang, sesuai [RFC 5280 bagian 4.2.2.1](https://datatracker.ietf.org/doc/html/rfc5280#section-4.2.2.1). Ada pula peramban yang menyimpan (*cache*) sertifikat penengah untuk melengkapi rantai sertifikat.
 
 Namun, ada beberapa perangkat lunak klien lainnya yang tidak mendukung ekstensi AIA ini dan ada pula yang tidak menembolokan sertifikat penengah, sehingga mereka tidak mendukung sertifikat TLS yang rantainya tidak lengkap.
 
@@ -2652,7 +2652,7 @@ Kalau Anda ingin menguji 'reaksi' dari peramban web yang Anda gunakan, silakan k
 
 Atau, kalau Anda ingin mengecek rantai sertifikat yang terpasang di situs web, blog atau aplikasi Anda, silakan kunjungi halaman [SSL Checker](https://www.sslshopper.com/ssl-checker.html) dari SSL Shopper atau [SSL Server Test](https://www.ssllabs.com/ssltest/) dari Qualys SSL Labs.
 
-Selain hal di atas, jika Anda tidak memasang kunci pribadi, sertifikat tersebut biasanya tidak bisa digunakan atau tidak diterima oleh perangkat lunak. Server memerlukan kunci pribadi untuk membuktikan kepemilikan sertifikat dan menyelesaikan pertukaran kunci saat _TLS handshake_, data TLS sendiri dienkripsi dengan kunci sesi simetris, bukan langsung oleh kunci pribadi.
+Selain hal di atas, jika Anda tidak memasang kunci pribadi, sertifikat tersebut biasanya tidak bisa digunakan atau tidak diterima oleh perangkat lunak. Server memerlukan kunci pribadi untuk membuktikan kepemilikan sertifikat dan menyelesaikan pertukaran kunci saat *TLS handshake*, data TLS sendiri dienkripsi dengan kunci sesi simetris, bukan langsung oleh kunci pribadi.
 
 Kalau kuncinya tidak cocok dengan sertifikatnya, maka akan ada galat seperti cuplikan di bawah ini jika Anda mengaksesnya:
 
@@ -2678,7 +2678,7 @@ Seperti yang Anda lihat pada cuplikan di atas, hierarki tertinggi untuk sertifik
 
 Berbeda bila dibandingkan dengan rantai sertifikat TLS di sistem operasi berbasis \*nix seperti GNU/Linux dan Android (terutama versi terbaru), serta perangkat lunak lain seperti Mozilla Firefox yang malah menempatkan "USERTrust ECC Certification Authority" sebagai sertifikat akarnya.
 
-Jadi, sertifikat akar atau rantai (_Chain of Trust_) yang Anda dapatkan itu bergantung pada perangkat lunak yang Anda gunakan.
+Jadi, sertifikat akar atau rantai (*Chain of Trust*) yang Anda dapatkan itu bergantung pada perangkat lunak yang Anda gunakan.
 
 ### Pertanyaan ke-17: Kenapa Sertifikat Akar/Rantai yang didapat bisa berbeda-beda di tiap perangkat? {#pertanyaan-ke17}
 
@@ -2698,7 +2698,7 @@ Namun jika tidak bisa diperbarui, maka perangkat lunak akan menggunakan sertifik
 
 Jika sertifikat akar tersebut habis masa berlakunya, maka skenario terburuknya adalah aplikasi atau web yang terpasang sertifikat dengan akar tersebut akan tidak bisa diakses dari perangkat itu sebagaimana mestinya.
 
-Kalau Anda memakai Windows, [sertifikat akar akan diperbarui otomatis](https://community.letsencrypt.org/t/microsoft-windows-root-certificate-lazy-loading/160389) oleh Windows jika Anda mengunjungi suatu situs web (dengan asumsi fitur _Automatic Root Certificates Update_ yang aktif secara baku dan Windows Update tidak dimatikan).
+Kalau Anda memakai Windows, [sertifikat akar akan diperbarui otomatis](https://community.letsencrypt.org/t/microsoft-windows-root-certificate-lazy-loading/160389) oleh Windows jika Anda mengunjungi suatu situs web (dengan asumsi fitur *Automatic Root Certificates Update* yang aktif secara baku dan Windows Update tidak dimatikan).
 
 Jadi, selama akar tersebut dipercaya oleh Microsoft dan Anda tetap mengaktifkan Windows Update, maka seharusnya aman. Ini juga berlaku untuk pengguna Windows XP SP3 dan Windows 7.
 
@@ -2706,7 +2706,7 @@ Jika Anda menggunakan Windows 7, bisa gunakan [Simplix Pack](https://blog.simpli
 
 Tapi akan lebih baik lagi kalau Anda memperbaharui sistem operasinya sekalian, misalnya ke Windows 10 atau yang lebih baru, karena Windows 7 seharusnya sudah tidak lagi didukung sejak Januari 2020 yang lalu atau bisa ganti sistem operasinya kalau mau (misalnya ke GNU/Linux).
 
-### Pertanyaan ke-18: Saya mengalami galat/_error_ selama menggunakan acme.sh, bagaimana cara mengatasinya? {#pertanyaan-ke18}
+### Pertanyaan ke-18: Saya mengalami galat/*error* selama menggunakan acme.sh, bagaimana cara mengatasinya? {#pertanyaan-ke18}
 
 Cara mengatasinya itu bergantung dengan galatnya. Berbeda pesan galat, maka akan beda penyebabnya, beda penyebab maka solusi pun akan berbeda pula. Sehingga, saya tidak bisa memberikan solusi yang pasti.
 
@@ -2742,7 +2742,7 @@ Selain menggunakan `account.conf`, Anda juga dapat mengubah kredensial bahkan me
 
 Berkas konfigurasi domainnya berada di `$HOME/.acme.sh/domain.com/domain.com.conf`. Berkas tersebut dapat diubah menggunakan editor teks apa pun, termasuk editor teks favorit Anda, serta Anda dapat mengubah ataupun menambahkan variabelnya di situ.
 
-Sama seperti di dalam `account.conf`, tapi itu tidak ada awalan `SAVED_`-nya, jadi semua nama variabelnya itu benar-benar murni. Misalnya kalau Anda menggunakan Cloudflare sebagai penyedia DNS-nya serta menentukan _Zone ID-nya_, maka konfigurasi akan tersimpan di dalam berkas `domain.com.conf` dan variabel yang tersimpan di situ adalah `CF_Token`, `CF_Account_ID` dan `CF_Zone_ID`.
+Sama seperti di dalam `account.conf`, tapi itu tidak ada awalan `SAVED_`-nya, jadi semua nama variabelnya itu benar-benar murni. Misalnya kalau Anda menggunakan Cloudflare sebagai penyedia DNS-nya serta menentukan *Zone ID-nya*, maka konfigurasi akan tersimpan di dalam berkas `domain.com.conf` dan variabel yang tersimpan di situ adalah `CF_Token`, `CF_Account_ID` dan `CF_Zone_ID`.
 
 Cukup ganti saja isi dari variabel tersebut kalau Anda ingin mengganti kredensialnya, atau tambahkan variabel baru jika Anda ingin menambahkan kredensial baru (misalnya penyedia DNS/Hosting baru).
 
@@ -2752,7 +2752,7 @@ Setelah itu, tunggu saja sampai waktu pembaruan sertifikat telah tiba.
 
 ### Pertanyaan ke-20: Apakah ini juga bisa diikuti oleh pengguna perangkat komputer kecil seperti Raspberry Pi 3 ke atas dan perangkat sejenis lainnya? {#pertanyaan-ke20}
 
-Sangat bisalah, perangkat komputer papan tunggal (_Single-board Computer/SBC_) macam STB HG680P dan B860H v2 saja sangat bisa kok (selama OS-nya adalah Armbian, entah kalau OpenWrt), saya bahkan menyarankan agar Anda memakai perangkat seperti ini kalau punya.
+Sangat bisalah, perangkat komputer papan tunggal (*Single-board Computer/SBC*) macam STB HG680P dan B860H v2 saja sangat bisa kok (selama OS-nya adalah Armbian, entah kalau OpenWrt), saya bahkan menyarankan agar Anda memakai perangkat seperti ini kalau punya.
 
 Untuk sistem operasinya, saya sarankan menggunakan GNU/Linux yang merupakan salah satu sistem operasi berbasis \*nix dibandingkan dengan Windows, kalau mau yang lain seperti macOS, BSD, Solaris, dll, juga boleh.
 
@@ -2765,45 +2765,45 @@ Bisa sekali, cara memindahkan acme.sh ke dalam perangkat lainnya adalah sebagai 
 1. Pastikan perangkat yang Anda tuju atau perangkat baru Anda sudah memenuhi [persiapannya](#persiapan) terlebih dahulu. Sudah? Kalau begitu, Anda bisa lanjut.
 2. Sebelum itu, Anda perlu menyalinkan direktori acme.sh ke perangkat baru dari perangkat lama Anda. Kompresi direktori dan berkas tersebut dengan perintah berikut dari perangkat lama Anda:
 
-```shell {linenos=true}
-cd
-tar --exclude '.acme.sh/deploy' --exclude '.acme.sh/notify' --exclude '.acme.sh/dnsapi' --exclude '.acme.sh/acme.sh' --exclude '.acme.sh/*.env' --format pax -cvzf acme.sh.tar.gz .acme.sh
-```
+    ```shell {linenos=true}
+    cd
+    tar --exclude '.acme.sh/deploy' --exclude '.acme.sh/notify' --exclude '.acme.sh/dnsapi' --exclude '.acme.sh/acme.sh' --exclude '.acme.sh/*.env' --format pax -cvzf acme.sh.tar.gz .acme.sh
+    ```
 
-Anda bisa mengganti `acme.sh.tar.gz` menjadi nama berkas yang Anda inginkan, asal akhirannya ada `.tar.gz`.
+    Anda bisa mengganti `acme.sh.tar.gz` menjadi nama berkas yang Anda inginkan, asal akhirannya ada `.tar.gz`.
 
-**Catatan:** Jika Anda memakai contoh skrip di dalam bagian [Membuat Skrip untuk _me-renew_ Sertifikat TLS](#renew-ssl), maka Anda perlu mengompresi berkas skrip tersebut juga.
+    **Catatan:** Jika Anda memakai contoh skrip di dalam bagian [Membuat Skrip untuk *me-renew* Sertifikat TLS](#renew-ssl), maka Anda perlu mengompresi berkas skrip tersebut juga.
 
 3. Setelah mengkompresinya, silakan langsung menyalinkannya ke dalam perangkat yang ingin Anda tuju/perangkat baru Anda. Jika perlu, silakan lakukan enkripsi pada berkas tersebut terlebih dahulu sebelum menyalinkan/mengirimkannya
 4. (**Catatan:** Mulai sekarang/di langkah ini, gunakan perangkat yang Anda tuju/perangkat baru Anda sampai seterusnya) Setelah disalin ke dalam perangkat baru, pindahkan berkas tersebut ke dalam direktori `$HOME` atau `~` yang ada di dalam perangkat baru Anda.
 
 5. Setelah itu, buka Terminalnya dari perangkat baru, lalu instal terlebih dahulu acme.sh-nya dengan perintah berikut:
 
-```bash
-curl https://get.acme.sh | sh -s
-```
+    ```bash
+    curl https://get.acme.sh | sh -s
+    ```
 
 6. Setelah Anda menginstalnya, dekripsi berkas `acme.sh.tar.gz` jika Anda melakukan enkripsi, lalu ekstrak berkas tersebut dengan perintah berikut:
 
-```bash
-tar -xvzf acme.sh.tar.gz
-```
+    ```bash
+    tar -xvzf acme.sh.tar.gz
+    ```
 
 7. Setelah diekstrak, aturlah `USER_PATH` di dalam berkas `$HOME/.acme.sh/account.conf` dengan perintah berikut:
 
-```bash {linenos=true}
-cp "$HOME"/.acme.sh/account.conf "$HOME"/.acme.sh/account.conf.1 ## Backup dulu
+    ```bash {linenos=true}
+    cp "$HOME"/.acme.sh/account.conf "$HOME"/.acme.sh/account.conf.1 ## Backup dulu
 
-## Hapus variabel `USER_PATH` yang lama (portabel di GNU/BSD/macOS)
-sed '/USER_PATH=/d' "$HOME"/.acme.sh/account.conf > "$HOME"/.acme.sh/account.conf.tmp \
-  && mv "$HOME"/.acme.sh/account.conf.tmp "$HOME"/.acme.sh/account.conf
+    ## Hapus variabel `USER_PATH` yang lama (portabel di GNU/BSD/macOS)
+    sed '/USER_PATH=/d' "$HOME"/.acme.sh/account.conf > "$HOME"/.acme.sh/account.conf.tmp \
+      && mv "$HOME"/.acme.sh/account.conf.tmp "$HOME"/.acme.sh/account.conf
 
-printf "USER_PATH='%s'\n" "$PATH" >> "$HOME"/.acme.sh/account.conf
-```
+    printf "USER_PATH='%s'\n" "$PATH" >> "$HOME"/.acme.sh/account.conf
+    ```
 
-8. Kalau sudah selesai, pastikan agar layanan Cron selalu aktif di dalam perangkat baru Anda, baik saat perangkat dijalankan, bahkan saat perangkat dalam posisi _start-up_/setelah dinyalakan.
+8. Kalau sudah selesai, pastikan agar layanan Cron selalu aktif di dalam perangkat baru Anda, baik saat perangkat dijalankan, bahkan saat perangkat dalam posisi *start-up*/setelah dinyalakan.
 
-9. Setelah ini semua berhasil dan selesai, maka sebaiknya Anda hapus _Cron Job_ yang berkaitan dengan acme.sh atau pembaruan sertifikat TLS di dalam perangkat lama Anda, hal ini dilakukan supaya tidak menimbulkan konflik saat memperbarui sertifikatnya hanya karena kredensialnya sama.
+9. Setelah ini semua berhasil dan selesai, maka sebaiknya Anda hapus *Cron Job* yang berkaitan dengan acme.sh atau pembaruan sertifikat TLS di dalam perangkat lama Anda, hal ini dilakukan supaya tidak menimbulkan konflik saat memperbarui sertifikatnya hanya karena kredensialnya sama.
 
     Caranya bisa hapus manual melalui `crontab -e`, atau gunakan perintah `acme.sh --uninstall-cronjob` untuk menghapusnya secara otomatis dari perangkat lama Anda
 
@@ -2811,13 +2811,13 @@ printf "USER_PATH='%s'\n" "$PATH" >> "$HOME"/.acme.sh/account.conf
 
 ### Pertanyaan ke-22: Saat saya menerbitkan/memperbarui sertifikat TLS melalui acme.sh, kenapa malah muncul error 5xx? (cth. "504 Gateway Time-Out") {#pertanyaan-ke22}
 
-Penyebab dari masalah ini kemungkinan terbesarnya adalah bahwa server tersebut sedang mengalami gangguan, kendala atau ketidaktersediaan (_downtime_) karena suatu masalah, seperti banyaknya pengguna, koneksi dari server atau proksi yang melambat, dll.
+Penyebab dari masalah ini kemungkinan terbesarnya adalah bahwa server tersebut sedang mengalami gangguan, kendala atau ketidaktersediaan (*downtime*) karena suatu masalah, seperti banyaknya pengguna, koneksi dari server atau proksi yang melambat, dll.
 
 Kekurangan ZeroSSL ya begini, selalu saja gangguan maka dari itu aturlah agar acme.sh dapat dieksekusi setiap 2 jam dalam seharian penuh, dengan begini Anda dapat mengurangi keterlambatan pembaruan sertifikat karena masalah seperti ini.
 
-### Pertanyaan ke-23: Saat saya menerbitkan/memperbarui sertifikat TLS melalui acme.sh, kenapa CA tidak mengenali perubahan _DNS record_ yang dilakukan, sehingga sering kali berujung gagal verifikasi? {#pertanyaan-ke23}
+### Pertanyaan ke-23: Saat saya menerbitkan/memperbarui sertifikat TLS melalui acme.sh, kenapa CA tidak mengenali perubahan *DNS record* yang dilakukan, sehingga sering kali berujung gagal verifikasi? {#pertanyaan-ke23}
 
-Karena catatan DNS (_DNS record_) tersebut baru saja ditambahkan atau diubah, dan TTL (_Time-to-live_) sering kali disetel ke beberapa menit (biasanya 2 menit), diperlukan waktu untuk propagasi.
+Karena catatan DNS (*DNS record*) tersebut baru saja ditambahkan atau diubah, dan TTL (*Time-to-live*) sering kali disetel ke beberapa menit (biasanya 2 menit), diperlukan waktu untuk propagasi.
 
 Makanya saya sarankan Anda perlu menunggu sampai DNS benar-benar terpropagasi sebelum verifikasi. Bagaimana caranya? Sebetulnya sudah saya jelaskan kok, di acme.sh Anda bisa gunakan parameter `--dnssleep durasi` baik untuk menerbitkan sertifikat sampai memperbaruinya, atau bisa juga memasukkan `Le_DNSSleep='durasi'` ke dalam konfigurasi acme.sh untuk domain Anda.
 
@@ -2825,7 +2825,7 @@ Cukup ganti `durasi` dengan berapa detik yang Anda inginkan, lebih lama maka leb
 
 ### Pertanyaan ke-24: Apakah benar bahwa SSL gratisan itu memiliki enkripsi yang lemah? {#pertanyaan-ke24}
 
-Itu tidak benar. Jika ada artikel yang menyatakan demikian, informasinya perlu dipertanyakan. Kekuatan enkripsi ditentukan oleh algoritma dan _cipher suite_ yang dikonfigurasi di server, sedangkan entropi untuk kunci sesi berasal dari _CSPRNG_ (pembangkit bilangan acak kriptografis) sistem operasi, bukan dari jenis sertifikatnya.
+Itu tidak benar. Jika ada artikel yang menyatakan demikian, informasinya perlu dipertanyakan. Kekuatan enkripsi ditentukan oleh algoritma dan *cipher suite* yang dikonfigurasi di server, sedangkan entropi untuk kunci sesi berasal dari *CSPRNG* (pembangkit bilangan acak kriptografis) sistem operasi, bukan dari jenis sertifikatnya.
 
 Sertifikat memang berperan penting dalam keamanan karena membawa kunci publik dan identitas domain, tetapi proses enkripsi dan dekripsi data dilakukan oleh server dan klien menggunakan kunci sesi simetris. Sertifikat berperan dalam otentikasi dan pertukaran kunci, bukan sebagai alat enkripsi data itu sendiri.
 
@@ -2863,7 +2863,7 @@ Ada alasan mengapa kebijakan ini diberlakukan, beserta manfaatnya dalam memiliki
 
     Ini juga bermanfaat untuk sisi pengguna/klien agar selalu mendapatkan algoritma terbaru, coba Anda bayangkan kalau di tahun 2008 yang lalu Anda menerbitkan sebuah [sertifikat TLS dengan masa berlaku 10 tahun](https://crt.sh/?id=35520072) (yang artinya berlaku sampai tahun 2018), yang mana saat itu sertifikat TLS masih ditandatangani dengan algoritma SHA1 dan menggunakan kunci RSA 1024-bit.
 
-    Namun 3-5 tahun kemudian, _root program_ (seperti Google, Mozilla, Apple dan Microsoft) tersebut malah memutuskan untuk tidak lagi mempercayai atau memblokir sertifikat yang ditandatangani dengan algoritma yang telah usang seperti SHA1 dan menggunakan kunci yang telah usang seperti RSA dengan ukuran 1024-bit.
+    Namun 3-5 tahun kemudian, *root program* (seperti Google, Mozilla, Apple dan Microsoft) tersebut malah memutuskan untuk tidak lagi mempercayai atau memblokir sertifikat yang ditandatangani dengan algoritma yang telah usang seperti SHA1 dan menggunakan kunci yang telah usang seperti RSA dengan ukuran 1024-bit.
 
     Nah, kira-kira seperti itulah maksudnya, paham kan? Dari sini saja prosesnya dulu lama sekali, karena saat itu banyak sertifikat dengan masa berlaku yang lama, sehingga mereka harus menyesuaikan. Dengan kebijakan ini, diharapkan prosesnya menjadi jauh lebih cepat daripada sebelumnya.
 
@@ -2882,7 +2882,7 @@ Ada alasan mengapa kebijakan ini diberlakukan, beserta manfaatnya dalam memiliki
 
     Ketika Anda ingin menerbitkan sertifikatnya, Anda dapat menambahkan parameter `--always-force-new-domain-key` atau jika telanjur, Anda dapat menambahkan `Le_ForceNewDomainKey=1` di dalam berkas `domain.com.conf` agar acme.sh selalu membuat kunci baru setiap pembaruan sertifikat
 
-6. Untuk mengalihkan penggunaan sertifikat yang tidak sesuai ke otoritas sertifikat pribadi atau CA Pribadi (bahasa Inggris: _Private CAs_), walaupun sebenarnya ini lebih ke manfaat kebijakannya.
+6. Untuk mengalihkan penggunaan sertifikat yang tidak sesuai ke otoritas sertifikat pribadi atau CA Pribadi (bahasa Inggris: *Private CAs*), walaupun sebenarnya ini lebih ke manfaat kebijakannya.
 
     Sekarang banyak sekali sistem yang menggunakan sertifikat publik bukan karena mereka butuh, tapi karena mudah dipasang sehingga gak perlu repot-repot memasang sertifikat akarnya sendiri di dalam sistem operasi mereka.
 
@@ -2902,7 +2902,7 @@ Nah, itulah jawaban dari pertanyaan ini, jadi tinggal adaptasi saja sebenarnya.
 
 ### Pertanyaan ke-26: Apakah Sertifikat TLS dari ZeroSSL (baik gratisan atau berbayarnya) itu boleh dipasang pada situs web untuk keperluan komersial (seperti Perdagangan Elektronik, dll)? {#pertanyaan-ke26}
 
-Saya kurang tahu secara pastinya apakah sertifikat TLS tersebut boleh atau tidak digunakan oleh situs web yang punya keperluan komersial, seperti perdagangan elektronik (bahasa Inggris: **_e-commerce_**).
+Saya kurang tahu secara pastinya apakah sertifikat TLS tersebut boleh atau tidak digunakan oleh situs web yang punya keperluan komersial, seperti perdagangan elektronik (bahasa Inggris: ***e-commerce***).
 
 Namun, di dalam halaman [Syarat & Ketentuan Layanannya](https://zerossl.com/terms/), tertulis kalimat berikut:
 
@@ -2932,7 +2932,7 @@ Jadi, selama ZeroSSL lebih baik daripada Let's Encrypt pada beberapa aspek, kena
 
 Alasan ini mungkin terlihat aneh, tapi saya jelaskan mengapa saya menggunakan alasan ini.
 
-Let's Encrypt itu merupakan organisasi nirlaba yang super sibuk, CA tersebut terkenal di mana-mana dan hampir semua penyedia Hosting/CDN menyediakan fitur pemasangan sertifikat TLS tersebut dari panelnya, salah satunya adalah Netlify, Vercel, Render, GitHub Pages, GitLab Pages, Bunny CDN, Akamai, Cloudflare, bahkan di layanan _shared hosting_ pun biasanya ada fitur tersebut.
+Let's Encrypt itu merupakan organisasi nirlaba yang super sibuk, CA tersebut terkenal di mana-mana dan hampir semua penyedia Hosting/CDN menyediakan fitur pemasangan sertifikat TLS tersebut dari panelnya, salah satunya adalah Netlify, Vercel, Render, GitHub Pages, GitLab Pages, Bunny CDN, Akamai, Cloudflare, bahkan di layanan *shared hosting* pun biasanya ada fitur tersebut.
 
 Bukan hanya dari layanan dan jasa saja, tapi tutorial dari orang lain pun pada menyarankan untuk menggunakan Let's Encrypt dan kebanyakan dari orang mengenal "SSL Gratis" itu hanyalah dari Let's Encrypt saja.
 
@@ -2958,7 +2958,7 @@ Kekurangannya menurut saya adalah:
 - Fitur pengelolaan sertifikat ZeroSSL di situs webnya tidak berguna sama sekali kalau Anda menerbitkan sertifikatnya melalui protokol ACME
 - Kalau ZeroSSL tidak dapat menyelesaikan tantangannya dengan baik, maka akan muncul galat yang tidak diketahui, tapi disuruh menunggu `86400` detik untuk mencoba lagi (walau sebenarnya gak perlu selama itu, kalau masalah sudah selesai bisa kok dicoba lagi). Tapi, kemungkinan penyebabnya tergantung dengan saat apa masalah itu sendiri terjadi, sehingga itu belum tentu murni gangguan server.
 
-    Misalnya kalau masalah tersebut terjadi saat verifikasi DNS, coba pastikan agar DNS terpropagasi dengan sempurna, apalagi kalau penyedia DNS yang digunakan memiliki banyak titik server macam Cloudflare, Netlify, dll, yang memerlukan propagasi lebih lama agar catatan DNS-nya merata ke semua titik, kalau masih bermasalah coba gunakan metode _DNS alias mode_, lalu untuk verifikasinya gunakan penyedia DNS lain yang hanya menggunakan 1-2 titik server, seperti [dynv6](https://dynv6.com) atau [DynIP](https://dynip.dev) yang berbasiskan [RFC 2136/nsupdate](https://github.com/acmesh-official/acme.sh/wiki/dnsapi#7-use-nsupdate-to-automatically-issue-cert) misalnya.
+    Misalnya kalau masalah tersebut terjadi saat verifikasi DNS, coba pastikan agar DNS terpropagasi dengan sempurna, apalagi kalau penyedia DNS yang digunakan memiliki banyak titik server macam Cloudflare, Netlify, dll, yang memerlukan propagasi lebih lama agar catatan DNS-nya merata ke semua titik, kalau masih bermasalah coba gunakan metode *DNS alias mode*, lalu untuk verifikasinya gunakan penyedia DNS lain yang hanya menggunakan 1-2 titik server, seperti [dynv6](https://dynv6.com) atau [DynIP](https://dynip.dev) yang berbasiskan [RFC 2136/nsupdate](https://github.com/acmesh-official/acme.sh/wiki/dnsapi#7-use-nsupdate-to-automatically-issue-cert) misalnya.
 
     Kalau ternyata masalahnya terjadi saat ingin menerbitkan dan mengunduh sertifikat, tetapi verifikasi berhasil, aturlah catatan CAA Anda dengan benar. Pastikan ada `sectigo.com` di CAA Anda agar ZeroSSL dapat menerbitkan sertifikatnya.
 
@@ -2989,18 +2989,18 @@ Ngomong-ngomong, saya tanya di tiket dukungan itu karena saat artikel ini dituli
 
   Anda bisa lakukan itu sendiri dengan cara berikut:
   1. Tekan tombol <kbd>Ctrl</kbd> + <kbd>&#8679; Shift</kbd> + <kbd>I</kbd> sebelum memasang sertifikat TLS di Netlify
-  2. Klik pada tab "Network", nanti di situ akan tampil sebuah panel kosong dan hanya berpesan kalau Anda perlu menyegarkan (_refresh_) halamannya atau menekan tombol <kbd>Ctrl</kbd> + <kbd>R</kbd> terlebih dahulu, tapi jangan Anda lakukan itu.
+  2. Klik pada tab "Network", nanti di situ akan tampil sebuah panel kosong dan hanya berpesan kalau Anda perlu menyegarkan (*refresh*) halamannya atau menekan tombol <kbd>Ctrl</kbd> + <kbd>R</kbd> terlebih dahulu, tapi jangan Anda lakukan itu.
   3. Pasang Sertifikat TLS Anda secara manual di Halaman Web-nya
-  4. Jika Anda sudah selesai mengisi semua informasi yang diperlukan, klik pada _button_ **"Install certificate"**
-  5. Setelah Anda mengklik _button_ tersebut, maka di dalam Panel Inspeksi Jaringan akan muncul sebuah permintaan (_request_) dari `api.netlify.com`, klik pada permintaan tersebut, nanti akan muncul sebuah Informasi mengenai permintaan tersebut di sebelah kanan Panelnya.
-  6. Setelah muncul, arahkan kursor Anda ke sebelah kanan Panel, lalu Anda gulirkan itu ke bawah menggunakan tetikus (_mouse_) Anda sampai Anda menemukan bagian **"Request Payload"** atau sejenisnya.
+  4. Jika Anda sudah selesai mengisi semua informasi yang diperlukan, klik pada *button* **"Install certificate"**
+  5. Setelah Anda mengklik *button* tersebut, maka di dalam Panel Inspeksi Jaringan akan muncul sebuah permintaan (*request*) dari `api.netlify.com`, klik pada permintaan tersebut, nanti akan muncul sebuah Informasi mengenai permintaan tersebut di sebelah kanan Panelnya.
+  6. Setelah muncul, arahkan kursor Anda ke sebelah kanan Panel, lalu Anda gulirkan itu ke bawah menggunakan tetikus (*mouse*) Anda sampai Anda menemukan bagian **"Request Payload"** atau sejenisnya.
   7. Jika ketemu, seperti itulah data yang akan Anda kirimkan ke Netlify saat memasang sertifikat TLS Anda secara manual
 
-- Untuk cara menghilangkan jeda barisnya (_line break_) dan menggantinya dengan karakter `\n`, saya pakai [jawaban dari "Ed Morton"](https://stackoverflow.com/a/38674872) dan [dari mvr](https://stackoverflow.com/a/43967678) di Stack Overflow sebagai referensi, masing-masing jawabannya dilisensikan di bawah [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) (Ed Morton) dan [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/) (mvr).
+- Untuk cara menghilangkan jeda barisnya (*line break*) dan menggantinya dengan karakter `\n`, saya pakai [jawaban dari "Ed Morton"](https://stackoverflow.com/a/38674872) dan [dari mvr](https://stackoverflow.com/a/43967678) di Stack Overflow sebagai referensi, masing-masing jawabannya dilisensikan di bawah [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) (Ed Morton) dan [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/) (mvr).
 
 ### Referensi untuk lainnya
 
-- Utas forum yang berjudul **"[How do I Crontab on Termux..](https://www.reddit.com/r/termux/comments/i27szk/how_do_i_crontab_on_termux/)"** di Reddit sebagai referensi untuk menginstal _Cron Job_ di Termux
+- Utas forum yang berjudul **"[How do I Crontab on Termux..](https://www.reddit.com/r/termux/comments/i27szk/how_do_i_crontab_on_termux/)"** di Reddit sebagai referensi untuk menginstal *Cron Job* di Termux
 - Utas forum yang berjudul **"[Do I need to set crontab again when I restart termux?](https://www.reddit.com/r/termux/comments/n6y82b/do_i_need_to_set_crontab_again_when_i_restart/)"** di Reddit sebagai referensi untuk mengaktifkan layanan Cron jika Termux diterminasi
 - Halaman yang berjudul **"[RSA key lengths](https://www.javamex.com/tutorials/cryptography/rsa_key_length.shtml)"** dari Javamex sebagai referensi untuk pengaruh ukuran kunci RSA bagi kecepatan
 - Hasil dari pengujian dengan perintah `openssl speed rsa2048 rsa3072 rsa4096` yang rata-rata menyatakan/menyimpulkan bahwa semakin besar ukuran kuncinya (terutama untuk kunci RSA), maka akan semakin besar pengaruhnya terhadap kecepatan.

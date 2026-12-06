@@ -31,7 +31,7 @@ Anda dapat memberikan dukungan terhadap blog ini dengan menyawer sejumlah uang A
 
 Anda dapat menggunakan QRIS untuk menyawerkan sejumlah uang dengan cepat dan sederhana sebagai bentuk dukungan Anda terhadap blog ini, serta tentu saja kamu tidak perlu membuka situs web lain untuk sekadar menyawer.
 
-Caranya cukup pindai kode QR berikut di bawah ini dari aplikasi pembayaran digital Anda, seperti aplikasi perbankan seluler (_Mobile Banking_) atau dompet elektronik (_E-wallet_) apa pun selama mendukung QRIS.
+Caranya cukup pindai kode QR berikut di bawah ini dari aplikasi pembayaran digital Anda, seperti aplikasi perbankan seluler (*Mobile Banking*) atau dompet elektronik (*E-wallet*) apa pun selama mendukung QRIS.
 
 ![Kode QRIS Blog ini](Farrel_Franqois_Blog_QRIS_Dark.webp)
 
@@ -58,19 +58,19 @@ Anda dapat menggunakan platform monetisasi digital untuk menyawerkan uang Anda s
 - [Trakteer](https://trakteer.id/farrelf)
 - [Saweria](https://saweria.co/farrelfranqois)
 
-Semua layanan penyaweran dari Indonesia yang saya sebut di atas itu mendukung pembayaran melalui QRIS, sehingga kamu dapat menggunakan aplikasi perbankan seluler (_Mobile Banking_) dan dompet elektronik (_E-wallet_) apa pun selama mendukung QRIS, meski ada metode pembayaran lain yang dapat Anda coba di situ.
+Semua layanan penyaweran dari Indonesia yang saya sebut di atas itu mendukung pembayaran melalui QRIS, sehingga kamu dapat menggunakan aplikasi perbankan seluler (*Mobile Banking*) dan dompet elektronik (*E-wallet*) apa pun selama mendukung QRIS, meski ada metode pembayaran lain yang dapat Anda coba di situ.
 
 Sedangkan layanan internasional yang saya sebut hanya mendukung pembayaran melalui Saldo PayPal, Kartu Debit dan Kredit saja, prinsipal yang digunakan oleh kartu debit/kredit seperti Visa dan Mastercard jelas didukung.
 
-## Menggunakan kode _referral_ {#pakai-kode-referral}
+## Menggunakan kode *referral* {#pakai-kode-referral}
 
-Beberapa layanan yang (pernah) saya gunakan menyediakan _referral_, ketika kamu mendaftar menggunakan kode tersebut, maka saya akan memperoleh sejumlah komisi atau manfaat yang bisa saya terima, tanpa dikenai biaya tambahan apa pun, baik dari sisi Anda atau saya sendiri.
+Beberapa layanan yang (pernah) saya gunakan menyediakan *referral*, ketika kamu mendaftar menggunakan kode tersebut, maka saya akan memperoleh sejumlah komisi atau manfaat yang bisa saya terima, tanpa dikenai biaya tambahan apa pun, baik dari sisi Anda atau saya sendiri.
 
 Meski ini bisa saya jadikan sebagai salah satu sumber pendapatan, tetapi hal ini **tidak akan mempengaruhi pandangan saya terhadap produk atau layanan mereka**.
 
-Berikut adalah kode _referral_ yang bisa Anda gunakan:
+Berikut adalah kode *referral* yang bisa Anda gunakan:
 
-|<span class="tab-center">Nama Layanan</span>|<span class="tab-center">Kode _Referral_</span>|<span class="tab-center">Keterangan</span>|
+|<span class="tab-center">Nama Layanan</span>|<span class="tab-center">Kode *Referral*</span>|<span class="tab-center">Keterangan</span>|
 |:--------------:|:-----------------------------:|:--------------------:|
 | blu by BCA Digital    | `OKMOH1TXO`                                                  | |
 | [bunny.net](https://afiliasi.farrelf.blog/bunny/)   | Klik tautannya            | |
@@ -95,19 +95,19 @@ Karena blog ini telah menggunakan Arc sebagai layanan CDN-nya, maka cara yang pa
 
 ### Mengaktifkan Arc
 
-Pertama-tama, pastikan kamu melihat ikon berbentuk lingkaran dan berwarna ungu di pojok kiri bawah. Tidak ketemu? Matikan pemblokir untuk blog ini (termasuk _Ad-blocker_) dan muat ulang blognya. Meski ketemu, saran saya matikan saja agar dukungannya lebih optimal.
+Pertama-tama, pastikan kamu melihat ikon berbentuk lingkaran dan berwarna ungu di pojok kiri bawah. Tidak ketemu? Matikan pemblokir untuk blog ini (termasuk *Ad-blocker*) dan muat ulang blognya. Meski ketemu, saran saya matikan saja agar dukungannya lebih optimal.
 
-Sudah? Kalau sudah, cari lagi ikonnya, lalu kamu klik ikon tersebut, setelah itu akan muncul sebuah dialog bahwa blog ini telah menggunakan layanan dari Arc. Nah, kamu klik pada _button_ **"Enable Arc and support Franqois.id"**, contohnya seperti gambar berikut:
+Sudah? Kalau sudah, cari lagi ikonnya, lalu kamu klik ikon tersebut, setelah itu akan muncul sebuah dialog bahwa blog ini telah menggunakan layanan dari Arc. Nah, kamu klik pada *button* **"Enable Arc and support Franqois.id"**, contohnya seperti gambar berikut:
 
 ![Mengaktifkan Arc di Blog](Mengaktifkan_Arc_di_Blog.webp)
 
-Kira-kira seperti itu. Kalau _button_ tersebut tidak muncul dan yang muncul malah _button_ **"Get Arc for your site"**, itu artinya Arc telah aktif, sehingga kamu tidak perlu mengikutinya lagi.
+Kira-kira seperti itu. Kalau *button* tersebut tidak muncul dan yang muncul malah *button* **"Get Arc for your site"**, itu artinya Arc telah aktif, sehingga kamu tidak perlu mengikutinya lagi.
 
 Selain bisa mendukung blog ini karena diklaim bahwa saya bisa mendapatkan uang dari sana tanpa harus memasang iklan (walau sedang saya coba sih), kamu juga telah membantu pengunjung lain dalam memuat berkas-berkas statik blog ini dengan lebih cepat berkat jaringan P2P-nya.
 
 ### Jadi, apa itu Arc?
 
-[Arc](https://arc.io) adalah sebuah layanan CDN yang menggunakan jaringan _peer-to-peer_, tidak seperti layanan CDN pada umumnya, mereka akan menggunakan _Service Worker_ untuk memulainya, lalu WebRTC akan digunakan untuk mengambil dan mengunggah aset-aset blog yang telah dimuat sebelumnya dari perangkat Anda. Untuk cara kerja yang lebih lengkap, silakan [klik di sini](https://arc.io/faq#how-does-arcs-cdn-work).
+[Arc](https://arc.io) adalah sebuah layanan CDN yang menggunakan jaringan *peer-to-peer*, tidak seperti layanan CDN pada umumnya, mereka akan menggunakan *Service Worker* untuk memulainya, lalu WebRTC akan digunakan untuk mengambil dan mengunggah aset-aset blog yang telah dimuat sebelumnya dari perangkat Anda. Untuk cara kerja yang lebih lengkap, silakan [klik di sini](https://arc.io/faq#how-does-arcs-cdn-work).
 
 Tenang saja, ini tidak akan mengunggah semua data-data kamu ke banyak orang, hanya aset-aset blog ini (atau dari web yang menggunakan Arc) saja yang diunggah dan ini aman kok, meski ada kemungkinan bahwa mereka memakai Analitik dari Google.
 

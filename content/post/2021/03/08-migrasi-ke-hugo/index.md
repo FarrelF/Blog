@@ -22,7 +22,7 @@ Description: |-
 ---
 
 ## Alasan Migrasi dari Pelican ke Hugo
-[Pelican](https://blog.getpelican.com) (bukan [Burung 'Pelican'](https://www.google.com/search?q=burung+pelikan&tbm=isch)) merupakan salah satu _Static-site Generator_ (atau saya singkat "SSG") berbasis Python yang cukup populer di kalangan pengguna Python, saya adalah salah satu pengguna sebelumnya.
+[Pelican](https://blog.getpelican.com) (bukan [Burung 'Pelican'](https://www.google.com/search?q=burung+pelikan&tbm=isch)) merupakan salah satu *Static-site Generator* (atau saya singkat "SSG") berbasis Python yang cukup populer di kalangan pengguna Python, saya adalah salah satu pengguna sebelumnya.
 
 Awalnya saya sendiri juga menggunakan nya daripada SSG lain seperti Hugo karena saat itu saya sedang belajar Bahasa Pemrograman Python.
 
@@ -43,16 +43,16 @@ Semua hal di atas tentu saja sangat merepotkan buat saya, sudah banyak langkah (
 
 Sedangkan Hugo? Semua hal di atas tidak pernah terjadi dan saya gak ada kendala ataupun keluhan sama sekali. Artinya, saya gak perlu Install Modul/Ketergantungan apapun hanya untuk menggunakan nya, bahkan termasuk Bahasa Pemrograman Go sekalipun.
 
-Kenapa? Karena Hugo sendiri telah menyediakan Berkas Biner yang telah dihimpun (atau _di-compile_) sebelumnya. Sudah gitu, Hugo telah menyediakan berkas biner untuk beberapa Sistem Operasi dan beberapa _Platform_ yang berbeda pula (Lintas Platform/_Cross-platform_).
+Kenapa? Karena Hugo sendiri telah menyediakan Berkas Biner yang telah dihimpun (atau *di-compile*) sebelumnya. Sudah gitu, Hugo telah menyediakan berkas biner untuk beberapa Sistem Operasi dan beberapa *Platform* yang berbeda pula (Lintas Platform/*Cross-platform*).
 
 Lalu apa artinya itu? Ini Artinya Anda hanya perlu mempunyai 1 Berkas Biner Hugo (bisa dengan mengunduhnya) untuk Sistem Operasi yang Anda gunakan, lalu tinggal Anda eksekusikan saja. 
 
 Mau Hugo nya bisa dieksekusi di manapun? Anda tinggal copas/pindahkan saja berkas tersebut ke dalam direktori yang sudah termasuk ke dalam Variabel [`PATH`](https://en.wikipedia.org/wiki/PATH_(variable)). Di Sistem Operasi GNU/Linux (apapun Distribusinya), Anda bisa meletakannya ke dalam direktori `/usr/local/bin`. 
 
-Semua ini bisa Anda lakukan tanpa harus Install Modul/Ketergantungan apapun terlebih dahulu, alias tinggal langsung pakai saja dan tentu saja tanpa harus Install melalui Pengelola Paket (_Package Manager_), meskipun itu bisa dilakukan.
+Semua ini bisa Anda lakukan tanpa harus Install Modul/Ketergantungan apapun terlebih dahulu, alias tinggal langsung pakai saja dan tentu saja tanpa harus Install melalui Pengelola Paket (*Package Manager*), meskipun itu bisa dilakukan.
 
 ### Kecepatan
-Komputer yang saya gunakan masih menggunakan _Harddisk_ sebagai Penyimpanan Utama (belum menggunakan SSD, kecuali Laptop, karena belum sanggup beli).
+Komputer yang saya gunakan masih menggunakan *Harddisk* sebagai Penyimpanan Utama (belum menggunakan SSD, kecuali Laptop, karena belum sanggup beli).
 
 Maka kecepatan dalam membuat Blog Statis adalah hal yang paling terasa perbedaan nya. Di Pelican, dalam membuat Blog Statis, maka diperlukan beberapa detik untuk menyelesaikan nya, kadang 2-8 detik atau 1-5 detik jika adanya perubahan pada suatu berkas, bahkan sampai puluhan detik paling lambat nya, terutama jika itu dilakukan di Sistem Operasi Windows.
 
@@ -65,15 +65,15 @@ Pada akhirnya, ini cuma masalah selera aja sih, hehe 😀
 ### Modifikasi Tema
 Di Pelican, jika saya ingin memodifikasi tema nya, maka saya sampai harus membuat Repo Git khusus yang berisikan Tema yang saya gunakan sekarang, lalu tinggal saya modifikasi sesuka saya.
 
-Memang ini merupakan hal yang mudah, tapi hal ini sangat merepotkan saya, terlebih kalo tema tersebut ada pembaruan penting buat blog saya dari Hulu (_Upstream_), sehingga mau tidak mau saya harus memperbarui nya secara manual, itu malesin banget.
+Memang ini merupakan hal yang mudah, tapi hal ini sangat merepotkan saya, terlebih kalo tema tersebut ada pembaruan penting buat blog saya dari Hulu (*Upstream*), sehingga mau tidak mau saya harus memperbarui nya secara manual, itu malesin banget.
 
 Awalnya saya ingin memanfaatkan perintah `git` untuk memperbarui nya, tapi karena terlalu banyak berkas yang di modifikasi, akhirnya malah menimbulkan konflik, sehingga ini menjadi kurang efisien. Mungkin karena saya kurang jago dalam menggunakan `git` ini kali yah, hehe 😀
 
-Dan menurut saya, 1 Repo terpisah hanya untuk Modifikasi Tema ini memang _gak banget_.
+Dan menurut saya, 1 Repo terpisah hanya untuk Modifikasi Tema ini memang *gak banget*.
 
 Bisa saja temanya saya letakkan di dalam Kode Sumber Blog saya, namun ujung-ujungnya yah sama saja + Ukuran Repo Git nya malah jadi "buncit" nantinya gara-gara tema.
 
-Sedangkan di Hugo, saya cuma perlu merubah berkas-berkas seperlunya dengan memanfaatkan folder-folder yang ada di Kode Sumber Blog nya, seperti: `layouts` (Untuk Tata letak Tema), `data` (Untuk Data pada Tema/Blog) dan `i18n` (Untuk Terjemahan pada Tema) untuk memodifikasi tema tanpa harus membuat _Repository_ baru lagi atau gak perlu 'ngubek-ngubek' berkas dari tema aslinya secara keseluruhan, mirip seperti konsep ["WordPress Child Themes"](https://developer.wordpress.org/themes/advanced-topics/child-themes/).
+Sedangkan di Hugo, saya cuma perlu merubah berkas-berkas seperlunya dengan memanfaatkan folder-folder yang ada di Kode Sumber Blog nya, seperti: `layouts` (Untuk Tata letak Tema), `data` (Untuk Data pada Tema/Blog) dan `i18n` (Untuk Terjemahan pada Tema) untuk memodifikasi tema tanpa harus membuat *Repository* baru lagi atau gak perlu 'ngubek-ngubek' berkas dari tema aslinya secara keseluruhan, mirip seperti konsep ["WordPress Child Themes"](https://developer.wordpress.org/themes/advanced-topics/child-themes/).
 
 Caranya mudah, Anda tinggal copas berkas yang ingin Anda rubah ke dalam Kode Sumber Blog/Situs Web kamu, lalu tinggal modifikasi sesuka hati Anda.
 
@@ -81,16 +81,16 @@ Pastikan lokasi/direktori berkas di Kode Sumber Blog/Situs Web nya mengikuti dir
 
 Contoh: Jika Anda ingin merubah isi berkas `article.html` yang terletak di dalam direktori `themes/(NAMA_TEMA)/layouts/partials/article`, maka Anda perlu meletakkannya ke dalam direktori `layouts/partials/article` pada Kode Sumber Blog/Situs Web nya juga.
 
-Dan berkat ini, saya hanya perlu manfaatkan _Git Submodules_ saja untuk meng-install temanya.
+Dan berkat ini, saya hanya perlu manfaatkan *Git Submodules* saja untuk meng-install temanya.
 
 ### Fitur Bawaan
-Di Pelican, fitur bawaannya kurang begitu lengkap untuk kebutuhan saya, untuk menambahkan suatu fitur saja, saya harus menambahkan sejumlah _Plugin_ yang menurut saya itu cukup rumit.
+Di Pelican, fitur bawaannya kurang begitu lengkap untuk kebutuhan saya, untuk menambahkan suatu fitur saja, saya harus menambahkan sejumlah *Plugin* yang menurut saya itu cukup rumit.
 
-Bahkan agar bisa membuat artikel dengan lebih dari satu kategori saja saya harus memasang sebuah _Plugin_, yang mana ini akan membuat kecepatan untuk menghasilkan Blog Statis menjadi berkurang. Belum lagi rata-rata _Plugin_ yang ada kebanyakan malah tidak diperbarui/tak 'terawat'.
+Bahkan agar bisa membuat artikel dengan lebih dari satu kategori saja saya harus memasang sebuah *Plugin*, yang mana ini akan membuat kecepatan untuk menghasilkan Blog Statis menjadi berkurang. Belum lagi rata-rata *Plugin* yang ada kebanyakan malah tidak diperbarui/tak 'terawat'.
 
 Sedangkan di Hugo, fitur-fitur bawaan yang ada di Hugo terbilang cukup lengkap bagi saya, bahkan Hugo sendiri telah menyediakan sejumlah Template Internal "Google Analytics", "Disqus", dll agar kemudian bisa di aplikasikan oleh pembuat Tema jika berkenan.
 
-Dan dengan memanfaatkan fitur _Shortcodes_ saat membuat berkas Markdown, kita bisa menyisipkan _Tag_/Kode HTML yang kita butuhkan, bahkan ketika fitur tersebut tidak ada di Tema sekalipun. 
+Dan dengan memanfaatkan fitur *Shortcodes* saat membuat berkas Markdown, kita bisa menyisipkan *Tag*/Kode HTML yang kita butuhkan, bahkan ketika fitur tersebut tidak ada di Tema sekalipun. 
 
 ~~Seperti fitur "Daftar Isi" yang tidak semua Tema punya, termasuk Tema yang [saya gunakan ini](https://github.com/CaiJimmy/hugo-theme-stack/) yang sampai sekarang [belum ada fiturnya](https://github.com/CaiJimmy/hugo-theme-stack/issues/129).~~
 
@@ -99,11 +99,11 @@ Dan dengan memanfaatkan fitur _Shortcodes_ saat membuat berkas Markdown, kita bi
 ### Optimalisasi Blog/Web
 **Catatan**: Bagian ini masih berhubungan dengan Bagian ["Fitur Bawaan"](#fitur-bawaan).
 
-Sudah menjadi rahasia umum memang bahwa Optimalisasi Blog/Web menjadi aspek yang sangatlah penting, karena tidak semua orang memiliki koneksi Internet yang cepat dan stabil, bahkan jika sudah menggunakan Layanan CDN (_Content Delivery Network_) atau ADN (_Application Delivery Network_) sekalipun.
+Sudah menjadi rahasia umum memang bahwa Optimalisasi Blog/Web menjadi aspek yang sangatlah penting, karena tidak semua orang memiliki koneksi Internet yang cepat dan stabil, bahkan jika sudah menggunakan Layanan CDN (*Content Delivery Network*) atau ADN (*Application Delivery Network*) sekalipun.
 
-Sehingga memadatkan berkas Skrip, HTML (atau disebut: _minify_) dan mengoptimalkan Gambar yang di muat itu sudah menjadi kewajiban bagi pemilik/pemelihara Blog/Web.
+Sehingga memadatkan berkas Skrip, HTML (atau disebut: *minify*) dan mengoptimalkan Gambar yang di muat itu sudah menjadi kewajiban bagi pemilik/pemelihara Blog/Web.
 
-Di Pelican, untuk bisa mengoptimalkan Skrip, HTML dan Gambar saja harus menggunakan Plugin dan meng-install beberapa modul yang diperlukan, sehingga hal ini mengorbankan kecepatan dalam menghasilkan/_me-render_ Blog Statis itu sendiri.
+Di Pelican, untuk bisa mengoptimalkan Skrip, HTML dan Gambar saja harus menggunakan Plugin dan meng-install beberapa modul yang diperlukan, sehingga hal ini mengorbankan kecepatan dalam menghasilkan/*me-render* Blog Statis itu sendiri.
 
 Sedangkan di Hugo, masalah di atas tidak terjadi, di Hugo juga tersedia fitur optimasi yang cukup lengkap (Kecuali konversi gambar ke format ~~WebP,~~ AVIF dan JXL) yang tentu nya itu merupakan fitur bawaan, tinggal pembuat/pemodifikasi Tema nya saja yang mau mengoptimalkan nya atau tidak.
 
@@ -137,9 +137,9 @@ Di bawah ini adalah cuplikan layar mengenai penampilan dari Blog Statis lama say
 ![Penampilan dalam Mode Terang](ksnip_20210310-220030.png) ![Penampilan dalam Mode Gelap](ksnip_20210312-153141.png)
 
 ### Hosting
-Untuk sekarang ini, saya menggunakan Netlify sebagai Hos nya dan tentu saja ini versi gratis nya yang (sepertinya) cuma terdiri dari 6 PoP (_Point of Presence_).
+Untuk sekarang ini, saya menggunakan Netlify sebagai Hos nya dan tentu saja ini versi gratis nya yang (sepertinya) cuma terdiri dari 6 PoP (*Point of Presence*).
 
-Jumlah seperti ini tentu saja sangatlah sedikit, tapi memang ini masih jauh lebih baik ketimbang saya meng-hos-kan nya di Layanan _Web Hosting_ kebanyakan.
+Jumlah seperti ini tentu saja sangatlah sedikit, tapi memang ini masih jauh lebih baik ketimbang saya meng-hos-kan nya di Layanan *Web Hosting* kebanyakan.
 
 Pada awal tahun ini, [bunny.net](https://bunny.net) (sebelumnya BunnyCDN) berencana ingin memperkenalkan sebuah Produk Penyimpanan berbasiskan S3 nya, berdasarkan cuitan di bawah ini:
 
@@ -147,14 +147,14 @@ Pada awal tahun ini, [bunny.net](https://bunny.net) (sebelumnya BunnyCDN) berenc
 
 Jika itu benar-benar terjadi, maka saya akan berencana untuk pindah Hosting ke bunny.net dengan memanfaatkan Penyimpanan S3 nya + CDN nya selama Saldo saya masih banyak, daripada saya harus tinggal lama di Netlify.
 
-**PEMBARUAN Kamis, 22 Maret 2021:** Sekarang saya telah menggunakan Bunny CDN untuk Hosting nya, meskipun mereka masih menggunakan protokol FTP, terlalu lama rasanya jika saya menunggu dan pindah Hosting ini dari awal bulan ini. Tapi, pada akhirnya saya bisa menemukan cara untuk men-_deploy_ Blog nya tanpa harus menggunakan JavaScript/NodeJS.
+**PEMBARUAN Kamis, 22 Maret 2021:** Sekarang saya telah menggunakan Bunny CDN untuk Hosting nya, meskipun mereka masih menggunakan protokol FTP, terlalu lama rasanya jika saya menunggu dan pindah Hosting ini dari awal bulan ini. Tapi, pada akhirnya saya bisa menemukan cara untuk men-*deploy* Blog nya tanpa harus menggunakan JavaScript/NodeJS.
 
-**PEMBARUAN Rabu, 07 Juli 2021:** Sekarang ini saya sudah menggunakan [Storj DCS (Decentralized Cloud Storage)](https://www.storj.io) sebagai Hosting, jadi saya gak terlalu perlu menunggu fitur dari Bunny\.net tentang _Object Storage_ nya.
+**PEMBARUAN Rabu, 07 Juli 2021:** Sekarang ini saya sudah menggunakan [Storj DCS (Decentralized Cloud Storage)](https://www.storj.io) sebagai Hosting, jadi saya gak terlalu perlu menunggu fitur dari Bunny\.net tentang *Object Storage* nya.
 
-### CI/CD (_Contnuous Integration/Continuous Delivery_)
-Hingga saat ini, saya masih menggunakan layanan CI/CD (_Contnuous Integration/Continuous Delivery_) bawaan dari Netlify nya. Ini peran nya untuk menghasilkan Blog Statis dari Kode Sumber yang ada saat saya melakukan `git push`.
+### CI/CD (*Contnuous Integration/Continuous Delivery*)
+Hingga saat ini, saya masih menggunakan layanan CI/CD (*Contnuous Integration/Continuous Delivery*) bawaan dari Netlify nya. Ini peran nya untuk menghasilkan Blog Statis dari Kode Sumber yang ada saat saya melakukan `git push`.
 
-Sebelumnya saya gunakan ["GitHub Actions"](https://github.com/features/actions) untuk layanan CI/CD nya, namun karena proses pembuatan nya yang begitu ruwet (sampai harus melibatkan NodeJS segala untuk _Deploy_ ke Netlify), maka gak saya gunakan lagi untuk saat ini.
+Sebelumnya saya gunakan ["GitHub Actions"](https://github.com/features/actions) untuk layanan CI/CD nya, namun karena proses pembuatan nya yang begitu ruwet (sampai harus melibatkan NodeJS segala untuk *Deploy* ke Netlify), maka gak saya gunakan lagi untuk saat ini.
 
 Jika Produk Penyimpanan S3 dari Bunny.net benar-benar di perkenalkan pada awal tahun ini, maka saya akan kembali gunakan "GitHub Actions" untuk layanan CI/CD nya.
 
@@ -165,18 +165,18 @@ Jika Produk Penyimpanan S3 dari Bunny.net benar-benar di perkenalkan pada awal t
 ### Artikel Blog
 Seperti yang Anda lihat, bahwa sekarang Iklan dan Analitik di blog ini sudah tidak ada sama sekali.
 
-Kenapa? Sederhana, karena itu memperlambat akses blog serta mengurangi kenyamanan pengunjung karena Iklan dan Analitik yang terpasang. Belum lagi masalah Privasi yang ada pada Layanan tersebut (walaupun bisa saja diblokir menggunakan _Adblocker_ sih).
+Kenapa? Sederhana, karena itu memperlambat akses blog serta mengurangi kenyamanan pengunjung karena Iklan dan Analitik yang terpasang. Belum lagi masalah Privasi yang ada pada Layanan tersebut (walaupun bisa saja diblokir menggunakan *Adblocker* sih).
 
 Lalu, bagaimana nanti saya mendapatkan Uang? Karena Iklan tidak ada, maka sebagai ganti nya saya akan membuat "Artikel Berbayar".
 
 Ya, Anda gak salah lihat ataupun baca, "Artikel Berbayar". Dimana Anda perlu membayar atau berlangganan dengan biaya tertentu agar Anda bisa membaca nya. Tentu saja, tidak semua Artikel di sini berbayar dan hanya Artikel tertentu saja yang saya buat berbayar.
 
-Saya akan gunakan _Platform_ Trakteer untuk melakukan hal itu, jika Anda ingin membaca Artikel Berbayar nya nanti, Anda hanya perlu mentraktir saya [disini](https://trakteer.id/farrelf).
+Saya akan gunakan *Platform* Trakteer untuk melakukan hal itu, jika Anda ingin membaca Artikel Berbayar nya nanti, Anda hanya perlu mentraktir saya [disini](https://trakteer.id/farrelf).
 
 ### Sistem Komentar
 Untuk saat ini saya masih menggunakan [Disqus](https://disqus.com) sebagai Sistem Komentar nya, namun Disqus disini juga memiliki sebuah masalah.
 
-Selain masalah tentang banyaknya aset Web yang dimuat atau dengan kata lain "terlalu buncit" bagi kebanyakan orang (meskipun sudah menggunakan fitur "IntersectionObserver" sebagai _Lazy-load_ nya sih), Disqus juga memiliki [masalah pada Privasi Pengguna nya](https://www.google.com/search?q=Disqus+Privacy+Concerns), sehingga saya berencana ingin memigrasikan Sistem Komentar di Blog ini.
+Selain masalah tentang banyaknya aset Web yang dimuat atau dengan kata lain "terlalu buncit" bagi kebanyakan orang (meskipun sudah menggunakan fitur "IntersectionObserver" sebagai *Lazy-load* nya sih), Disqus juga memiliki [masalah pada Privasi Pengguna nya](https://www.google.com/search?q=Disqus+Privacy+Concerns), sehingga saya berencana ingin memigrasikan Sistem Komentar di Blog ini.
 
 Rencana nya saya ingin menggunakan [Remark42](https://remark42.com) atau [Staticman](https://staticman.net) sebagai Sistem Komentar nya, tapi saya sendiri bingung untuk mempertimbangkan nya. 
 
@@ -184,24 +184,24 @@ Rencana nya saya ingin menggunakan [Remark42](https://remark42.com) atau [Static
 
 Sedangkan "Staticman" meskipun Gratis, komentar yang ditampilkan nya bersifat statis, mendukung Markdown, serta ada fitur Anti-spam nya juga. Tapi sayang nya fiturnya tidak selengkap Remark42, seperti tidak adanya Login menggunakan Akun lain, Edit dan Hapus Komentar dari segi pengomentar, serta kurangnya dukungan dari tema nya juga karena implementasi nya sangatlah kompleks dan sulit, hal ini terjadi karena komentar yang ditampilkan nya bersifat statis semua.
 
-Atau, mungkin saya migrasi ke [Comments dari Telegram](https://comments.app) atau [Utterances](https://utteranc.es) yang berbasis GitHub _Issues_ aja kali yah? Kalau Anda punya saran mengenai Sistem Komentar lain nya, bisa Anda sarankan itu di dalam kolom komentar atau bisa [Hubungi Saya](/tentang).
+Atau, mungkin saya migrasi ke [Comments dari Telegram](https://comments.app) atau [Utterances](https://utteranc.es) yang berbasis GitHub *Issues* aja kali yah? Kalau Anda punya saran mengenai Sistem Komentar lain nya, bisa Anda sarankan itu di dalam kolom komentar atau bisa [Hubungi Saya](/tentang).
 
 ### Perbaikan, Peningkatan dan Penambahan Fitur
-Hingga saat ini, fitur di Blog ini masih jauh dari kata 'sempurna' yang selalu saja merasa kurang atau terjadi Kutu (_Bug_)/Kesalahan dalam Koding.
+Hingga saat ini, fitur di Blog ini masih jauh dari kata 'sempurna' yang selalu saja merasa kurang atau terjadi Kutu (*Bug*)/Kesalahan dalam Koding.
 
 ~~Untuk saat ini, terjadi kesalahan pada bagian "Konten Terkait" yang terletak di setelah Akhir Artikel/Laman, yang gambar nya tidak menggunakan CDN dari Statically yang saya setel di dalam berkas Konfigurasi, padahal di Tema nya sudah saya setel juga.~~
 
-**PEMBARUAN Rabu, 10 Maret 2021:** Saat ini, kutu tersebut sudah 'dimusnahkan' (alias sudah diperbaiki) berdasarkan _Commit_ [`5ee86d2`](https://github.com/FarrelF/Blog/commit/5ee86d24e2ce6875a70aab716f4bc9fa38f7dacf) di GitHub, sehingga gambar-gambar tersebut telah menggunakan CDN dari Statically.
+**PEMBARUAN Rabu, 10 Maret 2021:** Saat ini, kutu tersebut sudah 'dimusnahkan' (alias sudah diperbaiki) berdasarkan *Commit* [`5ee86d2`](https://github.com/FarrelF/Blog/commit/5ee86d24e2ce6875a70aab716f4bc9fa38f7dacf) di GitHub, sehingga gambar-gambar tersebut telah menggunakan CDN dari Statically.
 
-~~Penampilan _Spoiler_ di dalam Artikel juga yang lebar nya tidak mengikuti huruf-huruf nya, alias kelebaran.~~
+~~Penampilan *Spoiler* di dalam Artikel juga yang lebar nya tidak mengikuti huruf-huruf nya, alias kelebaran.~~
 
-~~**EDIT dari Rabu, 10 Maret 2021:** Ehh salah deh, bukan 'kelebaran', melainkan saat diklik _Spoiler_ nya, malah ada garis seperti _Border_ yang kerap mengganggu kenyamanan. Seperti pada gambar berikut:~~
+~~**EDIT dari Rabu, 10 Maret 2021:** Ehh salah deh, bukan 'kelebaran', melainkan saat diklik *Spoiler* nya, malah ada garis seperti *Border* yang kerap mengganggu kenyamanan. Seperti pada gambar berikut:~~
 
-![Perhatikan persegi panjang yang ditunjuk anak panah itu. Nah, itu garis _border_ yang saya maksud!](ksnip_20210310-214151.png)
+![Perhatikan persegi panjang yang ditunjuk anak panah itu. Nah, itu garis *border* yang saya maksud!](ksnip_20210310-214151.png)
 
 ~~Ini rencana nya akan saya perbaiki, tapi gak tau kapan waktu nya 🙁~~
 
-**PEMBARUAN Jum'at, 12 Maret 2021:** Masalah di atas sepertinya sudah diselesaikan berdasarkan dari _Commit_ [`f596ffe`](https://github.com/FarrelF/Blog/commit/f596ffe4d389728bdd00ddac042a4aa10bf47b57) di GitHub.
+**PEMBARUAN Jum'at, 12 Maret 2021:** Masalah di atas sepertinya sudah diselesaikan berdasarkan dari *Commit* [`f596ffe`](https://github.com/FarrelF/Blog/commit/f596ffe4d389728bdd00ddac042a4aa10bf47b57) di GitHub.
 
 Dengan selesainya masalah-masalah di atas, bukan berarti saya tidak berniat untuk menambahkan fitur ataupun memperbarui tema, saya akan berusaha untuk menambahkan fitur di blog ini jika saya ingin, tapi itu tidak tahu kapan 🙁
 

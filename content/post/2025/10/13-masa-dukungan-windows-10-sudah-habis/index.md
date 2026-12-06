@@ -41,9 +41,9 @@ Sebuah opsi yang memungkinkan untuk tidak memaksakan diri untuk menggunakan Wind
 
 Ada beberapa solusi yang bisa ditawarkan, yakni sebagai berikut:
 
-### Solusi ke-1: _Upgrade_ Perangkat untuk menggunakan Windows 11 {#solusi-ke1}
+### Solusi ke-1: *Upgrade* Perangkat untuk menggunakan Windows 11 {#solusi-ke1}
 
-Ini adalah solusi paling realistis tanpa memaksakannya di perangkat yang tidak memenuhi syarat, yakni _upgrade_ perangkatmu baik laptop dan komputer desktop agar dapat memenuhi syarat untuk menggunakan Windows 11.
+Ini adalah solusi paling realistis tanpa memaksakannya di perangkat yang tidak memenuhi syarat, yakni *upgrade* perangkatmu baik laptop dan komputer desktop agar dapat memenuhi syarat untuk menggunakan Windows 11.
 
 Jika kamu adalah pengguna laptop, maka sudah saatnya kamu membeli laptop baru yang sistem operasinya sudah memakai Windows 11 dan itu biasanya gratis.
 
@@ -60,7 +60,7 @@ run the Activation troubleshooter."** untuk mengetahui caranya.
 
 Pastikan kamu menggunakan akun Microsoft yang sama dengan yang ada di perangkat lamamu sebelum aktivasi ulang, terutama jika kamu habis instal ulang Windows dan kalau bisa pastikan kalau perangkat lama kamu masih aktif dan belum dihapus, karena transfer lisensi terkadang tidak akan bekerja kalau data-data di perangkat lama kamu terhapus.
 
-Setelah berhasil diaktivasi ulang, baru kamu _upgrade_ ke Windows 11.
+Setelah berhasil diaktivasi ulang, baru kamu *upgrade* ke Windows 11.
 
 ### Solusi ke-2: Gunakan sistem operasi lain {#solusi-ke2}
 
@@ -68,21 +68,21 @@ Ini adalah solusi yang paling realistis jika perangkat kamu tidak memenuhi syara
 
 Sistem operasi lain yang dapat Anda coba adalah GNU/Linux, [ChromeOS Flex](https://chromeos.google/products/chromeos-flex/) atau [FydeOS](https://fydeos.io). Sistem operasi GNU/Linux memiliki banyak sekali distribusi, salah satu contoh yang paling terkenal adalah Ubuntu, Linux Mint, Zorin OS, elementaryOS, dll.
 
-Distribusi GNU/Linux yang saya rekomendasikan salah satunya adalah [Linux Mint](https://linuxmint.com), kenapa? Karena selain mudah digunakan, pengalaman yang baik karena mirip dengan Windows dan banyak fitur, Linux Mint itu merupakan salah satu distribusi yang stabil dan semuanya sudah _out of the box_.
+Distribusi GNU/Linux yang saya rekomendasikan salah satunya adalah [Linux Mint](https://linuxmint.com), kenapa? Karena selain mudah digunakan, pengalaman yang baik karena mirip dengan Windows dan banyak fitur, Linux Mint itu merupakan salah satu distribusi yang stabil dan semuanya sudah *out of the box*.
 
 Karena Linux Mint berbasis Ubuntu LTS yang populer, maka kamu bisa menggunakan komunitas Ubuntu juga kalau kamu perlu bantuan, tapi komunitas Linux Mint terutama forum internasionalnya itu juga sangat aktif. Selain Linux Mint, ada juga [Zorin OS](https://zorin.com/os/) yang tampilannya lebih bagus dan fiturnya lumayan lengkap.
 
 Semua distribusi yang saya sebut di atas menggunakan rilisan stabil, yang mana sebagian besar aplikasi mungkin menggunakan versi yang lebih lama karena lebih jarang diperbarui, kecuali jika distribusi tersebut mengalami peningkatan versi.
 
-Mau distribusi umum yang selalu _up-to-date_ atau yang semua aplikasinya bisa menggunakan versi terbaru? Ada [CachyOS](https://cachyos.org/) yang bisa dibuat _gaming_ juga, dan ini berbasiskan Arch Linux, sehingga menggunakan rilisan bergulir. Atau mau terfokus pada _gaming_ saja? Ada [Bazzite](https://bazzite.gg/) yang memang dikhususkan untuk _gaming_, walau bisa untuk umum tapi ya fokus mereka memang ke situ.
+Mau distribusi umum yang selalu *up-to-date* atau yang semua aplikasinya bisa menggunakan versi terbaru? Ada [CachyOS](https://cachyos.org/) yang bisa dibuat *gaming* juga, dan ini berbasiskan Arch Linux, sehingga menggunakan rilisan bergulir. Atau mau terfokus pada *gaming* saja? Ada [Bazzite](https://bazzite.gg/) yang memang dikhususkan untuk *gaming*, walau bisa untuk umum tapi ya fokus mereka memang ke situ.
 
 Gak mau pake GNU/Linux? Kamu bisa pakai ChromeOS Flex dari Google, FydeOS atau pakai Apple macOS sekalian yang perlu beli perangkat baru juga ujung-ujungnya kalau mau aman.
 
 #### Risiko menggunakan sistem operasi lain
 
-Menggunakan sistem operasi lain bukanlah tanpa kekurangan dan risiko, dengan menggunakan sistem operasi lain artinya kamu harus siap dengan perbedaan antarmuka, pengalaman penggunaan, dukungan _driver_ dan dukungan perangkat lunak yang berbeda ketimbang saat kamu menggunakan Windows untuk sehari-hari.
+Menggunakan sistem operasi lain bukanlah tanpa kekurangan dan risiko, dengan menggunakan sistem operasi lain artinya kamu harus siap dengan perbedaan antarmuka, pengalaman penggunaan, dukungan *driver* dan dukungan perangkat lunak yang berbeda ketimbang saat kamu menggunakan Windows untuk sehari-hari.
 
-Seperti Microsoft Office yang sehari-hari kamu pakai yang tidak bisa, _driver_ tertentu tidak tersedia di sistem operasi baru, dll, sehingga mungkin mempengaruhi kesanggupan sistem operasi dalam mengoperasikan perangkatmu atau komponennya, serta produktivitasmu dalam menggunakannya.
+Seperti Microsoft Office yang sehari-hari kamu pakai yang tidak bisa, *driver* tertentu tidak tersedia di sistem operasi baru, dll, sehingga mungkin mempengaruhi kesanggupan sistem operasi dalam mengoperasikan perangkatmu atau komponennya, serta produktivitasmu dalam menggunakannya.
 
 Ini artinya, kamu harus siap beradaptasi dengan sistem operasi baru kamu dan segala perangkat lunaknya, antarmuka dan pengalamannya yang berbeda ketimbang saat kamu menggunakan Windows 10.
 
@@ -168,7 +168,7 @@ Jadi kalau kamu mau, gunakan Windows 10 IoT Enterprise LTSC saja sekalian yang m
 
 Konsekuensi dan risiko kamu menggunakan ini sama seperti yang ada pada [solusi ke-3][7], bedanya versi LTSC ini masih tetap dapat pembaruan dari Microsoft dengan masa dukungan yang sangat panjang.
 
-Hanya saja ini bukan jaminan bahwa beberapa perangkat lunak lain tidak akan meninggalkan dukungannya terhadap Windows 10 setelah masa dukungan versi biasanya/GAC (_General Availability Channel_) berakhir, karena kebanyakan dari mereka tidak mengikuti kanal LTSC ini dalam pengembangannya.
+Hanya saja ini bukan jaminan bahwa beberapa perangkat lunak lain tidak akan meninggalkan dukungannya terhadap Windows 10 setelah masa dukungan versi biasanya/GAC (*General Availability Channel*) berakhir, karena kebanyakan dari mereka tidak mengikuti kanal LTSC ini dalam pengembangannya.
 
 Jadi kalau kamu menggunakan LTSC, tapi masa dukungan Windows 10 versi biasa/GAC-nya berakhir, maka kemungkinan dukungan perangkat lunak lain juga akan berakhir, jauh atau tidak jauh setelahnya.
 
@@ -178,7 +178,7 @@ Tapi mengingat Windows 10 masih sangat populer, maka kecil kemungkinan pengemban
 
 Itu belum lagi sama kemungkinan perangkat lunak tertentu yang tidak mendukung versi LTSC dari Windows 10 ini. Jadi jika Anda ingin menetap di Windows 10 tanpa terkena masalah kompatibilitas perangkat lunak, maka saran saya gunakan [solusi ke-4][12] terlebih dahulu, baru ikuti solusi ini jika masa dukungannya benar-benar berakhir, yakni tahun 2028.
 
-#### Mengunduh dan melakukan _in-place upgrade_ {#in-place-upgrade-ke-windows10-iot}
+#### Mengunduh dan melakukan *in-place upgrade* {#in-place-upgrade-ke-windows10-iot}
 
 {{< spoiler title="**Tautan untuk mengunduh berkas ISO**" >}}
 
@@ -204,32 +204,32 @@ Anda dapat mengunduh berkas ISO-nya dengan tautan di bawah ini, semua berkas ISO
     - SHA256: `d265df49b30a1477d010c79185a7bc88591a1be4b3eb690c994bed828ea17c00`
   - Tautan: [Buzzheavier](https://buzzheavier.com/4ib5kvl31k4c)
 
-- Windows 10 Enterprise LTSC 2021: (disarankan bagi yang ingin melakukan _in-place upgrade_)
+- Windows 10 Enterprise LTSC 2021: (disarankan bagi yang ingin melakukan *in-place upgrade*)
   - Hash: Silakan kunjungi [My Visual Studio](https://my.visualstudio.com/Downloads) atau [MVS Dump](https://awuctl.github.io/mvs/) untuk mengetahuinya
   - Tautan: [Massgrave (disarankan)](https://massgrave.dev/windows_ltsc_links) | [os.click](https://os.click/en/Windows:Windows_10:2021_LTSC:19044.1288:Enterprise)
 
 {{< / spoiler >}}
 
-Kamu bisa saja memakainya dengan melakukan instal ulang atau instal bersih (_clean install_), tapi di sini saya akan bahas tentang caranya melakukan _in-place upgrade_ ke Windows 10 IoT Enterprise LTSC 2021, yang mana ini tidak akan menghilangkan atau menghapus data dan aplikasi apa pun, karena kalau cuma instal bersih semua orang pasti tahu caranya.
+Kamu bisa saja memakainya dengan melakukan instal ulang atau instal bersih (*clean install*), tapi di sini saya akan bahas tentang caranya melakukan *in-place upgrade* ke Windows 10 IoT Enterprise LTSC 2021, yang mana ini tidak akan menghilangkan atau menghapus data dan aplikasi apa pun, karena kalau cuma instal bersih semua orang pasti tahu caranya.
 
-Cara _in-place upgrade-nya_ berikut di bawah ini:
+Cara *in-place upgrade-nya* berikut di bawah ini:
 
 1. Unduh berkas ISO Windows 10 Enterprise LTSC dengan **arsitektur dan bahasa Windows yang sesuai dengan yang terinstal di sistem kamu** yang tautannya berada di atas, silakan cek terlebih dahulu menggunakan cara berikut sebelum mengunduh:
     - Untuk mengecek bahasa Windows yang terinstal, kamu perlu buka PowerShell sebagai Administrator, lalu eksekusi perintah: `dism /english /online /get-intl | find /i "Default system UI language"`
     - Masih di dalam PowerShell, untuk mengecek arsitektur yang terinstal, eksekusi perintah: `Get-CimInstance -Class Win32_OperatingSystem | select OSArchitecture | Format-List`
 
 2. Klik kanan pada berkas ISO yang diunduh, lalu ke "Open With" -> Windows Explorer
-3. _Drive_ DVD baru akan muncul di Windows Explorer, yang berarti _image_ instalasi telah berhasil dipasang.
+3. *Drive* DVD baru akan muncul di Windows Explorer, yang berarti *image* instalasi telah berhasil dipasang.
 4. Buka Command Prompt sebagai Administrator, lalu eksekusikan perintah berikut:
 
 ```cmd
 reg add "HKLM\SOFTWARE\Microsoft\Windows NT\CurrentVersion" /v EditionID /d IoTEnterpriseS /f
 ```
 
-5. Buka _DVD drive_ itu, lalu jalankan `setup.exe`, lanjutkan terus sampai selesai dan pastikan bahwa kamu tidak mencentang yang berkaitan dengan "Download updates" atau apalah itu yang biasanya agak tersembunyi biar supaya lebih cepat
+5. Buka *DVD drive* itu, lalu jalankan `setup.exe`, lanjutkan terus sampai selesai dan pastikan bahwa kamu tidak mencentang yang berkaitan dengan "Download updates" atau apalah itu yang biasanya agak tersembunyi biar supaya lebih cepat
 6. Pastikan ada tulisan "**Keep personal files and apps**" pada layar terakhir. Kemudian kamu dapat melanjutkan prosesnya sampai akhir
 
-Sepertinya itu saja cara melakukan _in-place upgrade-nya_, Windows akan _me-restart_ komputermu secara otomatis selama beberapa kali dalam prosesnya, tunggu saja sampai selesai.
+Sepertinya itu saja cara melakukan *in-place upgrade-nya*, Windows akan *me-restart* komputermu secara otomatis selama beberapa kali dalam prosesnya, tunggu saja sampai selesai.
 
 Tapi kalau kamu mau instal bersih Windows 10 IoT Enterprise LTSC 2021 dengan bahasa yang berbeda, karena berkas ISO-nya cuma tersedia dalam bahasa Inggris AS maka gunakan berkas ISO Windows 10 Enterprise LTSC dengan bahasa yang kamu pilih untuk instal.
 
@@ -237,7 +237,7 @@ Lalu setelah instalasi selesai, masukkan kunci produk `QPM6N-7J2WJ-P88HH-P3YRH-Y
 
 #### Aktivasi Windows {#aktivasi-windows-10-iot}
 
-Setelah sukses melakukan _in-place upgrade_, habis instal bersih atau mengganti edisinya menjadi Windows 10 IoT Enterprise LTSC 2021, maka Windows-nya belum aktif, ya itu wajar saja karena kamu melakukan peralihan ke Windows 10 IoT Enterprise LTSC yang mana itu beda lisensinya, maka dari itu kamu perlu melakukan aktivasi.
+Setelah sukses melakukan *in-place upgrade*, habis instal bersih atau mengganti edisinya menjadi Windows 10 IoT Enterprise LTSC 2021, maka Windows-nya belum aktif, ya itu wajar saja karena kamu melakukan peralihan ke Windows 10 IoT Enterprise LTSC yang mana itu beda lisensinya, maka dari itu kamu perlu melakukan aktivasi.
 
 Untuk melakukan itu secara gratis, Anda perlu menggunakan Microsoft Activation Scripts (MAS) dari [Massgrave](https://massgrave.dev) untuk itu, silakan ikuti instruksi yang ada di sana untuk membuka skripnya.
 
@@ -247,7 +247,7 @@ Jika Windows-nya sudah aktif dengan cara di atas, maka kamu bisa menautkan lisen
 
 Hal itu tidak mungkin dilakukan jika kamu menggunakan aktivator macam KMSpico yang ketinggalan jaman itu, karena pengembangnya sudah sangat lama tidak mengembangkannya kembali.
 
-Seperti inilah cara melakukan _in-place upgrade_ ke Windows 10 IoT Enterprise LTSC 2021 dan cara mengaktifkannya. Tentu saja solusi ini jelas illegal, jadi kalau kamu merasa tidak sanggup menghadapi risiko legalitas, maka solusi ini jelas bukan buat kamu.
+Seperti inilah cara melakukan *in-place upgrade* ke Windows 10 IoT Enterprise LTSC 2021 dan cara mengaktifkannya. Tentu saja solusi ini jelas illegal, jadi kalau kamu merasa tidak sanggup menghadapi risiko legalitas, maka solusi ini jelas bukan buat kamu.
 
 ## Paksa pakai Windows 11
 
@@ -255,19 +255,19 @@ Sebuah opsi yang memungkinkan untuk memaksakan diri menggunakan Windows 11 di pe
 
 Namun, dengan ini juga, maka perangkat lunak dan gim tertentu, terutama yang mewajibkan syarat minimum Windows 11 biasa seperti TPM 2.0 dan Secure Boot itu tidak dapat dijalankan. Contohnya Valorant yang mensyaratkan TPM 2.0 dan Secure Boot agar dapat dimainkan oleh pengguna Windows 11, sedangkan pengguna Windows 10 masih bisa memainkannya tanpa perlu memenuhi kedua syarat itu.
 
-Jadi kalau memaksa pakai Windows 11, maka Anda harus siap dengan konsekuensi yang akan dihadapi ke depannya, seperti masalah kompatibilitas perangkat lunak dan _driver_ perangkat keras yang akan Anda hadapi ke depannya.
+Jadi kalau memaksa pakai Windows 11, maka Anda harus siap dengan konsekuensi yang akan dihadapi ke depannya, seperti masalah kompatibilitas perangkat lunak dan *driver* perangkat keras yang akan Anda hadapi ke depannya.
 
 Ada beberapa solusi yang bisa ditawarkan untuk paksa pakai Windows 11, yakni sebagai berikut:
 
-### Solusi ke-6: _Bypass_ (hampir) semua persyaratan minimal Windows 11 {#solusi-ke6}
+### Solusi ke-6: *Bypass* (hampir) semua persyaratan minimal Windows 11 {#solusi-ke6}
 
-Kamu dapat menginstal/maksa pakai Windows 11 dengan _mem-bypass_ hampir semua persyaratan minimal Windows 11, termasuk TPM 2.0, RAM >= 4 GB, Secure Boot dan UEFI.
+Kamu dapat menginstal/maksa pakai Windows 11 dengan *mem-bypass* hampir semua persyaratan minimal Windows 11, termasuk TPM 2.0, RAM >= 4 GB, Secure Boot dan UEFI.
 
-Ada beberapa opsi yang bisa dilakukan, seperti membuat _bootable_ dengan [Rufus](https://rufus.ie) yang memiliki fitur tersebut atau menggunakan [penghasil berkas `autounattended.xml`](https://schneegans.de/windows/unattend-generator/) yang berkas tersebut diletakkan ke dalam _root drive_ dari media _bootable_ (misalnya: `E:\`) atau ke dalam ISO Windows.
+Ada beberapa opsi yang bisa dilakukan, seperti membuat *bootable* dengan [Rufus](https://rufus.ie) yang memiliki fitur tersebut atau menggunakan [penghasil berkas `autounattended.xml`](https://schneegans.de/windows/unattend-generator/) yang berkas tersebut diletakkan ke dalam *root drive* dari media *bootable* (misalnya: `E:\`) atau ke dalam ISO Windows.
 
 Selain itu, ada juga beberapa cara lainnya dari Windows 11 Forum yang dapat Anda baca [di sini](https://www.elevenforum.com/t/bypass-windows-11-system-requirements-on-unsupported-pc.1989/).
 
-Dengan ini, kamu tetap dapat _meng-upgrade_ sistem operasimu ke Windows 11 tanpa harus memenuhi syarat minimal, tapi bukan berarti tanpa konsekuensi apa pun. Selain kompatibilitas dengan perangkat lunak dan gim tertentu, konsekuensinya adalah bisa jadi ke depannya kamu tidak akan mendapatkan pembaruan fitur (_Feature update_) karena perangkatmu tidak memenuhi syarat untuk menginstal Windows 11 itu sendiri, tapi pembaruan kumulatif (_Cumulative update_) masih bisa kamu dapatkan setiap bulannya.
+Dengan ini, kamu tetap dapat *meng-upgrade* sistem operasimu ke Windows 11 tanpa harus memenuhi syarat minimal, tapi bukan berarti tanpa konsekuensi apa pun. Selain kompatibilitas dengan perangkat lunak dan gim tertentu, konsekuensinya adalah bisa jadi ke depannya kamu tidak akan mendapatkan pembaruan fitur (*Feature update*) karena perangkatmu tidak memenuhi syarat untuk menginstal Windows 11 itu sendiri, tapi pembaruan kumulatif (*Cumulative update*) masih bisa kamu dapatkan setiap bulannya.
 
 ### Solusi ke-7: Pakai Windows 11 IoT Enterprise 25H2/LTSC 2024 {#solusi-ke7}
 
@@ -284,9 +284,9 @@ Meski Microsoft tidak terlalu peduli soal ini, terutama untuk pengguna rumahan d
 Jadi, segala risiko apa pun yang akan Anda hadapi ke depan setelah mengikuti cara di bawah ini, silakan tanggung sendiri.
 {{< / info >}}
 
-Kamu bisa memakai Windows 11 IoT Enterprise yang secara resmi mereka tidak mensyaratkan TPM 2.0, UEFI dan Secure Boot sejak tahun 2024 yang lalu, serta tidak adanya pemblokiran CPU atau prosesor tertentu sehingga kamu dapat menggunakan Windows 11 tanpa harus _bypass_ ini-itu yang berakibat pada tidak dapatnya pembaruan fitur atau malah bisa jadi Microsoft memblokir pembaruan hanya karena perangkatnya tidak didukung oleh Windows 11 versi biasa.
+Kamu bisa memakai Windows 11 IoT Enterprise yang secara resmi mereka tidak mensyaratkan TPM 2.0, UEFI dan Secure Boot sejak tahun 2024 yang lalu, serta tidak adanya pemblokiran CPU atau prosesor tertentu sehingga kamu dapat menggunakan Windows 11 tanpa harus *bypass* ini-itu yang berakibat pada tidak dapatnya pembaruan fitur atau malah bisa jadi Microsoft memblokir pembaruan hanya karena perangkatnya tidak didukung oleh Windows 11 versi biasa.
 
-Sebenarnya ini adalah sebuah edisi sistem operasi yang ditujukan untuk perusahaan yang berkaitan dengan IoT (_Internet of Things_), tapi secara biner mereka sama dengan Windows edisi biasanya, sehingga tidak ada kompatibilitas perangkat lunak yang dikorbankan hanya karena dia 'IoT'.
+Sebenarnya ini adalah sebuah edisi sistem operasi yang ditujukan untuk perusahaan yang berkaitan dengan IoT (*Internet of Things*), tapi secara biner mereka sama dengan Windows edisi biasanya, sehingga tidak ada kompatibilitas perangkat lunak yang dikorbankan hanya karena dia 'IoT'.
 
 Jadi, kalau kamu adalah pengguna rumahan yang ingin menggunakannya, maka bisa-bisa saja dan kamu tetap bisa menjalankan aplikasi kamu sehari-hari seperti biasanya kalau kamu menggunakan sistem operasi tersebut.
 
@@ -298,24 +298,24 @@ tl;dr: Jika kamu tidak yakin, saran saya jauhi LTSC dan pilihlah kanal biasa bes
 
 Microsoft merilis Windows dengan 2 kanal layanan yang berbeda, yakni sebagai berikut:
 
-1. **GAC** (_General Availability Channel_)
+1. **GAC** (*General Availability Channel*)
     - Ini adalah kanal umum dari Windows untuk konsumen umum, yang bisa kamu sebut sebagai "Windows biasa"
     - Bisa ditujukan untuk semua orang dan golongan, termasuk pengguna rumahan, institusi, organisasi atau bahkan perusahaan (tergantung edisi)
     - Contoh edisi yang ada di dalam kanal ini adalah: Home, Home Single Language, Pro, Pro for Workstation, Enterprise, IoT Enterprise dan Education
     - Biasanya sudah termasuk Microsoft Store dan kebanyakan aplikasi UWP lainnya
-    - Masa dukungan maksimum dalam _build_ yang sama adalah 2 tahun untuk edisi konsumen atau 3 tahun untuk edisi perusahaan
-    - Harus menginstal pembaruan fitur (_Feature update_) untuk memperpanjang masa dukungan, bisa diinstal melalui Windows Update
+    - Masa dukungan maksimum dalam *build* yang sama adalah 2 tahun untuk edisi konsumen atau 3 tahun untuk edisi perusahaan
+    - Harus menginstal pembaruan fitur (*Feature update*) untuk memperpanjang masa dukungan, bisa diinstal melalui Windows Update
     - Ini adalah kanal layanan utama, yang mana perangkat lunak dan gim lain biasanya mengikuti kanal ini dalam pengembangannya
 
-2. **LTSC** (_Long-term Servicing Channel_)
-    - Ini adalah kanal jangka panjang dari Windows (mungkin istilah ini berlaku untuk perangkat lunak lain, seperti Microsoft Office), sebelumnya dikenal sebagai **LTSB** (_Long-term Servicing Branch_)
+2. **LTSC** (*Long-term Servicing Channel*)
+    - Ini adalah kanal jangka panjang dari Windows (mungkin istilah ini berlaku untuk perangkat lunak lain, seperti Microsoft Office), sebelumnya dikenal sebagai **LTSB** (*Long-term Servicing Branch*)
     - Kanal ini dirancang untuk perangkat yang fungsionalitas dan fiturnya harus tetap konstan dari waktu ke waktu, seperti sistem medis, perangkat pengontrol industri, mesin ATM, mesin kasir dan perangkat kontrol lalu lintas udara
     - Sudah jelas kalau kanal ini ditujukan untuk institusi, organisasi atau perusahaan dengan kebutuhan khusus
     - Contoh edisi yang ada di dalam kanal ini adalah: Enterprise LTSC dan IoT Enterprise LTSC
     - Tidak termasuk Microsoft Store dan tidak memiliki sebagian besar aplikasi UWP bawaan (Catatan: Jika kamu instal bersih)
-    - Masa dukungan maksimum dalam _build_ yang sama adalah 5 tahun untuk Enterprise LTSC atau 10 tahun untuk IoT Enterprise LTSC
-    - _Build_ terbaru dari kanal ini dirilis 3-4 tahun sekali dan kamu tidak bisa memperbaruinya melalui Windows Update, seperti halnya kamu melakukan pembaruan fitur (_Feature update_) di dalam kanal GAC
-    - Ini bukanlah kanal layanan utama, yang mana perangkat lunak dan gim lain tidak mengikuti kanal ini. Sebagai contoh, peramban web dan gim mungkin tidak akan memberikan masa dukungan dari 5 sampai 10 tahun di dalam _build_ Windows yang sama, kecuali mereka menyediakan kanal jangka panjangnya yang itu pun hanya mencakup pembaruan perbaikan saja
+    - Masa dukungan maksimum dalam *build* yang sama adalah 5 tahun untuk Enterprise LTSC atau 10 tahun untuk IoT Enterprise LTSC
+    - *Build* terbaru dari kanal ini dirilis 3-4 tahun sekali dan kamu tidak bisa memperbaruinya melalui Windows Update, seperti halnya kamu melakukan pembaruan fitur (*Feature update*) di dalam kanal GAC
+    - Ini bukanlah kanal layanan utama, yang mana perangkat lunak dan gim lain tidak mengikuti kanal ini. Sebagai contoh, peramban web dan gim mungkin tidak akan memberikan masa dukungan dari 5 sampai 10 tahun di dalam *build* Windows yang sama, kecuali mereka menyediakan kanal jangka panjangnya yang itu pun hanya mencakup pembaruan perbaikan saja
 
 **Alasan menggunakan LTSC**:
 
@@ -326,28 +326,28 @@ Microsoft merilis Windows dengan 2 kanal layanan yang berbeda, yakni sebagai ber
 
 **Alasan tidak menggunakan LTSC**:
 
-- Seperti yang dijelaskan di atas, gim dan perangkat lunak lain mungkin tidak mendukung LTSC ini setelah _build_ yang sama mencapai akhir masa pakainya di GAC, kecuali perangkat lunak tersebut memiliki kanal jangka panjangnya yang itu pun hanya pembaruan perbaikan saja
+- Seperti yang dijelaskan di atas, gim dan perangkat lunak lain mungkin tidak mendukung LTSC ini setelah *build* yang sama mencapai akhir masa pakainya di GAC, kecuali perangkat lunak tersebut memiliki kanal jangka panjangnya yang itu pun hanya pembaruan perbaikan saja
 - Jika kamu instal bersih dengan LTSC, maka beberapa gim mungkin tidak berfungsi sebagaimana mestinya, untuk itu kamu perlu menginstal Microsoft Store dan aplikasi Xbox secara manual
-- Jika Anda menggunakan perangkat keras baru, maka dikhawatirkan perangkat keras tersebut tidak sepenuhnya didukung oleh _build_ LTSC yang sudah berumur 2-3 tahun (versi baru LTSC dirilis setiap 3 tahun sekali)
+- Jika Anda menggunakan perangkat keras baru, maka dikhawatirkan perangkat keras tersebut tidak sepenuhnya didukung oleh *build* LTSC yang sudah berumur 2-3 tahun (versi baru LTSC dirilis setiap 3 tahun sekali)
 - Anda mungkin akan melewatkan fitur-fitur baru yang ditambahkan di GAC yang tidak tersedia di LTSC
 
 **Salah paham mengenai LTSC**:
 
 - LTSC itu cepat
 
-    Lebih tepat kalau disebut 'lebih ringan', karena penggunaan RAM yang lebih sedikit. Kenapa? Karena tidak banyak aplikasi UWP yang berjalan di latar belakang dan juga aplikasi UWP itu sendiri. Ini hanya berlaku jika Anda menginstal bersih Windows dengan kanal LTSC, kalau memilih _in-place upgrade_ dari kanal GAC maka jatuhnya ya sama saja.
+    Lebih tepat kalau disebut 'lebih ringan', karena penggunaan RAM yang lebih sedikit. Kenapa? Karena tidak banyak aplikasi UWP yang berjalan di latar belakang dan juga aplikasi UWP itu sendiri. Ini hanya berlaku jika Anda menginstal bersih Windows dengan kanal LTSC, kalau memilih *in-place upgrade* dari kanal GAC maka jatuhnya ya sama saja.
 
-    Kamu bisa mendapatkan hasil yang kurang lebih sama di kanal GAC secara penggunaan RAM dengan [mematikan aplikasi](https://www.elevenforum.com/t/enable-or-disable-background-apps-in-windows-11.923/) di latar belakang dan aplikasi _start-up_, lalu _restart_ komputernya setelah itu untuk merasakan perbedaannya
+    Kamu bisa mendapatkan hasil yang kurang lebih sama di kanal GAC secara penggunaan RAM dengan [mematikan aplikasi](https://www.elevenforum.com/t/enable-or-disable-background-apps-in-windows-11.923/) di latar belakang dan aplikasi *start-up*, lalu *restart* komputernya setelah itu untuk merasakan perbedaannya
 
 - LTSC itu mengutamakan privasi
 
-    Sayangnya tidak juga, sama saja dengan edisi Windows lain. Hanya saja untuk edisi perusahaan (_Enterprise_) dari Windows (termasuk LTSC), kamu benar-benar sepenuhnya bisa menonaktifkan telemetrinya cukup [menggunakan Group Policy Editor](https://gist.github.com/ave9858/a2153957afb053f7d0e7ffdd6c3dcb89) saja
+    Sayangnya tidak juga, sama saja dengan edisi Windows lain. Hanya saja untuk edisi perusahaan (*Enterprise*) dari Windows (termasuk LTSC), kamu benar-benar sepenuhnya bisa menonaktifkan telemetrinya cukup [menggunakan Group Policy Editor](https://gist.github.com/ave9858/a2153957afb053f7d0e7ffdd6c3dcb89) saja
 
 {{< / spoiler >}}
 
 Yang jelas, IoT Enterprise LTSC ini memiliki masa dukungan yang paling panjang ketimbang LTSC biasa, yakni sampai 10 Oktober 2034. Selain itu, untuk versi LTSC-nya ini memiliki persyaratan RAM minimum yang tergolong ringan, yakni sebesar 2 GB, sedangkan kanal GAC-nya minimum 4 GB.
 
-#### Mengunduh dan melakukan _in-place upgrade_ {#in-place-upgrade-ke-windows11-iot}
+#### Mengunduh dan melakukan *in-place upgrade* {#in-place-upgrade-ke-windows11-iot}
 
 {{< spoiler title="**Tautan untuk mengunduh berkas ISO (Kanal GAC)**" >}}
 
@@ -374,7 +374,7 @@ Anda dapat mengunduh berkas ISO Windows IoT Enterprise kanal GAC dengan tautan d
     - SHA256: `de28a746bad8879b680aaf6a2e2993bf80aaad23904e0acc449815ada5c90107`
   - Tautan: [Buzzheavier](https://buzzheavier.com/o7s7cmyze7tz)
 
-- Windows 11 25H2 - Pembaruan Juli 2026 (26200.8875): (disarankan bagi yang ingin melakukan _in-place upgrade_)
+- Windows 11 25H2 - Pembaruan Juli 2026 (26200.8875): (disarankan bagi yang ingin melakukan *in-place upgrade*)
   - Hash: Silakan kunjungi [Files RG-Adguard](https://files.rg-adguard.net/language/65784273-6b6b-3ab3-a7e4-4075f8b8c691), [MVS Dump](https://awuctl.github.io/mvs/) atau tautan Microsoft Software Download untuk mengetahuinya
   - Tautan: [Massgrave](https://massgrave.dev/windows_11_links)
 
@@ -411,23 +411,23 @@ Anda dapat mengunduh berkas ISO Windows IoT Enterprise kanal LTSC dengan tautan 
     - SHA256: `f8f068cdc90c894a55d8c8530db7c193234ba57bb11d33b71383839ac41246b4`
   - Tautan: [Buzzheavier](https://buzzheavier.com/i44xrak0z5o5)
 
-- Windows 11 Enterprise LTSC 2024: (disarankan bagi yang ingin melakukan _in-place upgrade_)
+- Windows 11 Enterprise LTSC 2024: (disarankan bagi yang ingin melakukan *in-place upgrade*)
   - Hash: Silakan kunjungi [My Visual Studio](https://my.visualstudio.com/Downloads) atau [MVS Dump](https://awuctl.github.io/mvs/) untuk mengetahuinya
   - Tautan: [Massgrave (disarankan)](https://massgrave.dev/windows_ltsc_links) | [os.click](https://os.click/en/Windows:Windows_11:2024_LTSC:26100.1742:Enterprise)
 
 {{< / spoiler >}}
 
-Kamu bisa saja memakainya dengan melakukan instal ulang atau instal bersih (_clean install_), tapi di sini saya akan bahas tentang caranya melakukan _in-place upgrade_ ke Windows 11 IoT Enterprise, yang mana ini tidak akan menghilangkan atau menghapus data dan aplikasi apa pun, karena kalau cuma instal bersih semua orang pasti tahu caranya.
+Kamu bisa saja memakainya dengan melakukan instal ulang atau instal bersih (*clean install*), tapi di sini saya akan bahas tentang caranya melakukan *in-place upgrade* ke Windows 11 IoT Enterprise, yang mana ini tidak akan menghilangkan atau menghapus data dan aplikasi apa pun, karena kalau cuma instal bersih semua orang pasti tahu caranya.
 
-Cara _in-place upgrade-nya_ berikut di bawah ini:
+Cara *in-place upgrade-nya* berikut di bawah ini:
 
 1. Unduh berkas ISO Windows 11 biasa (untuk ke Windows 11 IoT Enterprise 25H2) atau Windows 11 Enterprise LTSC (untuk ke Windows 11 IoT Enterprise LTSC 2024) dengan **arsitektur dan bahasa Windows yang sesuai dengan yang terinstal di sistem kamu** yang tautannya berada di atas, silakan cek terlebih dahulu menggunakan cara berikut sebelum mengunduh:
     - Untuk mengecek bahasa Windows yang terinstal, kamu perlu buka PowerShell sebagai Administrator, lalu eksekusi perintah: `dism /english /online /get-intl | find /i "Default system UI language"`
     - Masih di dalam PowerShell, untuk mengecek arsitektur yang terinstal, eksekusi perintah: `Get-CimInstance -Class Win32_OperatingSystem | select OSArchitecture | Format-List`
 
 2. Klik kanan pada berkas ISO yang diunduh, lalu ke "Open With" -> Windows Explorer
-3. _Drive_ DVD baru akan muncul di Windows Explorer, yang berarti _image_ instalasi telah berhasil dipasang.
-4. Buka Command Prompt sebagai Administrator, lalu eksekusikan perintah berikut untuk melakukan _in-place upgrade_ ke Windows 11 IoT Enterprise 25H2:
+3. *Drive* DVD baru akan muncul di Windows Explorer, yang berarti *image* instalasi telah berhasil dipasang.
+4. Buka Command Prompt sebagai Administrator, lalu eksekusikan perintah berikut untuk melakukan *in-place upgrade* ke Windows 11 IoT Enterprise 25H2:
 
 ```cmd
 reg add "HKLM\SOFTWARE\Microsoft\Windows NT\CurrentVersion" /v EditionID /d IoTEnterprise /f
@@ -439,14 +439,14 @@ Atau, berikut kalau mau ke kanal LTSC-nya:
 reg add "HKLM\SOFTWARE\Microsoft\Windows NT\CurrentVersion" /v EditionID /d IoTEnterpriseS /f
 ```
 
-5. Buka _DVD drive_ itu, lalu jalankan `setup.exe`, lanjutkan terus sampai selesai dan pastikan bahwa kamu tidak mencentang yang berkaitan dengan "Download updates" atau apalah itu yang biasanya agak tersembunyi biar supaya lebih cepat
+5. Buka *DVD drive* itu, lalu jalankan `setup.exe`, lanjutkan terus sampai selesai dan pastikan bahwa kamu tidak mencentang yang berkaitan dengan "Download updates" atau apalah itu yang biasanya agak tersembunyi biar supaya lebih cepat
 6. Pastikan ada tulisan "**Keep personal files and apps**" pada layar terakhir. Kemudian kamu dapat melanjutkan prosesnya sampai akhir
 
-Sepertinya itu saja cara melakukan _in-place upgrade-nya_, Windows akan _me-restart_ komputermu secara otomatis selama beberapa kali dalam prosesnya, tunggu saja sampai selesai.
+Sepertinya itu saja cara melakukan *in-place upgrade-nya*, Windows akan *me-restart* komputermu secara otomatis selama beberapa kali dalam prosesnya, tunggu saja sampai selesai.
 
 Tapi, kalau kamu mau instal bersih Windows 11 IoT Enterprise dengan bahasa yang berbeda, sedangkan berkas ISO-nya (baik GAC maupun LTSC-nya) hanya tersedia dalam bahasa Inggris AS, kamu bisa gunakan berkas ISO Windows 11 biasa untuk kanal GAC atau Windows 11 Enterprise LTSC untuk kanal LTSC dengan bahasa yang kamu pilih untuk instal.
 
-Saat membuat media _bootable_ dengan Rufus, pastikan kamu tidak mencentang atau menggunakan _bypass_ apa pun, karena itu tidak berguna. Setelah dibuatkan _bootable-nya_ dengan Rufus, navigasikan ke folder `sources` di dalam media _bootable_ yang Anda buat, lalu buatlah sebuah berkas yang bernama `PID.txt` dengan isi berikut:
+Saat membuat media *bootable* dengan Rufus, pastikan kamu tidak mencentang atau menggunakan *bypass* apa pun, karena itu tidak berguna. Setelah dibuatkan *bootable-nya* dengan Rufus, navigasikan ke folder `sources` di dalam media *bootable* yang Anda buat, lalu buatlah sebuah berkas yang bernama `PID.txt` dengan isi berikut:
 
 Untuk kanal GAC (Windows 11 IoT Enterprise 25H2):
 
@@ -462,11 +462,11 @@ Untuk kanal LTSC (Windows 11 IoT Enterprise LTSC 2024):
 Value=CGK42-GYN6Y-VD22B-BX98W-J8JXD
 ```
 
-Simpan berkasnya, lalu mulai instal bersih Windows-nya, maka secara otomatis Setup Windows akan mengambil edisi IoT Enterprise, jadi kamu tetap bisa menginstal Windows 11 secara resmi meski perangkatmu tidak mendukung tanpa perlu menggunakan fitur _bypass_ dari Rufus.
+Simpan berkasnya, lalu mulai instal bersih Windows-nya, maka secara otomatis Setup Windows akan mengambil edisi IoT Enterprise, jadi kamu tetap bisa menginstal Windows 11 secara resmi meski perangkatmu tidak mendukung tanpa perlu menggunakan fitur *bypass* dari Rufus.
 
 #### Aktivasi Windows {#aktivasi-windows-11-iot}
 
-Setelah sukses melakukan _in-place upgrade_ atau habis instal bersih, maka Windows-nya belum aktif, ya itu wajar saja karena kamu melakukan peralihan yang mana itu jauh sekali perbedaan lisensinya, maka dari itu kamu perlu melakukan aktivasi.
+Setelah sukses melakukan *in-place upgrade* atau habis instal bersih, maka Windows-nya belum aktif, ya itu wajar saja karena kamu melakukan peralihan yang mana itu jauh sekali perbedaan lisensinya, maka dari itu kamu perlu melakukan aktivasi.
 
 Untuk melakukan itu secara gratis, Anda perlu menggunakan Microsoft Activation Scripts (MAS) dari [Massgrave](https://massgrave.dev) untuk itu, silakan ikuti instruksi yang ada di sana untuk membuka skripnya.
 
@@ -474,7 +474,7 @@ Setelah skripnya berhasil dibuka, pastikan kamu pilih `HWID` agar dapat mengakti
 
 Jika Windows-nya sudah aktif dengan cara di atas, maka kamu bisa menautkan lisensi Windows tersebut dengan akun Microsoft kamu, artinya kamu punya lisensi digital atas Windows 11 kamu.
 
-Seperti inilah cara melakukan _in-place upgrade_ ke Windows 11 IoT Enterprise dan cara mengaktifkannya. Tentu saja solusi ini jelas illegal, jadi kalau kamu merasa tidak sanggup menghadapi risiko legalitas, maka solusi ini jelas bukan buat kamu.
+Seperti inilah cara melakukan *in-place upgrade* ke Windows 11 IoT Enterprise dan cara mengaktifkannya. Tentu saja solusi ini jelas illegal, jadi kalau kamu merasa tidak sanggup menghadapi risiko legalitas, maka solusi ini jelas bukan buat kamu.
 
 Ya sudah, semua pembahasan di artikel ini sudah selesai, kamu bisa akhiri saja sampai sini jika Anda tidak mempunyai keluhan/pertanyaan apa pun.
 
@@ -484,7 +484,7 @@ Namun, jika Anda memiliki pertanyaan, maka ada baiknya baca terlebih dahulu bagi
 
 ### Pertanyaan ke-1: Bagaimana jika solusi ke-1 mengenai transfer lisensi ini gagal? {#pertanyaan-ke1}
 
-**Jawab:** Pastikan bahwa perangkat lamamu tidak dipindahtangankan terlebih dahulu ke orang lain ataupun menghapus data-data di perangkat lamanya, termasuk memutuskan hubungan (_unlink_) akun Microsoft kamu dari perangkat lamamu agar transfer lisensinya berjalan dengan lancar.
+**Jawab:** Pastikan bahwa perangkat lamamu tidak dipindahtangankan terlebih dahulu ke orang lain ataupun menghapus data-data di perangkat lamanya, termasuk memutuskan hubungan (*unlink*) akun Microsoft kamu dari perangkat lamamu agar transfer lisensinya berjalan dengan lancar.
 
 Selain itu, gunakan akun Microsoft yang sama dengan akun yang berada di perangkat lamamu, jika akunnya berbeda jelas tidak bisa.
 
@@ -504,7 +504,7 @@ Tidak disarankan untuk membeli lisensi dengan harga miring di situs lokapasar (c
 
 **Jawab:** Karena dengan kamu membeli lisensi tersebut, maka sebagian besar uang yang kamu bayar belum tentu sampai ke Microsoft sepenuhnya, terlebih jenis lisensi yang dijual itu adalah **Volume** yang mana ini digunakan oleh perusahaan, tidak diperbolehkan digunakan untuk pribadi kalau kamu adalah orang yang menghargai pengembang perangkat lunak.
 
-Biasanya kunci produk yang dijual tersebut didapatkan dari MVS (My Visual Studio) yang sebenarnya untuk tujuan pengujian semata, "impor" kunci produk dari lokapasar luar negeri, atau melakukan pencucian uang dengan membuat perusahaan fiktif, lalu mendaftarkan perusahaan tersebut agar bisa mendapatkan lisensi "Volume" yang jauh lebih murah. Selain itu, ada juga lisensi yang beneran asli, tapi didapatkan dengan cara yang haram, contohnya _carding_.
+Biasanya kunci produk yang dijual tersebut didapatkan dari MVS (My Visual Studio) yang sebenarnya untuk tujuan pengujian semata, "impor" kunci produk dari lokapasar luar negeri, atau melakukan pencucian uang dengan membuat perusahaan fiktif, lalu mendaftarkan perusahaan tersebut agar bisa mendapatkan lisensi "Volume" yang jauh lebih murah. Selain itu, ada juga lisensi yang beneran asli, tapi didapatkan dengan cara yang haram, contohnya *carding*.
 
 Kalau kamu membeli itu, maka artinya kamu telah menyumbangkan sebagian besar uang kamu ke penjual dan uangnya menjadi penggerak buat penjual untuk menipu banyak orang dan kejahatan lainnya, jatuhnya yang kamu lakukan malah jauh lebih parah ketimbang orang yang membajak perangkat lunak itu sendiri.
 
@@ -527,7 +527,7 @@ Jadi kalau kamu masih menggunakan Windows dan kamu gak mau membeli perangkat bar
 
 Itu saja pilihannya. Kalau mau komputermu pakai OS yang legal dan gratis sepenuhnya ya pakai sistem operasi lain lah! Ada itu GNU/Linux dan sistem operasi lain yang bisa kamu coba.
 
-**Tapi kenapa kok Windows-nya masih bisa dipake?** Ya karena untuk memperbesar pangsa pasar (_marketshare_) agar Windows dan ekosistem Microsoft dikenal oleh banyak orang, dengan memakai Windows saja kamu telah menyumbang pangsa pasar ke korporat besar agar mereka melirik Windows dan ekosistem Microsoft-nya, terlepas dari apakah Windows-nya diaktifkan atau tidak, diaktifkan pakai apa, lisensi yang digunakan legal atau tidak, dll.
+**Tapi kenapa kok Windows-nya masih bisa dipake?** Ya karena untuk memperbesar pangsa pasar (*marketshare*) agar Windows dan ekosistem Microsoft dikenal oleh banyak orang, dengan memakai Windows saja kamu telah menyumbang pangsa pasar ke korporat besar agar mereka melirik Windows dan ekosistem Microsoft-nya, terlepas dari apakah Windows-nya diaktifkan atau tidak, diaktifkan pakai apa, lisensi yang digunakan legal atau tidak, dll.
 
 Mayoritas keuntungan Microsoft itu dari pihak korporat, seperti Azure, OEM, layanan Microsoft 365 dan Windows untuk korporat, Visual Studio, dll, ada pun dari pengguna individual ya dari langganan itu, misalnya layanan Xbox (Xbox Game Pass, Xbox Cloud Gaming, dll), Microsoft 365, dll.
 
@@ -539,45 +539,45 @@ Kalau mereka membatasi hampir semua fiturnya dan melakukan razia ke penggunanya 
 
 **Jawab:** Kalau kamu merupakan pengguna kasual yang setiap hari cuma menjelajah internet, menikmati hiburan yang disediakan di komputer (entah itu menonton film, bermain gim, dll) atau mengerjakan tugas di PC mungkin bakalan aman untuk saat ini, selama kamu:
 
-- Tidak menonaktifkan _Antivirus_ dan _Firewall_
-- Tidak mematikan fitur UAC (_User Account Control_)
-- Tidak sembarangan memberikan akses Administrator ke orang lain (cth. Selalu gunakan tipe "Standard" saat membuat pengguna/_User_ di Windows, bukan "Administrator", terutama untuk orang lain selain dirimu)
+- Tidak menonaktifkan *Antivirus* dan *Firewall*
+- Tidak mematikan fitur UAC (*User Account Control*)
+- Tidak sembarangan memberikan akses Administrator ke orang lain (cth. Selalu gunakan tipe "Standard" saat membuat pengguna/*User* di Windows, bukan "Administrator", terutama untuk orang lain selain dirimu)
 - Versi definisi antivirus-mu selalu yang terbaru atau selalu diperbarui
 - Mempertebal perlindungannya jika menggunakan Windows Defender, dengan cara berikut:
-  - Minimal aktifkan fitur **"Controlled folder access"** agar melindungi berkas-berkas penting kamu dari _malware_ dengan memblokir segala perubahan dari aplikasi yang tidak terpercaya
+  - Minimal aktifkan fitur **"Controlled folder access"** agar melindungi berkas-berkas penting kamu dari *malware* dengan memblokir segala perubahan dari aplikasi yang tidak terpercaya
   - Bila memungkinkan, aktifkan semua fitur proteksi di dalam **"Core isolation"** untuk melindungi perangkatmu dengan melindungi kernel Windows
-  - Untuk penebalan (_hardening_) lebih lanjut, kamu bisa pakai [DefenderUI](https://www.defenderui.com), versi gratisnya cukup untuk pengguna rumahan
+  - Untuk penebalan (*hardening*) lebih lanjut, kamu bisa pakai [DefenderUI](https://www.defenderui.com), versi gratisnya cukup untuk pengguna rumahan
 - Perangkat lunak (termasuk peramban web) yang kamu gunakan selalu yang terbaru, meski itu adalah pembaruan keamanan
 - Memasang pemblokir iklan di peramban web (seperti uBlock Origin) dan memperbarui daftar-daftarnya
 - Menonaktifkan protokol jaringan yang usang di Windows kamu, seperti NetBIOS dan SMBv1
 - Selektif dalam mencolok penyimpanan eksternal dan menggunakan jaringan lokal
 - Selektif dalam menentukan folder yang akan dibagikan ke jaringan lokal beserta hak aksesnya
-- Selektif dalam memilih jenis jaringan yang terkoneksi (antara jaringan publik atau privat). Kalau kamu menggunakan laptop, pastikan _Public network_ (Jaringan publik) terpilih, terutama setiap kali terkoneksi dengan jaringan yang bukan berasal dari tempat tinggal sendiri/rumah
+- Selektif dalam memilih jenis jaringan yang terkoneksi (antara jaringan publik atau privat). Kalau kamu menggunakan laptop, pastikan *Public network* (Jaringan publik) terpilih, terutama setiap kali terkoneksi dengan jaringan yang bukan berasal dari tempat tinggal sendiri/rumah
 - Selektif dalam menginstal perangkat lunak dan membuka sebuah aplikasi
 
 Seberapa amannya untuk ke depan saya tidak tahu secara pasti, tapi mengingat Windows-mu tidak mendapatkan pembaruan setelah masa dukungannya berakhir, maka saya tidak dapat menjamin bahwa ke depan akan aman walau kamu sudah melakukan semua hal di atas, karena eksploitasi celah keamanan di Windows selalu berkembang.
 
 Jadi, disarankan untuk mengaktifkan ESU di Windows 10 kamu agar tetap mendapatkan pembaruan dengan minimum 1 tahun yang bisa kamu dapatkan secara gratis. Tapi, kamu masih bisa mengabaikan ini dengan menganggap kalau sistemnya aman-aman saja.
 
-### Pertanyaan ke-5: Untuk memperpanjang masa dukungan Windows 10, lebih baik pakai ESU atau langsung _upgrade_ ke edisi IoT LTSC aja? {#pertanyaan-ke5}
+### Pertanyaan ke-5: Untuk memperpanjang masa dukungan Windows 10, lebih baik pakai ESU atau langsung *upgrade* ke edisi IoT LTSC aja? {#pertanyaan-ke5}
 
-**Jawab:** Sebaiknya aktifkan saja ESU terlebih dahulu, _meng-upgrade_ Windows-mu ke edisi IoT Enterprise LTSC itu selain membutuhkan usaha yang lebih, perangkat lunak tertentu belum tentu kompatibel dengan edisi ini.
+**Jawab:** Sebaiknya aktifkan saja ESU terlebih dahulu, *meng-upgrade* Windows-mu ke edisi IoT Enterprise LTSC itu selain membutuhkan usaha yang lebih, perangkat lunak tertentu belum tentu kompatibel dengan edisi ini.
 
-Setelah masa dukungan ESU-nya sudah habis, barulah kamu _upgrade_ ke edisi IoT Enterprise LTSC.
+Setelah masa dukungan ESU-nya sudah habis, barulah kamu *upgrade* ke edisi IoT Enterprise LTSC.
 
-### Pertanyaan ke-6: Jadi, menurutmu sebaiknya saya tetap memakai Windows 10 atau paksa _upgrade_ ke Windows 11? {#pertanyaan-ke6}
+### Pertanyaan ke-6: Jadi, menurutmu sebaiknya saya tetap memakai Windows 10 atau paksa *upgrade* ke Windows 11? {#pertanyaan-ke6}
 
-**Jawab:** Ya tergantung kenyamanan, kebutuhan dan kesanggupan perangkat kamu. Tetap memakai Windows 10 atau paksa _upgrade_ ke Windows 11 itu mempunyai manfaat dan risikonya masing-masing.
+**Jawab:** Ya tergantung kenyamanan, kebutuhan dan kesanggupan perangkat kamu. Tetap memakai Windows 10 atau paksa *upgrade* ke Windows 11 itu mempunyai manfaat dan risikonya masing-masing.
 
-Tapi mungkin akan lebih baik kalau kamu menetap terlebih dahulu di Windows 10, lihat perkembangan perangkat lunaknya bagaimana, kalau perangkat lunaknya sudah meninggalkan dukungan setelah masa dukungan Windows 10 berakhir, sedangkan kamu butuh perangkat lunak tersebut di versi terbaru, mungkin kamu perlu paksa _upgrade_ ke Windows 11.
+Tapi mungkin akan lebih baik kalau kamu menetap terlebih dahulu di Windows 10, lihat perkembangan perangkat lunaknya bagaimana, kalau perangkat lunaknya sudah meninggalkan dukungan setelah masa dukungan Windows 10 berakhir, sedangkan kamu butuh perangkat lunak tersebut di versi terbaru, mungkin kamu perlu paksa *upgrade* ke Windows 11.
 
-Perlu diingat bahwa dengan memaksa untuk _upgrade_ ke Windows 11, artinya perangkat lunak atau gim tertentu yang meminta syarat Windows 11 umum seperti TPM 2.0 tidak akan bisa berjalan, tapi perangkat lunak lain mungkin masih bisa.
+Perlu diingat bahwa dengan memaksa untuk *upgrade* ke Windows 11, artinya perangkat lunak atau gim tertentu yang meminta syarat Windows 11 umum seperti TPM 2.0 tidak akan bisa berjalan, tapi perangkat lunak lain mungkin masih bisa.
 
 Sedangkan kalau kamu tetap menggunakan Windows 10, mungkin perangkat lunak atau gim tertentu tidak akan meminta syarat macam TPM 2.0 agar dapat dijalankan, tapi beberapa atau banyak perangkat lunak akan meninggalkan dukungan utamanya jauh atau tidak jauh setelah masa dukungan Windows 10 berakhir, kalaupun dapat ya itu pembaruan keamanan dan perbaikan kutu, bukan pembaruan fitur.
 
 Untuk kasus penggunaan Steam dan peramban web seperti Google Chrome/Chromium dan Mozilla Firefox, mungkin saja mereka bisa memperpanjang dukungannya terhadap Windows 10, mengingat rekam jejak mereka yang pernah melakukan hal serupa terhadap Windows 7, baik pembaruan keamanan dan kutu maupun pembaruan fitur, jadi harusnya mereka juga bisa mendukung Windows 10 dengan lebih lama.
 
-### Pertanyaan ke-7: Saya ingin instal bersih Windows dan ingin Windows-nya bebas dari _bloatware_ yang mengganggu, sebaiknya apa saja yang perlu saya lakukan? {#pertanyaan-ke7}
+### Pertanyaan ke-7: Saya ingin instal bersih Windows dan ingin Windows-nya bebas dari *bloatware* yang mengganggu, sebaiknya apa saja yang perlu saya lakukan? {#pertanyaan-ke7}
 
 **Jawab:** Cukup instal ulang saja dengan Windows 10/11 IoT Enterprise LTSC, dengan begini kamu akan mendapatkan pengalaman Windows yang jauh lebih bersih ketimbang saat kamu menggunakan Windows biasanya dengan masa dukungan yang panjang.
 
@@ -585,21 +585,21 @@ Tentunya ini tanpa perlu melakukan modifikasi dari pihak ketiga macam AtlasOS, R
 
 Saking bersihnya LTSC ini, sampai-sampai aplikasi UWP itu gak ada, contohnya Xbox, Photos, Phone Link, dan bahkan Microsoft Store itu sendiri, kalkulator yang ada pun hanyalah kalkulator dari zaman Windows 7.
 
-Atau, kamu juga dapat menggunakan Windows edisi biasa, tapi kamu perlu [_debloat_ sendiri](https://www.notion.so/Debloating-Windows-259d8028b33580d9b076ccfe0237f756), saya gak perlu kasih tahu caranya untuk ini.
+Atau, kamu juga dapat menggunakan Windows edisi biasa, tapi kamu perlu [*debloat* sendiri](https://www.notion.so/Debloating-Windows-259d8028b33580d9b076ccfe0237f756), saya gak perlu kasih tahu caranya untuk ini.
 
 ### Pertanyaan ke-8: Kenapa kamu menyarankan penggunaan LTSC ketimbang menggunakan modifikasi macam AtlasOS, ReviOS, Ghost Spectre, dll, untuk pengalaman Windows yang lebih bersih? {#pertanyaan-ke8}
 
 **Jawab:** Karena biasanya mereka menonaktifkan komponen-komponen yang mereka anggap 'tidak penting' untuk meningkatkan performa, padahal komponen Windows itu saling berhubungan satu sama lain, kalau saja satu dimatikan dan kamu kurang beruntung maka sistemmu akan terkena efek domino.
 
-Efek dominonya ini disebabkan oleh fitur-fitur ada yang bergantung pada komponen yang dinonaktifkan itu yang pada akhirnya merambat ke aplikasi-aplikasi atau bahkan sistem yang berperilaku aneh, aplikasi yang tiba-tiba suka _crash_ sendiri atau bahkan aplikasi tertentu tidak dapat dijalankan.
+Efek dominonya ini disebabkan oleh fitur-fitur ada yang bergantung pada komponen yang dinonaktifkan itu yang pada akhirnya merambat ke aplikasi-aplikasi atau bahkan sistem yang berperilaku aneh, aplikasi yang tiba-tiba suka *crash* sendiri atau bahkan aplikasi tertentu tidak dapat dijalankan.
 
 **Efek dominonya ini bagaimana maksudnya?** Salah satu contoh efek dominonya kalau kamu mensuspensi atau bahkan menonaktifkan **Microsoft Software Protection Platform** (SppSvc) hanya karena komponen tersebut memakan penggunaan CPU yang besar.
 
 Iya, penggunaan CPU pasti turun drastis, tapi dengan kamu menonaktifkan komponen tersebut selain bikin Windows dan Microsoft Office menjadi gak aktif, Windows Update, Microsoft Office dan Microsoft Store bakalan tidak bekerja dengan baik karena mereka bergantung pada komponen tersebut untuk memvalidasi lisensi, tidak menutup kemungkinan bahwa kamu juga bakalan berhadapan dengan masalah ketika kamu menggunakan aplikasi UWP lainnya, apalagi kalau ada pembelian dalam aplikasi.
 
-Untuk jangka panjangnya, tidak menutup kemungkinan bahwa registri yang berkaitan dengan WPA (**Windows Product Activation**) akan dipenuhi dengan data-data yang korup karena kegagalan mereka dalam memvalidasi lisensi, sehingga ini akan berefek ke _boot_ Windows yang memakan waktu sangat lama dan _stuck_ di logo Windows selama beberapa menit (pengalaman saya malah sampai 15 menit), tergantung jumlah registrinya.
+Untuk jangka panjangnya, tidak menutup kemungkinan bahwa registri yang berkaitan dengan WPA (**Windows Product Activation**) akan dipenuhi dengan data-data yang korup karena kegagalan mereka dalam memvalidasi lisensi, sehingga ini akan berefek ke *boot* Windows yang memakan waktu sangat lama dan *stuck* di logo Windows selama beberapa menit (pengalaman saya malah sampai 15 menit), tergantung jumlah registrinya.
 
-Untungnya semua masalah SppSvc ini bisa diperbaiki dengan [memperbaiki registri WPA](https://gravesoft.dev/fix-wpa-registry) dan aktifkan kembali SppSvc-nya, palingan setelahnya kamu perlu alihkan dulu akun di komputer kamu ke akun lokal, lalu alihkan lagi ke akun Microsoft lagi aja kalau kamu dari awal memakai akun Microsoft untuk _login_.
+Untungnya semua masalah SppSvc ini bisa diperbaiki dengan [memperbaiki registri WPA](https://gravesoft.dev/fix-wpa-registry) dan aktifkan kembali SppSvc-nya, palingan setelahnya kamu perlu alihkan dulu akun di komputer kamu ke akun lokal, lalu alihkan lagi ke akun Microsoft lagi aja kalau kamu dari awal memakai akun Microsoft untuk *login*.
 
 Satu komponen itu dimatikan saja bisa kena masalah di sistem ke depannya, apalagi kalau banyak? Kalau kamu cukup beruntung ya kamu bakalan bisa menggunakannya dengan biasa saja, tapi kalau sedikit tidak beruntung saja, seperti kena masalah di sistem dan suka berperilaku aneh, ya harusnya kamu lapor ke pembuat mod-nya agar diperbaiki oleh mereka, kalau gak ya ujung-ujungnya apa? Ya betul, **instal ulang**.
 
@@ -609,15 +609,15 @@ Itu juga belum kalau ternyata kamu menghapus Windows Defender tanpa menginstal a
 
 Jadi jangan salahkan sistem kalau komputermu tiba-tiba terkena virus, malware atau bahkan ransomware yang menyerang dan menyandera data-data pentingmu, toh menonaktifkannya itu adalah 100% hasil dari keputusanmu sendiri.
 
-Di sisi lain, Windows dengan kanal LTSC (termasuk IoT Enterprise LTSC) itu resmi dari Microsoft yang jauh lebih bersih ketimbang edisi biasanya, tapi tentu saja itu sangat stabil dengan masa dukungan yang sangat panjang tanpa perlu melakukan _feature update_, menggunakannya juga tidak menimbulkan masalah yang berarti, tidak seperti ketika kamu menggunakan modifikasi untuk Windows.
+Di sisi lain, Windows dengan kanal LTSC (termasuk IoT Enterprise LTSC) itu resmi dari Microsoft yang jauh lebih bersih ketimbang edisi biasanya, tapi tentu saja itu sangat stabil dengan masa dukungan yang sangat panjang tanpa perlu melakukan *feature update*, menggunakannya juga tidak menimbulkan masalah yang berarti, tidak seperti ketika kamu menggunakan modifikasi untuk Windows.
 
 Itulah mengapa saya lebih menyarankan menggunakan LTSC sekalian ketimbang menggunakan modifikasi macam AtlasOS, ReviOS, Ghost Spectre, Tiny11, dll, tapi itu adalah hak kamu kalau kamu masih ingin memakainya.
 
-Kamu juga bisa melakukan _debloating_ di Windows edisi biasa secara mandiri (lihat di [pertanyaan ke-7](#pertanyaan-ke7)), itu akan jauh lebih baik ketimbang kamu memakai modifikasi macam AtlasOS, dll, karena kamu sendiri yang menentukan mana komponen yang layak dipakai dan mana yang tidak, bukan mereka.
+Kamu juga bisa melakukan *debloating* di Windows edisi biasa secara mandiri (lihat di [pertanyaan ke-7](#pertanyaan-ke7)), itu akan jauh lebih baik ketimbang kamu memakai modifikasi macam AtlasOS, dll, karena kamu sendiri yang menentukan mana komponen yang layak dipakai dan mana yang tidak, bukan mereka.
 
 ### Pertanyaan ke-9: Apakah berkas ISO itu sendiri merupakan asli dari Microsoft? {#pertanyaan-ke9}
 
-**Jawab:** Tentu saja itu asli dari Microsoft yang diunduh melalui MVS, lalu diunggah lagi oleh mereka agar bisa diunduh oleh banyak orang. Kamu bisa mengecek keaslian berkas ISO dengan mencocokkan _Hash_ yang ada di link Files RG-Adguard atau MVS Dump dengan yang ada di komputermu setelah diunduh.
+**Jawab:** Tentu saja itu asli dari Microsoft yang diunduh melalui MVS, lalu diunggah lagi oleh mereka agar bisa diunduh oleh banyak orang. Kamu bisa mengecek keaslian berkas ISO dengan mencocokkan *Hash* yang ada di link Files RG-Adguard atau MVS Dump dengan yang ada di komputermu setelah diunduh.
 
 Kalau kamu setidak yakin itu dengan berkas ISO yang disediakan, silakan pastikan sendiri dengan mengambil Hash SHA256 ISO-nya secara gratis dan resmi dengan cara berikut:
 
@@ -633,9 +633,9 @@ Itulah cara mengecek keaslian berkas ISO Windows yang tersedia tautannya di sini
 
 **Jawab:** Karena agar dapat mengunduh berkas ISO-nya dari sana, kamu harus berlangganan Visual Studio yang minimalnya paket "Professional" (atau "Enterprise" biar lengkap sekalian) dan itu semua perlu bayar tahunan (yang harga 1 tahun pertamanya dari puluhan juta sampai hampir ratusan juta rupiah), bukan bulanan. Selain itu, tautan unduhan yang dihasilkan dari MVS (My Visual Studio) itu tidak bertahan lama, biasanya hanya berlaku sampai 10 jam saja.
 
-**Tapi kan ISO Windows itu gratis diunduh di situs resmi Microsoft-nya langsung?** Betul, tapi hanya untuk edisi biasa dan itu pun versinya lebih lama walau _build-nya_ terbaru, sehingga kamu perlu menginstal _Cumulative Update_ melalui Windows Update biar sistem kamu pakai versi terbaru.
+**Tapi kan ISO Windows itu gratis diunduh di situs resmi Microsoft-nya langsung?** Betul, tapi hanya untuk edisi biasa dan itu pun versinya lebih lama walau *build-nya* terbaru, sehingga kamu perlu menginstal *Cumulative Update* melalui Windows Update biar sistem kamu pakai versi terbaru.
 
-Belum lagi kalau kamu mau mengunduh ISO edisi perusahaan (_Enterprise/Business Edition_) dari Windows, ISO Windows jadul (seperti Windows 7), dll, itu semua perlu diunduh di MVS dan itu perlu berlangganan Visual Studio dengan sistem tahunan.
+Belum lagi kalau kamu mau mengunduh ISO edisi perusahaan (*Enterprise/Business Edition*) dari Windows, ISO Windows jadul (seperti Windows 7), dll, itu semua perlu diunduh di MVS dan itu perlu berlangganan Visual Studio dengan sistem tahunan.
 
 Makanya orang-orang mengunggah ulang berkas ISO yang didapat dari sana, agar orang lain dapat mengunduhnya walau masa berlaku tautan dari sana sudah habis.
 
@@ -643,15 +643,15 @@ Edisi perusahaan dari Windows memang tersedia untuk diunduh langsung melalui sit
 
 ### Pertanyaan ke-11: Apakah aktivator seperti itu aman? {#pertanyaan-ke11}
 
-**Jawab:** Kalau aman yang dimaksud adalah bebas dari virus dan _malware_, jawabannya adalah **Iya**. Keterbukaan kode dan kepopuleran aktivator tersebut di luaran sana cukup jadi bukti bahwa aktivator tersebut aman, selain itu skrip tersebut tidak menyisipkan kode apa pun yang dapat membahayakan komputer kamu.
+**Jawab:** Kalau aman yang dimaksud adalah bebas dari virus dan *malware*, jawabannya adalah **Iya**. Keterbukaan kode dan kepopuleran aktivator tersebut di luaran sana cukup jadi bukti bahwa aktivator tersebut aman, selain itu skrip tersebut tidak menyisipkan kode apa pun yang dapat membahayakan komputer kamu.
 
 Skrip tersebut cuma membantu proses aktivasi Windows dan Microsoft Office. Maka dari itu, kamu bisa lakukan semua itu dengan manual kalau mau, silakan kunjungi halaman dokumentasi pada masing-masing metode aktivasi: [HWID](https://massgrave.dev/manual_hwid_activation) untuk aktivasi Windows, [Ohook](https://massgrave.dev/manual_ohook_activation) untuk aktivasi Microsoft Office atau [TSforge](https://massgrave.dev/tsforge#manual-activation) untuk aktivasi Windows/ESU di Windows.
 
-Ngomong-ngomong selain membantu proses aktivasi, skrip tersebut dapat digunakan sebagai 'alat' untuk melakukan _troubleshooting_ sistem Windows dan Microsoft Office baik sebelum masuk ke dalam skripnya maupun sebelum mengaktivasi sampai sistemnya dalam keadaaan 'sempurna' untuk diaktivasi, ada juga fitur perbaikan yang bisa dicoba. Karena jika adanya kesalahan di sistem kamu, maka skrip tersebut tidak akan bisa mengaktifkannya, melainkan hanya memberikan solusi yang bisa kalian coba untuk perbaiki terlebih dahulu.
+Ngomong-ngomong selain membantu proses aktivasi, skrip tersebut dapat digunakan sebagai 'alat' untuk melakukan *troubleshooting* sistem Windows dan Microsoft Office baik sebelum masuk ke dalam skripnya maupun sebelum mengaktivasi sampai sistemnya dalam keadaaan 'sempurna' untuk diaktivasi, ada juga fitur perbaikan yang bisa dicoba. Karena jika adanya kesalahan di sistem kamu, maka skrip tersebut tidak akan bisa mengaktifkannya, melainkan hanya memberikan solusi yang bisa kalian coba untuk perbaiki terlebih dahulu.
 
-Saking komprehensifnya cara skrip tersebut dalam melakukan _troubleshooting_, tidak terlalu mengherankan bila pada Maret 2023 "CS" Microsoft [pernah memakai skrip ini untuk mengaktifkan Windows di komputer konsumennya](https://www.bleepingcomputer.com/news/security/microsoft-support-cracks-windows-for-customer-after-activation-fails/) tapi untungnya viral dan orang-orang jadi tahu, pada awal bulan Maret 2025 [hal yang sama terjadi lagi](https://www.youtube.com/watch?v=aMOBGl-hBSE), tapi gak viral.
+Saking komprehensifnya cara skrip tersebut dalam melakukan *troubleshooting*, tidak terlalu mengherankan bila pada Maret 2023 "CS" Microsoft [pernah memakai skrip ini untuk mengaktifkan Windows di komputer konsumennya](https://www.bleepingcomputer.com/news/security/microsoft-support-cracks-windows-for-customer-after-activation-fails/) tapi untungnya viral dan orang-orang jadi tahu, pada awal bulan Maret 2025 [hal yang sama terjadi lagi](https://www.youtube.com/watch?v=aMOBGl-hBSE), tapi gak viral.
 
-Kemungkinan besar mereka berpikir bahwa skrip tersebut dapat membantu mereka dalam melakukan _troubleshooting_ di komputer konsumennya, karena mereka tidak diberikan alat dan pengetahuan tentang _troubleshooting_ Windows yang memadai.
+Kemungkinan besar mereka berpikir bahwa skrip tersebut dapat membantu mereka dalam melakukan *troubleshooting* di komputer konsumennya, karena mereka tidak diberikan alat dan pengetahuan tentang *troubleshooting* Windows yang memadai.
 
 ## Penutup
 
