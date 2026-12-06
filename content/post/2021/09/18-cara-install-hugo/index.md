@@ -30,13 +30,13 @@ Description: |-
 
 ## Apa itu Hugo?
 
-Hugo adalah salah satu SSG (_Static-site Generator_) atau Generator Web Statis yang dibuat menggunakan bahasa pemrograman Go, dikembangkan oleh Steve Francia, Bjørn Erik Pedersen, dan kontributor lainnya.
+Hugo adalah salah satu SSG (*Static-site Generator*) atau Generator Web Statis yang dibuat menggunakan bahasa pemrograman Go, dikembangkan oleh Steve Francia, Bjørn Erik Pedersen, dan kontributor lainnya.
 
-Hugo juga merupakan FLOSS (_Free/Libre Open Source Software_) yang dirilis di bawah [Lisensi Apache 2.0](https://github.com/gohugoio/hugo/blob/master/LICENSE), kode sumbernya bisa Anda akses [di sini](https://github.com/gohugoio/hugo).
+Hugo juga merupakan FLOSS (*Free/Libre Open Source Software*) yang dirilis di bawah [Lisensi Apache 2.0](https://github.com/gohugoio/hugo/blob/master/LICENSE), kode sumbernya bisa Anda akses [di sini](https://github.com/gohugoio/hugo).
 
-Hugo mendukung berbagai _platform_ yang ada, termasuk sistem operasi Windows, macOS, GNU/Linux, keluarga BSD (FreeBSD, OpenBSD, NetBSD, dan DragonFly BSD), serta Solaris/illumos. Berkas perilisan resmi untuk BSD tersedia mulai Hugo v0.103.0 dan untuk Solaris/illumos mulai v0.120.0, keduanya hanya untuk arsitektur AMD64 (x86-64). GNU/Linux, macOS, dan Windows juga tersedia untuk arsitektur ARM dan ARM64. Hugo tidak lagi menyediakan berkas untuk arsitektur x86 (32-bit).
+Hugo mendukung berbagai *platform* yang ada, termasuk sistem operasi Windows, macOS, GNU/Linux, keluarga BSD (FreeBSD, OpenBSD, NetBSD, dan DragonFly BSD), serta Solaris/illumos. Berkas perilisan resmi untuk BSD tersedia mulai Hugo v0.103.0 dan untuk Solaris/illumos mulai v0.120.0, keduanya hanya untuk arsitektur AMD64 (x86-64). GNU/Linux, macOS, dan Windows juga tersedia untuk arsitektur ARM dan ARM64. Hugo tidak lagi menyediakan berkas untuk arsitektur x86 (32-bit).
 
-SSG ini diklaim sebagai SSG tercepat oleh para pengembangnya, salah satunya adalah karena Hugo berjalan di lingkungan yang _Native_, tanpa ketergantungan (_dependencies_) apa pun (kecuali kalau kamu mau dukungan CSS Sass) dan memiliki fitur yang dinamakan _Fast Render Mode_.
+SSG ini diklaim sebagai SSG tercepat oleh para pengembangnya, salah satunya adalah karena Hugo berjalan di lingkungan yang *Native*, tanpa ketergantungan (*dependencies*) apa pun (kecuali kalau kamu mau dukungan CSS Sass) dan memiliki fitur yang dinamakan *Fast Render Mode*.
 
 Selain itu, Hugo juga memiliki banyak fitur lainnya, seperti i18n untuk dukungan multibahasa, berkas data, berkas statis, pemrosesan gambar, pemrosesan berkas CSS, JS, dll yang dapat menunjang kebutuhan untuk Situs Web/Blog Anda.
 
@@ -44,9 +44,9 @@ Selain itu, Hugo juga memiliki banyak fitur lainnya, seperti i18n untuk dukungan
 
 Saat ini Hugo memiliki 2 varian, yakni edisi standar tanpa dan dengan fitur **Deploy** (atau ada `withdeploy` di nama berkasnya) yang mana bisa kamu lakukan dengan perintah `hugo deploy` nantinya.
 
-Fitur **Deploy** dari Hugo berguna untuk _men-deploy_ web statis ke layanan _storage_ seperti [AWS S3](https://aws.amazon.com/s3/), [Azure Blob Storage](https://azure.microsoft.com/en-us/products/storage/blobs/) dan [Google Cloud Storage](https://cloud.google.com/storage).
+Fitur **Deploy** dari Hugo berguna untuk *men-deploy* web statis ke layanan *storage* seperti [AWS S3](https://aws.amazon.com/s3/), [Azure Blob Storage](https://azure.microsoft.com/en-us/products/storage/blobs/) dan [Google Cloud Storage](https://cloud.google.com/storage).
 
-Karena pilihannya terbatas dan platform yang didukung sedikit, sebaiknya gunakan saja [Rclone]({{< relref "post/2022/08/19-cara-memakai-rclone-di-github-actions/index.md" >}}), yang secara fungsi dan fiturnya jauh lebih lengkap. Jadi, ketiadaan fitur Deploy di Hugo tidak masalah.
+Karena pilihannya terbatas dan platform yang didukung sedikit, sebaiknya gunakan saja [Rclone]({{< relref "post/2022/08/19-cara-memakai-rclone-di-github-actions/index.md" >}}), yang secara fungsi dan fiturnya jauh lebih lengkap. Jadi, ketiadaan fitur Deploy di Hugo tidaklah masalah.
 
 Sebelum versi `0.170.0`, Hugo juga memiliki dua edisi lain di luar edisi standar, yaitu **Extended** dan **Extended dengan Deploy** (`extended_withdeploy`). Keduanya mendukung CSS berbasis Sass dan diproses dengan [LibSass](https://github.com/sass/libsass).
 
@@ -56,13 +56,13 @@ Sebagai akibatnya, di versi `0.170.0` dan setelahnya kedua edisi itu resmi dihap
 
 Selain itu, untuk mengaktifkan dukungan Sass di Hugo edisi standar, Dart Sass harus diinstal sendiri oleh pengguna.
 
-**Tapi kok masih ada Extended di perilisan?** Itu hanya sebagai _alias_ saja, atau dengan kata lain mereka adalah berkas yang sama dengan edisi standar. Tujuan adanya berkas-berkas tersebut adalah untuk menghindari gangguan konfigurasi yang sudah ada, seperti konfigurasi CI/CD, pengelola paket, dll, itu pun yang tersedia cuma berkas yang sering diunduh saja.
+**Tapi kok masih ada Extended di perilisan?** Itu hanya sebagai *alias* saja, atau dengan kata lain mereka adalah berkas yang sama dengan edisi standar. Tujuan adanya berkas-berkas tersebut adalah untuk menghindari gangguan konfigurasi yang sudah ada, seperti konfigurasi CI/CD, pengelola paket, dll, itu pun yang tersedia cuma berkas yang sering diunduh saja.
 
 ## Cara install Hugo
 
 Di bagian ini, saya akan membahas cara instalasinya.
 
-Caranya sendiri akan berbeda-beda untuk setiap sistem operasi ataupun _platform_ yang ada, jadi pastikan Anda mengikutinya sesuai dengan sistem operasi atau _platform_ yang digunakan.
+Caranya sendiri akan berbeda-beda untuk setiap sistem operasi ataupun *platform* yang ada, jadi pastikan Anda mengikutinya sesuai dengan sistem operasi atau *platform* yang digunakan.
 
 Perlu dicatat bahwa Dart Sass adalah program yang terpisah dari Hugo meskipun Hugo menggunakannya jika diperlukan, sehingga harus diinstal sendiri dan tidak semua cara instalasi Hugo di sini sudah termasuk instalasi Dart Sass.
 
@@ -140,6 +140,184 @@ Anda tidak dapat menginstal Dart Sass menggunakan pengelola paket ini karena tid
 
 Untuk memperbarui versinya, silakan ganti opsi `install` di atas menjadi `upgrade`.
 
+#### Menggunakan berkas skrip penginstal berbasiskan PowerShell (lebih universal) {#menggunakan-berkas-skrip-powershell}
+
+Saya sudah menyediakan skrip penginstal Hugo dan Dart Sass yang berbasiskan PowerShell buat orang yang ingin menginstalnya tanpa melalui pengelola paket, tapi mau bisa menginstalnya secara otomatis dan gak mau ribet, jadi bisa dibuat untuk otomatisasi seperti buat CI, dll, kalau mau memakai Windows.
+
+Untuk melihat atau/dan mengunduh skripnya, silakan kunjungi file yang bernama [`install-hugo.ps1`](https://github.com/FarrelF/Blog/blob/main/scripts/install-hugo.ps1) dan [`install-dart-sass.ps1`](https://github.com/FarrelF/Blog/blob/main/scripts/install-dart-sass.ps1).
+
+Kedua skrip tersebut tidaklah sepenuhnya dibuat oleh saya, melainkan AI yang membuat skrip tersebut, jadi mohon baca (kalau bisa pahami) terlebih dahulu kodenya sebelum menjalankan skrip tersebut.
+
+Tapi harusnya tidak masalah, karena saya yakin tidak ada kode yang membahayakan di situ dan saya menggunakannya untuk GitHub Actions serta sudah diujicoba menggunakan komputer pribadi saya juga.
+
+Kedua skrip tersebut mendukung mulai dari Windows 7 SP1 sampai Windows 11 (saat ini), tapi skripnya juga berbasiskan PowerShell 5.1, sehingga kalau mau digunakan di Windows 7 SP1 maka perlu diinstal [.NET Framework 4.8 Runtime](https://dotnet.microsoft.com/en-us/download/dotnet-framework/net48) terlebih dahulu, lalu instal [Windows Management Framework 5.1](https://www.microsoft.com/en-us/download/details.aspx?id=54616) agar PowerShell 5.1 bisa terinstal dan skrip bisa digunakan.
+
+Sayangnya kalau di Windows 7 SP1, Hugo hanya bisa mentok di versi 0.121.0 dan Dart Sass hanya bisa mentok sampai versi 1.77.1 saja, sudah tidak bisa menggunakan versi yang lebih baru lagi dan kedua skrip akan otomatis menggunakan versi tersebut. Kalau mau benar-benar versi terbaru, minimal pakai Windows 10.
+
+Oh iya, sebelum menggunakannya, setel terlebih dahulu `ExecutionPolicy`-nya menjadi `RemoteSigned` di PowerShell dengan perintah berikut:
+
+```powershell
+Set-ExecutionPolicy -ExecutionPolicy RemoteSigned -Scope CurrentUser
+```
+
+Jika sudah yakin dan sudah selesai persiapannya, maka Anda bisa menggunakannya. Berikut di bawah ini adalah caranya.
+
+##### Instalasi Hugo {#instalasi-hugo-dengan-skrip-powershell}
+
+Untuk menginstal Hugo menggunakan skrip penginstal, cukup jalankan perintah berikut:
+
+```powershell
+irm https://scripts.farrelf.blog/install-hugo.ps1 | iex
+```
+
+Atau, dengan perintah berikut kalau mau sama parameternya nanti:
+
+```powershell
+iex "& { $(irm https://scripts.farrelf.blog/install-hugo.ps1) }"
+```
+
+Kalau skrip bisa menulis ke `C:\Program Files\Hugo` (misalnya setelah proses elevasi berhasil), perintah di atas akan menginstal Hugo di direktori itu secara menyeluruh di seluruh sistem (*system-wide*). Skrip tersebut juga akan menginstal *shell completions* secara otomatis ke dalam direktori `C:\Program Files\Hugo\share`, serta versi yang diinstal tentu saja yang terbaru.
+
+Kalau direktori itu tidak bisa ditulis dan elevasi tidak tersedia atau gagal, Hugo akan dipasang di direktori pengguna, yaitu `%LOCALAPPDATA%\Programs\Hugo` dan `%LOCALAPPDATA%\Programs\Hugo\share`.
+
+**Kalau Hugo sudah terinstal dengan skrip di atas, lalu bagaimana cara *meng-update-nya*?** Ya tinggal jalankan saja perintah di atas buat memperbarui versi Hugo, kalau versi terbaru tersedia, maka kamu perlu konfirmasikan terlebih dahulu kalau mau ganti versi, lalu dengan begitu versi Hugo akan otomatis diperbarui kalau kamu pilih "Y".
+
+Skrip tersebut sebenarnya mempunyai beberapa parameter yang bisa digunakan. Karena skripnya dieksekusi langsung dari internet tanpa disimpan ke disk, maka penggunaan parameternya akan sedikit berbeda. Pola lengkapnya seperti berikut:
+
+```powershell
+iex "& { $(irm https://scripts.farrelf.blog/install-hugo.ps1) } [opsi] [versi]"
+```
+
+- Ganti `[opsi]` menjadi parameter yang tersedia atau hapus `[opsi]` jika tidak ingin menggunakan parameter tambahan
+- Ganti `[versi]` menjadi versi yang ingin Anda gunakan atau hapus saja `[versi]` agar mendapatkan versi terbaru
+- `[opsi]` dan `[versi]` ini kalau mau dibalik boleh, mau dihapus salah satunya tidak masalah, bahkan dua-duanya dihapus juga tidak masalah
+
+Sebagai contoh, untuk mengetahui panduan penggunaan dan parameter yang tersedia di skrip tersebut, tambahkan `-Help` setelah tanda tutup kurung kurawal (`}`). Contoh perintahnya menjadi seperti berikut:
+
+```powershell
+iex "& { $(irm https://scripts.farrelf.blog/install-hugo.ps1) } -Help"
+```
+
+Perintah di atas hanya menampilkan panduan saja, tidak melakukan apa pun selain itu.
+
+**Terus, bagaimana cara mengganti versinya?** Ya mudah saja, tinggal tambahkan versinya setelah tanda tutup kurung kurawal (`}`). Berikut contoh di bawah ini adalah perintah untuk menginstal Hugo 0.169.0 edisi standar tanpa fitur Deploy:
+
+```powershell
+iex "& { $(irm https://scripts.farrelf.blog/install-hugo.ps1) } 0.169.0"
+```
+
+Silakan ganti `0.169.0` di atas menjadi versi yang Anda inginkan.
+
+Kalau mau menginstal edisi Extended-nya, tinggal tambahkan saja `-Extended`, contohnya seperti berikut:
+
+```powershell
+iex "& { $(irm https://scripts.farrelf.blog/install-hugo.ps1) } 0.169.0 -Extended"
+```
+
+Mau menambahkan fitur Deploy juga boleh, tinggal tambahkan saja `-WithDeploy`, contohnya seperti berikut:
+
+```powershell
+iex "& { $(irm https://scripts.farrelf.blog/install-hugo.ps1) } 0.169.0 -Extended -WithDeploy"
+```
+
+Perintah di atas akan menginstal Hugo 0.169.0 edisi Extended dengan fitur Deploy. Hapus `-Extended` dan sisakan `-WithDeploy` untuk menginstal Hugo 0.169.0 edisi standar dengan fitur Deploy.
+
+**Jika secara baku Hugo diinstal di `C:\Program Files`, apakah ini artinya tidak perlu membuka skrip tersebut sebagai Administrator?** Betul, kamu tidak perlu lagi membuka skrip tersebut sebagai Administrator.
+
+Selama perintahnya dijalankan dari terminal interaktif, skrip bisa memanfaatkan fitur UAC (*User Account Control*) di Windows untuk meminta konfirmasi ataupun memasukkan kata sandi untuk nama pengguna yang bertipe "Administrator", walaupun skripnya sendiri masuk lewat *pipe*. Ini yang dinamakan sebagai "proses elevasi" yang mana di dalamnya ada proses autentikasi.
+
+Kalau perintahnya dijalankan tanpa terminal, misalnya di CI, skrip biasanya tidak akan meminta autentikasi apa pun, karena skrip dijalankan sebagai pengguna dengan hak akses tingkat tinggi di sana.
+
+Kalau autentikasinya gagal saat proses elevasi, Hugo akan dipasang di direktori pengguna sebagai gantinya.
+
+**Saya gak bisa pake Administrator, soalnya lagi di komputer kantor/orang. Jadi mau instal di lingkungan pengguna aja, bagaimana caranya?** Boleh, tinggal gunakan saja `-User` agar Hugo terinstal di lingkungan pengguna sejak awal, contohnya seperti berikut:
+
+```powershell
+iex "& { $(irm https://scripts.farrelf.blog/install-hugo.ps1) } -User"
+```
+
+Kalau versi Hugo yang dituju sudah terpasang, skrip akan menanyakan konfirmasi sebelum menggantinya. Tambahkan `-Yes` kalau tidak ingin ditanya, misalnya di dalam skrip otomatis.
+
+**Bukankah berbahaya jika skrip dieksekusikan dengan cara di atas?** Kedua perintah di atas sebenarnya mengunduh skripnya sampai selesai terlebih dahulu, karena `irm` membaca seluruh respons sebelum meneruskannya ke `iex`. Meski begitu, kamu tetap tidak bisa memeriksa isi skripnya kalau tidak mengunduhnya sendiri.
+
+Kalau kamu mau merasa lebih aman, maka unduh dulu skripnya, periksa isinya, lalu jalankan sebagai berkas:
+
+```powershell {linenos=true}
+irm https://scripts.farrelf.blog/install-hugo.ps1 -OutFile install-hugo.ps1
+./install-hugo.ps1
+```
+
+Perintah di atas akan menginstal Hugo versi terbaru. Kalau mau nentuin versinya sendiri tinggal tambahkan saja versinya, contohnya seperti berikut:
+
+```powershell
+./install-hugo.ps1 0.169.0
+```
+
+Perintah di atas akan menginstal Hugo 0.169.0 edisi standar. Kalau mau menginstal Hugo 0.169.0 edisi Extended, yang mana versi tersebut merupakan versi terakhir untuk edisi Extended, cukup tambahkan saja `-Extended`, berikut contohnya:
+
+```powershell
+./install-hugo.ps1 0.169.0 -Extended
+```
+
+Kalau mau dengan fitur Deploy, cukup tambahkan saja parameter `-WithDeploy`, berikut contohnya:
+
+```powershell
+./install-hugo.ps1 0.169.0 -Extended -WithDeploy
+```
+
+Cukup hapus `-Extended` dan sisakan parameter `-WithDeploy`-nya saja jika ingin menggunakan edisi standar, tapi dengan fitur Deploy.
+
+Kamu juga bisa menginstalnya di lingkungan pengguna sejak awal kalau mau, tinggal tambahkan parameter `-User` saja. Contohnya sebagai berikut:
+
+```powershell
+./install-hugo.ps1 -User
+```
+
+Di bawah ini kalau versinya ditentukan (cth. 0.171.0):
+
+```powershell
+./install-hugo.ps1 0.171.0 -User
+```
+
+Atau, di bawah ini kalau mau menginstal Hugo 0.169.0 edisi Extended dengan fitur Deploy:
+
+```powershell
+./install-hugo.ps1 0.169.0 -User -Extended -WithDeploy
+```
+
+Untuk panduan agar dapat menggunakan skripnya dengan lebih lanjut, seperti menentukan direktori instalasi kustom, instalasi tanpa *shell completions*, memasang *manpages*, menghapus Hugo, dll, tinggal gunakan saja parameter `-Help`. Contohnya sebagai berikut:
+
+```powershell
+./install-hugo.ps1 -Help
+```
+
+##### Instalasi Dart Sass {#instalasi-dart-sass-dengan-skrip-powershell}
+
+Untuk perilaku skrip, cara instalasi, direktori instalasi dan penggunaan parameter pada skrip penginstal Dart Sass ini memang kurang lebih sama seperti [cara instalasi Hugo di atas](#instalasi-hugo-dengan-skrip-powershell), tapi ada perbedaan seperti perbedaan di nama-nama berkas, edisi karena Dart Sass tidak mempunyai edisi tertentu dan tidak adanya *shell completions* yang terinstal, karena memang tidak tersedia.
+
+Kalau mau menginstalnya dengan cepat, kamu dapat eksekusi perintah berikut:
+
+```powershell
+irm https://scripts.farrelf.blog/install-dart-sass.ps1 | iex
+```
+
+Atau, dengan perintah berikut kalau ingin menggunakan parameter tambahan dan lebih aman secara eksekusi skrip:
+
+```powershell
+iex "& { $(irm https://scripts.farrelf.blog/install-dart-sass.ps1) }"
+```
+
+Kalau mau merasa lebih aman ketimbang kedua cara di atas, maka kamu bisa unduh sendiri, beri izin eksekusi, lalu eksekusi skrip tersebut dengan cara berikut:
+
+```powershell {linenos=true}
+irm https://scripts.farrelf.blog/install-dart-sass.ps1 -OutFile install-dart-sass.ps1
+./install-dart-sass.ps1
+```
+
+Secara baku, Dart Sass akan diinstal di direktori `C:\Program Files\Dart Sass` dan akan menggunakan fitur UAC untuk proses elevasinya, sama seperti Hugo. Jika proses elevasi gagal, maka Dart Sass akan terinstal di direktori pengguna, seperti `%LOCALAPPDATA%\Programs\Dart Sass`.
+
+Untuk panduan agar dapat menggunakan skripnya dengan lebih lanjut, silakan gunakan parameter `-Help` (cth. `./install-dart-sass.ps1 -Help`).
+
 #### Berkas biner, tanpa pengelola paket (manual)
 
 Hugo telah menyediakan berkas biner yang telah dikompilasi agar dapat digunakan secara langsung dan berkas tersebut diarsipkan dengan format/ekstensi `zip` (untuk Windows), jadi Anda bisa langsung menggunakannya setelah berkas tersebut diunduh dan diekstrak.
@@ -160,29 +338,29 @@ Jika tidak ingin menggunakan pengelola paket apa pun untuk menginstalnya, maka b
 
 3. Setelah diekstrak, Anda perlu menambahkan ke dalam variabel `PATH` agar Hugo bisa dieksekusi di mana saja.
 
-    Pertama-tama, klik "Start Menu", lalu manfaatkan fasilitas pencarian yang ada di sana atau Anda juga bisa langsung ke pencarian yang ada di _Taskbar_ jika Anda memasangkannya.
+    Pertama-tama, klik "Start Menu", lalu manfaatkan fasilitas pencarian yang ada di sana atau Anda juga bisa langsung ke pencarian yang ada di *Taskbar* jika Anda memasangkannya.
 
     Saat di pencarian, ketik `env` di situ, nanti akan muncul tulisan **Edit the system environment variables** dan klik tulisan tersebut, seperti cuplikan berikut:
 
-![Hasil pencarian 'env' di Windows 10](Search-Env-in-Windows-10.webp)
+    ![Hasil pencarian 'env' di Windows 10](Search-Env-in-Windows-10.webp)
 
-4. Nanti akan muncul dialog **System Properties**, di dalam dialog tersebut, klik pada _Button_ **Environment Variables...**, seperti cuplikan berikut:
+4. Nanti akan muncul dialog **System Properties**, di dalam dialog tersebut, klik pada *Button* **Environment Variables...**, seperti cuplikan berikut:
 
-![Dialog 'System Properties' di Windows 10](System-Properties-in-Windows-10.webp)
+    ![Dialog 'System Properties' di Windows 10](System-Properties-in-Windows-10.webp)
 
 5. Setelah itu, Anda akan memasuki dialog yang berjudul **Environment Variables**, di situ nanti ada dua kolom, yakni **User variables** yang terletak di atas dan **System variables** yang terletak di bawah.
 
-    Karena Variabel yang diubah ini lingkupnya ke satu Sistem Operasi, yang artinya semua Akun Pengguna (_User Account_) kena, maka carilah variabel `PATH` di dalam kolom **System variables**.
+    Karena Variabel yang diubah ini lingkupnya ke satu Sistem Operasi, yang artinya semua Akun Pengguna (*User Account*) kena, maka carilah variabel `PATH` di dalam kolom **System variables**.
 
-    Setelah ketemu, pilih variabel tersebut dan klik pada _Button_ **Edit**, seperti cuplikan berikut:
+    Setelah ketemu, pilih variabel tersebut dan klik pada *Button* **Edit**, seperti cuplikan berikut:
 
-![Environment Variables di Windows 10 (beberapa bagian sengaja saya hitamkan)](Environment-Variables-in-Windows-10.webp)
+    ![Environment Variables di Windows 10 (beberapa bagian sengaja saya hitamkan)](Environment-Variables-in-Windows-10.webp)
 
 6. Anda memasuki dialog yang berjudul **Edit environment variables**, di situ Anda akan mengubah nilai dari variabel tersebut. Windows 10 dan Windows 7 mungkin memiliki penampilan yang berbeda, jadi cara mengubahnya akan berbeda-beda, berikut di bawah ini adalah caranya:
 
-    - Di Windows 10 atau di atasnya: Nilai dari variabel `PATH` yang tampil di Windows 10 adalah dalam bentuk daftar. Untuk menambahkannya, cukup klik pada _Button_ **New**, lalu isi nilainya dengan lokasi berkas Hugo itu berada.
+    - Di Windows 10 atau di atasnya: Nilai dari variabel `PATH` yang tampil di Windows 10 adalah dalam bentuk daftar. Untuk menambahkannya, cukup klik pada *Button* **New**, lalu isi nilainya dengan lokasi berkas Hugo itu berada.
 
-        Jika Anda sebelumnya mengekstrak Hugo di `C:\Hugo\bin`, maka isi nilainya dengan `C:\Hugo\bin` juga. Setelah menambahkannya, klik pada _Button_ **OK**, seperti cuplikan berikut:
+        Jika Anda sebelumnya mengekstrak Hugo di `C:\Hugo\bin`, maka isi nilainya dengan `C:\Hugo\bin` juga. Setelah menambahkannya, klik pada *Button* **OK**, seperti cuplikan berikut:
 
         ![Mengubah variabel PATH di Windows 10](Edit-Environment-Variables-in-Windows-10.webp)
 
@@ -190,7 +368,7 @@ Jika tidak ingin menggunakan pengelola paket apa pun untuk menginstalnya, maka b
 
         `C:\Hugo\bin` menunjukkan tempat di mana Hugo diekstrak, jika Anda mengekstraknya di tempat lain, maka ganti `C:\Hugo\bin` menjadi lokasi di mana berkas biner Hugo itu berada.
 
-        Setelah itu, klik pada _Button_ **OK**.
+        Setelah itu, klik pada *Button* **OK**.
 
         **Catatan:** Mohon maaf, karena saya tidak lagi memakai Windows 7, jadi cuplikannya belum ada saat ini
 
@@ -200,9 +378,9 @@ Jika tidak ingin menggunakan pengelola paket apa pun untuk menginstalnya, maka b
 
 8. Setelah Anda membuka Terminal-nya, silakan Anda eksekusikan perintah `hugo version` untuk menampilkan versi Hugo yang Anda gunakan. Jika berhasil, maka akan tampil keluaran seperti berikut:
 
-```plain
-{{< hugo-version-long isExtended=false platform="windows/amd64" >}}
-```
+    ```plain
+    {{< hugo-version-long isExtended=false platform="windows/amd64" >}}
+    ```
 
 9. Selamat! Anda telah berhasil menginstal Hugo. Jika Anda ingin memperbarui versi Hugo-nya, cukup unduh lagi berkas binernya, lalu tinggal timpakan berkas lamanya.
 
@@ -216,13 +394,13 @@ Nah, untuk Windows-nya saya cukupkan di sini dulu, berikutnya saya bahas cara in
 
 Jika Anda adalah pengguna Debian, Ubuntu atau keluarganya, sebenarnya Anda dapat menginstalnya dengan perintah berikut:
 
-```shell
+```bash
 sudo sh -c 'apt update; apt install -y hugo'
 ```
 
 Atau:
 
-```shell
+```bash
 apt update; apt install -y hugo
 ```
 
@@ -238,14 +416,14 @@ Jika sudah ditentukan, Anda bisa mengikuti caranya berikut:
 
 Untuk menginstalnya, salinkan skrip berikut di bawah ini dan tempelkan itu ke dalam Terminal, lalu tekan <kbd>&#8629; Enter</kbd>:
 
-```shell {linenos=true}
+```bash {linenos=true}
 HUGO_VERSION="$(curl -fsSLIo /dev/null --retry 2 --connect-timeout 15 -w '%{url_effective}' "https://github.com/gohugoio/hugo/releases/latest" | sed -n 's#.*/tag/v*##p')"
 case $(uname -m) in x86_64|amd64) HUGO_ARCH=amd64;; aarch64|arm64) HUGO_ARCH=arm64;; *) echo "Arsitektur tidak didukung: $(uname -m)" >&2; exit 1;; esac
 HUGO_FILENAME=hugo_${HUGO_VERSION}_linux-${HUGO_ARCH}.deb
 cd /tmp; wget -c "https://github.com/gohugoio/hugo/releases/download/v${HUGO_VERSION}/${HUGO_FILENAME}"
 ```
 
-Atau, gunakan skrip berikut jika Anda menggunakan fish sebagai _shell_:
+Atau, gunakan skrip berikut jika Anda menggunakan fish sebagai *shell*:
 
 ```fish {linenos=true}
 set HUGO_VERSION (curl -fsSLIo /dev/null --retry 2 --connect-timeout 15 -w '%{url_effective}' https://github.com/gohugoio/hugo/releases/latest | string match -rg '/tag/v*(.+)')
@@ -263,7 +441,7 @@ cd /tmp; wget -c "https://github.com/gohugoio/hugo/releases/download/v$HUGO_VERS
 
 Lalu, instal berkas yang telah Anda unduh dengan perintah berikut:
 
-```shell
+```bash
 dpkg -i "$HUGO_FILENAME" && echo "Instalasi berhasil" || echo "Instalasi Gagal"
 rm -f "$HUGO_FILENAME"; cd -
 ```
@@ -271,7 +449,7 @@ rm -f "$HUGO_FILENAME"; cd -
 **Penjelasan:**
 Perintah di atas menginstal Hugo lewat `dpkg` dari berkas `.deb` yang namanya diambil dari variabel `HUGO_FILENAME`, lalu menampilkan pesan berhasil atau gagal. Apa pun hasilnya, berkas penginstal dihapus dan Terminal kembali ke direktori sebelumnya.
 
-Semua cara di bagian ini tidak menyertakan Dart Sass, dan Dart Sass juga tidak tersedia sebagai berkas `.deb`. Gunakan pengelola paket lain seperti Homebrew, Snap, atau Nix, instal secara manual, atau pakai skrip yang telah tersedia.
+Semua cara di bagian ini tidak menyertakan Dart Sass, dan Dart Sass juga tidak tersedia sebagai berkas `.deb`. Gunakan pengelola paket lain seperti Homebrew, Snap, atau Nix, instal secara manual, atau pakai skrip penginstal yang akan saya bahas nanti.
 
 Jika merasa sudah selesai, silakan alihkan kembali hak akses di dalam Terminal Anda menjadi pengguna biasa dengan perintah `exit`.
 
@@ -281,13 +459,13 @@ Untuk memperbarui versi Hugo-nya, Anda perlu mengulangi semua langkah-langkah di
 
 Jika Anda adalah pengguna Fedora, CentOS, RHEL atau keluarganya, Anda dapat memasangnya dengan perintah berikut:
 
-```shell {linenos=true}
+```bash {linenos=true}
 sudo dnf install hugo
 ```
 
 Versi yang didapat mungkin bukan yang terbaru, terutama untuk RHEL dan keluarganya. Untuk Fedora versi terbaru, paketnya biasanya sudah mendekati rilis terkini.
 
-Dart Sass juga belum tersedia di repositori resmi Fedora dan keluarganya. Untuk memasangnya, gunakan Homebrew, Snap, atau Nix, instal secara manual, atau pakai skrip yang telah tersedia.
+Dart Sass juga belum tersedia di repositori resmi Fedora dan keluarganya. Untuk memasangnya, gunakan Homebrew, Snap, atau Nix, instal secara manual, atau pakai skrip penginstal yang akan saya bahas nanti.
 
 Kalau ingin Hugo versi terbaru sekaligus Dart Sass, gunakan Homebrew, Snap, atau Nix, atau instal secara manual.
 
@@ -295,7 +473,7 @@ Kalau ingin Hugo versi terbaru sekaligus Dart Sass, gunakan Homebrew, Snap, atau
 
 Jika Anda adalah pengguna openSUSE Leap/Tumbleweed atau keluarganya, sebelum menginstalnya, tambahkan dulu repositori dari luar (dari [`home:dirkmueller:Factory`](https://build.opensuse.org/project/show/home:dirkmueller:Factory) untuk Hugo dan [`home:darix:apps`](https://build.opensuse.org/project/show/home:darix:apps) untuk Dart Sass, jadi itu bukan resmi) yang bisa Anda percayakan dengan salah satu perintah berikut:
 
-```shell {linenos=true}
+```bash {linenos=true}
 ### Untuk pengguna openSUSE Leap 16
 # Hugo
 sudo zypper ar -f https://download.opensuse.org/repositories/home:dirkmueller:Factory/16.0/home:dirkmueller:Factory.repo
@@ -312,7 +490,7 @@ sudo zypper ar -f https://download.opensuse.org/repositories/home:dirkmueller:Fa
 
 Setelah itu segarkan repositorinya, lalu install Hugo dan Dart Sass-nya dengan perintah berikut:
 
-```shell {linenos=true}
+```bash {linenos=true}
 sudo sh -c 'zypper ref; zypper in hugo dart-sass'
 ```
 
@@ -322,7 +500,7 @@ Untuk lebih lanjut, silakan kunjungi [halaman unduh repositorinya](https://softw
 
 Jika Anda adalah pengguna Arch Linux, Manjaro atau keluarganya, Anda dapat menginstal Hugo dan Dart Sass dengan perintah berikut:
 
-```shell
+```bash
 sudo pacman -S hugo dart-sass
 ```
 
@@ -330,7 +508,7 @@ sudo pacman -S hugo dart-sass
 
 Jika Anda menggunakan Solus atau keluarganya, maka Anda dapat menginstalnya dengan perintah berikut:
 
-```shell
+```bash
 sudo eopkg install hugo
 ```
 
@@ -340,19 +518,19 @@ Anda tidak dapat menginstal Dart Sass menggunakan repositori resminya, karena me
 
 Jika Anda adalah pengguna Void Linux atau keluarganya, Anda dapat menginstal Hugo dengan perintah berikut:
 
-```shell
+```bash
 sudo xbps-install -S hugo
 ```
 
 Anda tidak perlu khawatir mengenai arsitektur sistem yang Anda gunakan, karena paketnya mendukung itu semua, sehingga bisa diinstal di arsitektur sistem manapun di Void Linux.
 
-Dart Sass juga belum tersedia di repositori resmi Void Linux. Gunakan Homebrew atau Nix, instal secara manual, atau pakai skrip yang telah tersedia.
+Dart Sass juga belum tersedia di repositori resmi Void Linux. Gunakan Homebrew atau Nix, instal secara manual, atau pakai skrip penginstal yang akan saya bahas nanti.
 
 #### Homebrew (lebih universal) {#homebrew-lebih-universal}
 
 Jika Anda ingin menggunakan [Homebrew (brew)](https://brew.sh/) yang lebih universal, maka Anda bisa menginstal Hugo dan Dart Sass-nya dengan perintah berikut:
 
-```shell
+```bash
 brew install hugo dart-sass
 ```
 
@@ -362,7 +540,7 @@ Hapus salah satu nama paket dari barisan perintah untuk menginstal salah satunya
 
 Jika Anda ingin menggunakan Snap yang lebih universal, maka Anda dapat menginstal Hugo dan Dart Sass-nya dengan perintah berikut:
 
-```shell
+```bash
 sudo snap install hugo dart-sass
 ```
 
@@ -380,7 +558,7 @@ Makanya di awal saya bilang "lebih universal", karena bisa untuk distribusi lain
 
 Jika Anda ingin menggunakan [Pengelola Paket Nix](https://nixos.org/) yang lebih universal, sebelum benar-benar menginstalnya, Anda bisa mencobanya terlebih dahulu dengan menggunakan perintah berikut:
 
-```shell
+```bash
 nix-shell -p hugo dart-sass
 ```
 
@@ -392,7 +570,7 @@ Cara ini cocok untuk menguji aplikasi sebelum dipasang permanen. Nix sendiri jus
 
 Namun, jika Anda ingin menginstalnya secara permanen, maka Anda bisa menginstalnya dengan perintah berikut:
 
-```shell
+```bash
 nix-env -iA nixpkgs.hugo nixpkgs.dart-sass
 ```
 
@@ -402,7 +580,7 @@ Aturan ini berlaku bagi pengguna Nix di luar NixOS. Jika Anda pengguna NixOS, ga
 
 Namun, jika Anda tidak menggunakan NixOS dan menggunakan Nix sebagai pengelola paket, maka versi paket yang Anda dapatkan biasanya akan mengikuti kanal tidak stabil dari NixOS/Nixpkgs.
 
-#### Menggunakan berkas skrip (lebih universal) {#menggunakan-berkas-skrip}
+#### Menggunakan berkas skrip penginstal (lebih universal) {#menggunakan-berkas-skrip}
 
 Saya sudah menyediakan skrip penginstal Hugo dan Dart Sass untuk distribusi yang tidak menyediakannya, baik karena versinya ketinggalan maupun paketnya tidak ada sama sekali.
 
@@ -412,41 +590,176 @@ Skrip tersebut tidaklah sepenuhnya dibuat oleh saya, melainkan AI yang membuat s
 
 Tapi harusnya tidak masalah, karena saya yakin tidak ada kode yang membahayakan di situ dan saya menggunakannya untuk GitHub Actions, Netlify dan Cloudflare Pages juga.
 
-Jika sudah yakin, Anda bisa mengunduh, lalu mengeksekusi skripnya dengan cara berikut:
+Kedua skrip tersebut bisa digunakan oleh pengguna sistem operasi berbasiskan Linux (seperti GNU/Linux), Android, macOS, keluarga BSD, Solaris dan illumos, meski yang saya coba saat ini cuma GNU/Linux sih, jadi saya tidak menjamin bahwa ini bakalan bekerja dengan benar, tapi seharusnya memang tidak membahayakan, karena selama saya menggunakannya tidak pernah terjadi sesuatu yang membahayakan.
 
-Di bawah ini untuk menginstal Hugo:
+Jika sudah yakin, maka Anda bisa menggunakannya. Berikut di bawah ini adalah caranya.
 
-```shell {linenos=true}
-curl -fsSLO https://raw.githubusercontent.com/FarrelF/Blog/refs/heads/main/scripts/install-hugo.sh
+##### Instalasi Hugo {#instalasi-hugo-dengan-skrip-shell}
+
+Untuk menginstal Hugo menggunakan skrip penginstal, cukup jalankan perintah berikut:
+
+```bash
+curl -fsSL https://scripts.farrelf.blog/install-hugo.sh | sh
+```
+
+Kalau skrip bisa menulis ke `/usr/local/bin` (misalnya setelah proses elevasi berhasil), perintah di atas akan menginstal Hugo di direktori itu secara menyeluruh di seluruh sistem (*system-wide*). Skrip tersebut juga akan menginstal *shell completions* dan halaman panduan (*manpages*) secara otomatis ke dalam direktori `/usr/local/share`, serta versi yang diinstal tentu saja yang terbaru. Kalau direktori itu tidak bisa ditulis dan elevasi tidak tersedia atau gagal, Hugo akan dipasang di direktori pengguna, yaitu `$HOME/.local/bin` dan `$HOME/.local/share`.
+
+**Kalau Hugo sudah terinstal dengan skrip di atas, lalu bagaimana cara *meng-update-nya*?** Ya tinggal jalankan saja perintah di atas buat memperbarui versi Hugo, kalau versi terbaru tersedia, maka kamu perlu konfirmasikan terlebih dahulu kalau mau ganti versi, lalu dengan begitu versi Hugo akan otomatis diperbarui kalau kamu pilih "Y".
+
+Skrip tersebut sebenarnya mempunyai beberapa parameter yang bisa digunakan. Karena skripnya dibaca dari `stdin`, maka parameter tidak ditulis sebagai argumen `sh`, melainkan setelah `sh -s --`. Pola lengkapnya seperti berikut:
+
+```bash
+curl -fsSL https://scripts.farrelf.blog/install-hugo.sh | sh -s -- [opsi] [versi]
+```
+
+- `-s` membuat `sh` membaca skrip dari `stdin`
+- `--` menandai akhir opsi `sh`, sehingga `[opsi]` dan `[versi]` diteruskan ke skrip penginstal
+- Ganti `[opsi]` menjadi parameter yang tersedia atau hapus `[opsi]` jika tidak ingin menggunakan parameter tambahan
+- Ganti `[versi]` menjadi versi yang ingin Anda gunakan atau hapus saja `[versi]` agar mendapatkan versi terbaru
+
+Sebagai contoh, untuk mengetahui panduan penggunaan dan parameter yang tersedia di skrip tersebut, tambahkan `--help` setelah `--`. Contoh perintahnya menjadi seperti berikut:
+
+```bash
+curl -fsSL https://scripts.farrelf.blog/install-hugo.sh | sh -s -- --help
+```
+
+Perintah di atas hanya menampilkan panduan saja, tidak melakukan apa pun selain itu.
+
+**Terus, bagaimana cara mengganti versinya?** Ya mudah saja, tinggal tambahkan versinya setelah `--`. Berikut contoh di bawah ini adalah perintah untuk menginstal Hugo 0.169.0 edisi standar tanpa fitur Deploy:
+
+```bash
+curl -fsSL https://scripts.farrelf.blog/install-hugo.sh | sh -s -- 0.169.0
+```
+
+Silakan ganti `0.169.0` di atas menjadi versi yang Anda inginkan.
+
+{{< info title="**Sedikit Catatan untuk pengguna Android:**" >}}
+Kalau Anda menggunakan Termux di Android, sebaiknya gunakan versi terbaru atau gunakan [pengelola paket bawaan](#termux) untuk menginstal Hugo, karena paket yang disediakan pengelola paket tersebut adalah *native* dan didesain khusus untuk Android, gak usah kepikiran buat pakai versi lain. Mereka tidak meneyediakan berkas biner resminya untuk Android hingga saat ini, melainkan mereka menyediakannya untuk sistem operasi berbasis Linux seperti GNU/Linux.
+
+Walau sebenarnya bisa-bisa saja kalau kamu menginstal Hugo menggunakan berkas biner resmi itu, tapi akibatnya zona waktu menjadi tidak sesuai dengan yang kamu atur, galat ketika kamu menggunakan `resources.GetRemote` nanti, dll.
+
+Memang versinya hanya bisa dapat yang terbaru (kecuali tersimpan *cache-nya*), tapi secara pengalaman penggunaan, jelas yang *native* akan jauh lebih baik ketimbang menggunakan berkas biner resminya.
+{{< /info >}}
+
+Kalau mau menginstal edisi Extended-nya, tinggal tambahkan saja `--extended`, contohnya seperti berikut:
+
+```bash
+curl -fsSL https://scripts.farrelf.blog/install-hugo.sh | sh -s -- 0.169.0 --extended
+```
+
+Mau menambahkan fitur Deploy juga boleh, tinggal tambahkan saja `--with-deploy`, contohnya seperti berikut:
+
+```bash
+curl -fsSL https://scripts.farrelf.blog/install-hugo.sh | sh -s -- 0.169.0 --extended --with-deploy
+```
+
+Perintah di atas akan menginstal Hugo 0.169.0 edisi Extended dengan fitur Deploy. Hapus `--extended` dan sisakan `--with-deploy` untuk menginstal Hugo 0.169.0 edisi standar dengan fitur Deploy.
+
+**Jika secara baku Hugo diinstal di `/usr/local`, apakah ini artinya tidak perlu `sudo`?** Betul, kamu tidak perlu mengawali perintah tersebut dengan `sudo`. Selama perintahnya dijalankan dari terminal interaktif, skrip bisa meminta kata sandi di terminal yang sama, walaupun skripnya sendiri masuk lewat *pipe*. Ini yang dinamakan sebagai "proses elevasi" yang mana di dalamnya ada proses autentikasi.
+
+Kalau perintahnya dijalankan tanpa terminal, misalnya di CI, skrip tidak akan meminta kata sandi. Kalau elevasi tanpa kata sandi tidak tersedia, Hugo akan dipasang di direktori pengguna.
+
+Jika kamu menggunakan sistem operasi GNU/Linux dan di dalamnya ada systemd dan Polkit, maka secara otomatis skrip akan menggunakan `run0` sebagai alat untuk elevasinya kalau perintah `run0` memang ada.
+
+Kalau perintah `run0` tidak ada, Polkit-nya tidak ada, systemd-nya tidak ada atau tidak memenuhi syarat, atau lainnya, maka skrip akan secara otomatis beralih menggunakan `sudo` sebagai gantinya.
+
+Tidak harus `run0` dan `sudo` sebenarnya, ada beberapa alat elevasi yang didukung oleh skrip penginstal ini, seperti `doas` dan `pfexec`, menyesuaikan dengan sistem yang digunakan.
+
+**Tidak terbiasa dengan `run0`? Mau menggunakan `sudo` saja?** Boleh, kamu bisa sisipkan perintah `sudo` di sebelum `sh`, contohnya seperti berikut:
+
+```bash
+curl -fsSL https://scripts.farrelf.blog/install-hugo.sh | sudo sh
+```
+
+Di sini `sudo` yang akan meminta kata sandi lebih dulu, lalu skrip berjalan sebagai pengguna `root` dan memasang Hugo secara *system-wide* tanpa proses elevasi tambahan.
+
+Atau, bisa juga dengan berikut kalau tidak ingin diawali dengan `sudo`:
+
+```bash
+curl -fsSL https://scripts.farrelf.blog/install-hugo.sh | sh -s -- --escalation-tool sudo
+```
+
+**Saya mau instal di lingkungan pengguna, gak mau pake `sudo` atau sejenisnya, bagaimana caranya?** Boleh, tinggal gunakan saja `--user` agar Hugo terinstal di lingkungan pengguna sejak awal, contohnya seperti berikut:
+
+```bash
+curl -fsSL https://scripts.farrelf.blog/install-hugo.sh | sh -s -- --user
+```
+
+Kalau versi Hugo yang dituju sudah terpasang, skrip akan menanyakan konfirmasi sebelum menggantinya. Tambahkan `--yes` (atau `-y`) kalau tidak ingin ditanya, misalnya di dalam skrip otomatis.
+
+**Bukankah berbahaya jika skrip dieksekusikan dengan cara di atas?** Pola `curl ... | sh` membuat skrip dieksekusi sambil diunduh, jadi kalau unduhannya terputus di tengah jalan, sebagian skrip bisa saja sudah berjalan.
+
+Kalau mau lebih aman, unduh dulu skripnya, periksa isinya, lalu jalankan sebagai berkas:
+
+```bash {linenos=true}
+curl -fsSL -o install-hugo.sh https://scripts.farrelf.blog/install-hugo.sh
 chmod +x ./install-hugo.sh
-./install-hugo.sh [versi]
+./install-hugo.sh
 ```
 
-Dan, di bawah ini untuk menginstal Dart Sass:
+Perintah di atas akan menginstal Hugo versi terbaru. Kalau mau nentuin versinya sendiri tinggal tambahkan saja versinya, contohnya seperti berikut:
 
-```shell {linenos=true}
-curl -fsSLO https://raw.githubusercontent.com/FarrelF/Blog/refs/heads/main/scripts/install-dart-sass.sh
+```bash
+./install-hugo.sh 0.169.0
+```
+
+Perintah di atas akan menginstal Hugo 0.169.0 edisi standar. Kalau mau menginstal Hugo 0.169.0 edisi Extended, yang mana versi tersebut merupakan versi terakhir untuk edisi Extended, cukup tambahkan saja `--extended`, berikut contohnya:
+
+```bash
+./install-hugo.sh 0.169.0 --extended
+```
+
+Kalau mau dengan fitur Deploy, cukup tambahkan saja parameter `--with-deploy`, berikut contohnya:
+
+```bash
+./install-hugo.sh 0.169.0 --extended --with-deploy
+```
+
+Cukup hapus `--extended` dan sisakan parameter `--with-deploy`-nya saja jika ingin menggunakan edisi standar, tapi dengan fitur Deploy.
+
+Kamu juga bisa menginstalnya di lingkungan pengguna sejak awal kalau mau, tinggal tambahkan parameter `--user` saja. Contohnya sebagai berikut:
+
+```bash
+./install-hugo.sh --user
+```
+
+Di bawah ini kalau versinya ditentukan (cth. 0.171.0):
+
+```bash
+./install-hugo.sh 0.171.0 --user
+```
+
+Atau, di bawah ini kalau mau menginstal Hugo 0.169.0 edisi Extended dengan fitur Deploy:
+
+```bash
+./install-hugo.sh 0.169.0 --user --extended --with-deploy
+```
+
+Untuk panduan agar dapat menggunakan skripnya dengan lebih lanjut, seperti menentukan direktori instalasi kustom, instalasi tanpa *shell completions*, tanpa *manpages*, menghapus Hugo, dll, tinggal gunakan saja parameter `--help`. Contohnya sebagai berikut:
+
+```bash
+./install-hugo.sh --help
+```
+
+##### Instalasi Dart Sass {#instalasi-dart-sass-dengan-skrip-shell}
+
+Untuk perilaku skrip, cara instalasi, direktori instalasi dan penggunaan parameter pada skrip penginstal Dart Sass ini memang kurang lebih sama seperti [cara instalasi Hugo di atas](#instalasi-hugo-dengan-skrip-shell), tapi ada perbedaan seperti perbedaan di nama-nama berkas, edisi karena Dart Sass tidak mempunyai edisi tertentu dan tidak adanya *shell completions* serta *manpages* yang terinstal, karena memang tidak tersedia.
+
+Kalau mau menginstalnya dengan cepat, kamu dapat eksekusi perintah berikut:
+
+```bash
+curl -fsSL https://scripts.farrelf.blog/install-dart-sass.sh | sh
+```
+
+Kalau mau merasa lebih aman ketimbang cara di atas, maka kamu bisa unduh sendiri, beri izin eksekusi, lalu eksekusi skrip tersebut dengan cara berikut:
+
+```bash {linenos=true}
+curl -fsSL -o install-dart-sass.sh https://scripts.farrelf.blog/install-dart-sass.sh
 chmod +x ./install-dart-sass.sh
-./install-dart-sass.sh [versi]
+./install-dart-sass.sh
 ```
 
-Kedua skrip tersebut mendukung sistem operasi GNU/Linux (dan berbagai distribusinya), macOS, Windows (Git Bash/MSYS), dan Android melalui [Termux](https://termux.dev). Skrip penginstal Hugo juga mendukung BSD (FreeBSD, OpenBSD, NetBSD, dan DragonFly BSD) serta Solaris/illumos.
-
-Hapus `[versi]` di atas untuk menginstal versi terbaru atau ganti `[versi]` dengan versi yang Anda inginkan.
-
-Anda tidak perlu menggunakan `sudo` untuk menginstal Hugo dan Dart Sass menggunakan skrip di atas walau bisa saja sebenarnya, karena secara baku kedua skrip di atas akan mengusahakan untuk menginstalnya secara menyeluruh di seluruh sistem (_system-wide_), nanti Anda akan diminta untuk memasukkan kata sandi, kalau tetap tidak bisa ya maka akan tetap terinstal di direktori `$HOME/.local/bin` sebagai gantinya.
-
-Kalau Anda lebih suka memasangnya hanya untuk pengguna Anda sendiri, gunakan opsi `--user`. Jika versi lain sudah terpasang, skrip akan menanyakan konfirmasi terlebih dahulu sebelum menggantinya atau memperbaruinya, jadi sebenarnya kedua skrip di atas juga dapat memperbarui versi Hugo dan Dart Sass. Tambahkan opsi `--yes` (atau `-y`) kalau ingin melewati konfirmasi tersebut, misalnya di dalam skrip otomatis.
-
-Tapi kalau Anda adalah pengguna Termux, keduanya akan terinstal di dalam `$PREFIX/bin` apa pun hak aksesnya, sehingga itu tidak berguna dan malah bikin repot saja. Sebagai tambahan, kalau Anda menginstal Hugo dengan skrip di atas, maka _shell completions_ dan halaman panduan (_manual pages_) juga akan terpasang secara otomatis.
-
-Ngomongin soal Android/Termux, instalasi Dart Sass menggunakan skrip di atas memang sepenuhnya mendukung Android melalui Termux, karena mereka menyediakan berkas binernya secara resmi untuk Android.
-
-Namun, berbeda dengan Hugo yang tidak menyediakan berkas biner untuk Android secara _native_, melainkan untuk GNU/Linux. Ya bisa sih berkas biner tersebut dieksekusikan di Android, tapi bakal terjadi rentetan isu kalau dipakai bukan peruntukannya, seperti bakal ada masalah zona waktu yang tidak dikenali/selalu UTC, dll.
-
-Jadi ujung-ujungnya kamu bakal diarahkan buat instal Hugo di Android melalui [pengelola paket di Termux](#termux), terutama jika versi yang dipilih adalah yang terbaru, karena itu adalah pilihan terbaik buat pengguna Android saat ini.
-
-Untuk mempelajarinya lebih lanjut, silakan eksekusikan skrip tersebut dengan menambahkan parameter `--help` (cth. `./install-hugo.sh --help` atau `./install-dart-sass.sh --help`).
+Untuk panduan agar dapat menggunakan skripnya dengan lebih lanjut, silakan gunakan parameter `--help` (cth. `./install-dart-sass.sh --help`).
 
 #### Berkas biner, tanpa pengelola paket (lebih universal, manual)
 
@@ -477,7 +790,7 @@ Jika Anda lebih suka melakukannya secara langsung di Terminal (atau cara panjang
 
 **Langkah ke-1:** Buka Terminal, lalu Anda perlu mengubah hak akses di Terminal menjadi `root`, bisa dengan eksekusi perintah `sudo su`, `sudo -i`, atau `sudo -s`, kecuali jika Anda ingin menginstalnya di dalam direktori pengguna.
 
-**Langkah ke-2:** Untuk menginstalnya, maka tinggal Anda copas saja skrip berikut ke dalam Terminal yang menggunakan Bash atau Zsh sebagai _shell_, lalu tekan <kbd>&#8629; Enter</kbd>:
+**Langkah ke-2:** Untuk menginstalnya, maka tinggal Anda copas saja skrip berikut ke dalam Terminal yang menggunakan Bash atau Zsh sebagai *shell*, lalu tekan <kbd>&#8629; Enter</kbd>:
 
 ```bash {linenos=true}
 HUGO_VERSION=$(curl -fsSLIo /dev/null --retry 2 --connect-timeout 15 -w '%{url_effective}' https://github.com/gohugoio/hugo/releases/latest | sed -n 's#.*/tag/v*##p')
@@ -493,7 +806,7 @@ cd -
 rm -rf "${INSTALL_TEMPDIR}"
 ```
 
-Atau, gunakan skrip berikut jika Anda menggunakan fish sebagai _shell_:
+Atau, gunakan skrip berikut jika Anda menggunakan fish sebagai *shell*:
 
 ```fish {linenos=true}
 set HUGO_VERSION (curl -fsSLIo /dev/null --retry 2 --connect-timeout 15 -w '%{url_effective}' https://github.com/gohugoio/hugo/releases/latest | string match -rg '/tag/v*(.+)')
@@ -525,13 +838,13 @@ rm -rf "$INSTALL_TEMPDIR"
 
 Kalau mau menginstalnya di dalam direktori pengguna, silakan ganti `/usr/local` di atas menjadi `${HOME}/.local` dan ganti `chown -R root:root` yang berada di baris ke-8 menjadi `chown -R $USER:$USER`.
 
-**Bagaimana kalau mau _meng-update_ Hugo dan Dart Sass?** Bisa banget, tinggal eksekusikan lagi skrip di atas, otomatis berkas-berkas lama akan ditimpa.
+**Bagaimana kalau mau *meng-update* Hugo dan Dart Sass?** Bisa banget, tinggal eksekusikan lagi skrip di atas, otomatis berkas-berkas lama akan ditimpa.
 
 Kamu bisa menyimpan barisan skrip di atas sebagai berkas skrip agar bisa dieksekusikan kapan saja tanpa harus mengunjungi artikel ini. Kalau mau menggunakan semuanya otomatis, tapi memakai berkas biner, silakan memakai [berkas skrip yang disediakan](#menggunakan-berkas-skrip).
 
 **Langkah ke-3:** Setelah itu, pastikan kalau Hugo dan Dart Sass dapat berjalan dengan mengeksekusi perintah berikut untuk melihat versi Hugo dan Dart Sass yang Anda gunakan sekarang:
 
-```shell
+```bash
 hugo version
 sass --version
 ```
@@ -545,7 +858,7 @@ Jika berhasil, maka keluarannya akan seperti di bawah ini:
 
 **Langkah ke-4 (opsional):** Masih dalam hak akses `root`, kalau mau, Anda juga dapat membuat halaman panduan (manpages) untuk Hugo dengan skrip berikut:
 
-```shell {linenos=true}
+```bash {linenos=true}
 hugo gen man --dir '/tmp/hugo_manpages'
 cd /tmp/hugo_manpages; gzip -9 *
 install -Dm644 * -t /usr/local/share/man/man1
@@ -555,7 +868,7 @@ cd -; rm -rf /tmp/hugo_manpages
 **Penjelasan:**
 
 - Baris ke-1: Untuk membuat Halaman Panduan Hugo dan berkas-berkasnya akan diletakkan di dalam direktori `/tmp/hugo_manpages` (Direktori tersebut akan dibuatkan secara otomatis jika tidak ada, jadi Anda tidak perlu membuatnya terlebih dahulu)
-- Baris ke-2: Untuk menavigasikan _shell_ ke dalam direktori `/tmp/hugo_manpages`, lalu mengkompresi semua berkas di dalamnya dengan Gzip dan menghapus semua berkas aslinya
+- Baris ke-2: Untuk menavigasikan *shell* ke dalam direktori `/tmp/hugo_manpages`, lalu mengkompresi semua berkas di dalamnya dengan Gzip dan menghapus semua berkas aslinya
 - Baris ke-3: Untuk menyalin semua berkas di dalamnya ke `/usr/local/man/man1` dan menyetel nilai chmod-nya ke `644`
 - Baris ke-4: Untuk kembali ke direktori sebelumnya, lalu menghapus direktori `/tmp/hugo_manpages` dan seluruh berkas di dalamnya (atau secara rekursif)
 
@@ -563,13 +876,13 @@ Kalau mau membuat halaman panduan Hugo di direktori pengguna, tanpa hak akses `r
 
 Namun masalahnya, direktori `${HOME}/.local/share/man` tidaklah dianggap sebagai tempat untuk menyimpan halaman panduan, sehingga ketika kamu mengetik `man hugo` pun bakal dianggap tidak ada karena memang tidak dibaca, jadi tambahkan direktori tersebut ke dalam variabel `MANPATH` bersamaan dengan perintah `manpath -g` di awal.
 
-Kalau di Terminal yang menggunakan Bash atau Zsh sebagai _shell_, Anda bisa eksekusi perintah berikut untuk menambahkannya:
+Kalau di Terminal yang menggunakan Bash atau Zsh sebagai *shell*, Anda bisa eksekusi perintah berikut untuk menambahkannya:
 
 ```bash
 printf "\n%s\n" 'MANPATH="$(manpath -g):$HOME/.local/share/man" && export MANPATH' >> ~/.bashrc
 ```
 
-Ganti `~/.bashrc` menjadi `~/.zshrc` kalau Anda menggunakan Zsh sebagai _shell_.
+Ganti `~/.bashrc` menjadi `~/.zshrc` kalau Anda menggunakan Zsh sebagai *shell*.
 
 Atau, kalau Anda menggunakan fish, perintahnya menjadi sebagai berikut:
 
@@ -578,13 +891,13 @@ mkdir -p {$HOME}/.config/fish/conf.d
 printf '%s\n' 'set -gx MANPATH (manpath -g) {$HOME}/.local/share/man' > {$HOME}/.config/fish/conf.d/manpath.fish
 ```
 
-Setelah itu Anda bisa mulai/muat ulang _shell_ yang digunakan, bisa dengan cara tutup lalu buka lagi Terminal-nya, atau eksekusi perintah `exec bash`, `exec zsh` atau `exec fish` juga bisa.
+Setelah itu Anda bisa mulai/muat ulang *shell* yang digunakan, bisa dengan cara tutup lalu buka lagi Terminal-nya, atau eksekusi perintah `exec bash`, `exec zsh` atau `exec fish` juga bisa.
 
 Kalau sudah, Anda bisa tes halaman panduannya dengan mengeksekusi perintah `man hugo` di dalam Terminal Anda.
 
-**Langkah ke-5 (opsional):** Jika Anda ingin memasang fitur _completion_ untuk _shell_ yang Anda gunakan di Terminal, maka Anda dapat memasangnya dengan perintah berikut: (Sesuaikan dengan _shell_ yang terinstal di sistem Anda)
+**Langkah ke-5 (opsional):** Jika Anda ingin memasang fitur *completion* untuk *shell* yang Anda gunakan di Terminal, maka Anda dapat memasangnya dengan perintah berikut: (Sesuaikan dengan *shell* yang terinstal di sistem Anda)
 
-```shell {linenos=true}
+```bash {linenos=true}
 ### Untuk pengguna Bash
 hugo completion bash | install -Dm644 /dev/stdin "/usr/share/bash-completion/completions/hugo"
 
@@ -595,11 +908,11 @@ hugo completion zsh | install -Dm644 /dev/stdin "/usr/share/zsh/site-functions/_
 hugo completion fish | install -Dm644 /dev/stdin "/usr/share/fish/vendor_completions.d/hugo.fish"
 ```
 
-Silakan coba fitur _completion-nya_ di dalam Terminal Anda setelah itu.
+Silakan coba fitur *completion-nya* di dalam Terminal Anda setelah itu.
 
 Tapi, kalau Anda mau memasangnya di dalam direktori pengguna juga bisa, silakan eksekusikan salah satu perintah berikut:
 
-```shell
+```bash
 ### Untuk pengguna Bash
 hugo completion bash | install -Dm644 /dev/stdin "$HOME/.local/share/bash-completion/completions/hugo"
 
@@ -610,20 +923,20 @@ hugo completion zsh | install -Dm644 /dev/stdin "$HOME/.oh-my-zsh/custom/complet
 hugo completion fish | install -Dm644 /dev/stdin "$HOME/.config/fish/completions/hugo.fish"
 ```
 
-**Loh kok Oh My Zsh? Di mana Zsh biasanya?** Karena secara baku Zsh sendiri sama sekali tidak mempunyai direktori yang menyimpan dan membaca _completions_ di direktori pengguna, sedangkan jika Anda menggunakan Oh My Zsh maka direktori tersebut bisa digunakan untuk menyimpan _completions_.
+**Loh kok Oh My Zsh? Di mana Zsh biasanya?** Karena secara baku Zsh sendiri sama sekali tidak mempunyai direktori yang menyimpan dan membaca *completions* di direktori pengguna, sedangkan jika Anda menggunakan Oh My Zsh maka direktori tersebut bisa digunakan untuk menyimpan *completions*.
 
-Sebenarnya mudah mengatasi ini, cukup instal saja [Oh My Zsh](https://ohmyz.sh), lalu pasang _completions-nya_ dengan eksekusi perintah di atas, tapi kalau tidak mau menginstalnya maka kamu harus tambahkan direktori `$HOME/.local/share/zsh/completions` ke dalam variabel `fpath`.
+Sebenarnya mudah mengatasi ini, cukup instal saja [Oh My Zsh](https://ohmyz.sh), lalu pasang *completions-nya* dengan eksekusi perintah di atas, tapi kalau tidak mau menginstalnya maka kamu harus tambahkan direktori `$HOME/.local/share/zsh/completions` ke dalam variabel `fpath`.
 
-Eksekusikan perintah berikut untuk menambahkan direktori tersebut ke dalam `fpath` di dalam berkas `.zshrc` sekalian memasang _completion-nya_ juga:
+Eksekusikan perintah berikut untuk menambahkan direktori tersebut ke dalam `fpath` di dalam berkas `.zshrc` sekalian memasang *completion-nya* juga:
 
-```shell
+```bash
 printf "\n%s\n" 'typeset -gaU fpath=($fpath $HOME/.local/share/zsh/completions)' >> ~/.zshrc
 hugo completion zsh | install -Dm644 /dev/stdin "$HOME/.local/share/zsh/completions/_hugo"
 ```
 
 Setelah itu, mulai/muat ulang Zsh-nya, bisa dengan tutup lalu buka lagi Terminal-nya, atau bisa dengan eksekusi perintah `exec zsh` atau `source ~/.zshrc` tanpa harus tutup-buka Terminal.
 
-Silakan coba lagi _completion-nya_ apakah berfungsi dengan benar atau tidak.
+Silakan coba lagi *completion-nya* apakah berfungsi dengan benar atau tidak.
 
 **Langkah terakhir:** Jika merasa sudah selesai dan bagi yang masih di hak akses `root`, silakan alihkan kembali hak akses di dalam Terminal Anda menjadi pengguna biasa dengan perintah `exit`.
 
@@ -653,19 +966,19 @@ Homebrew tersedia untuk macOS maupun GNU/Linux. Perintah instalasinya sama denga
 
 Jika Anda menggunakan [MacPorts](https://www.macports.org/) sebagai pengelola paket di dalam macOS, maka Anda dapat menginstal Hugo dengan perintah berikut:
 
-```shell
+```bash
 sudo port install hugo
 ```
 
 Jika Anda tidak ingin menggunakan `sudo`, maka hapus saja `sudo`-nya.
 
-### Android
+### Android {#android}
 
-#### Termux
+#### Termux {#termux}
 
 Jika Anda menggunakan [Termux](https://termux.com/) di dalam Android, maka Anda dapat menginstal Hugo dengan perintah berikut:
 
-```shell
+```bash
 pkg i hugo
 ```
 
@@ -681,7 +994,7 @@ Perintah di atas tidak akan menginstal Dart Sass, silakan memakai [berkas skrip 
 
 Jika Anda adalah pengguna OpenBSD dan keluarganya, maka Anda dapat menginstal Hugo dengan perintah berikut:
 
-```shell
+```bash
 doas pkg_add hugo
 ```
 
@@ -691,7 +1004,7 @@ doas pkg_add hugo
 
 Jika Anda adalah pengguna NetBSD dan keluarganya, maka Anda dapat menginstal Hugo dengan perintah berikut:
 
-```shell
+```bash
 sudo pkgin install go-hugo
 ```
 
@@ -701,13 +1014,13 @@ sudo pkgin install go-hugo
 
 Jika Anda adalah pengguna FreeBSD, DragonFly BSD dan keluarganya, maka Anda dapat menginstal Hugo dengan perintah berikut:
 
-```shell
+```bash
 sudo pkg install gohugo
 ```
 
 ### Docker
 
-Jika Anda menggunakan Docker, mungkin Anda bisa gunakan _Docker Image_ [`hugomods/hugo`](https://hub.docker.com/r/hugomods/hugo) untuk itu. Ini memang bukan dari pengembang resmi, tapi ini yang paling aktif.
+Jika Anda menggunakan Docker, mungkin Anda bisa gunakan *Docker Image* [`hugomods/hugo`](https://hub.docker.com/r/hugomods/hugo) untuk itu. Ini memang bukan dari pengembang resmi, tapi ini yang paling aktif.
 
 Untuk penjelasan lebih lanjut, silakan kunjungi [situs web resminya](https://docker.hugomods.com).
 
