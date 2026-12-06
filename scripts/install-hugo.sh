@@ -1,195 +1,7 @@
 #!/bin/sh
-#
-# install-hugo.sh -- install an official Hugo release on Linux, macOS,
-# Windows (Git Bash/MSYS/Cygwin), Termux/Android, FreeBSD, OpenBSD, NetBSD,
-# DragonFly BSD, and Solaris/illumos.
-#
-# This script is POSIX sh and is self-contained: it does not need GitHub
-# Actions, Cloudflare Pages, Netlify, bash, or any repository checkout.
-#
-# Usage:
-#   sh install-hugo.sh [options] [version]
-#
-# Options:
-#   --version VERSION       Hugo version, with or without the "v" prefix.
-#                           Default: latest (or $HUGO_VERSION).
-#   --install-dir DIR       Directory that receives the "hugo" binary.
-#                           Default: /usr/local/bin on Linux, macOS, and BSD
-#                           when it is writable or reachable through root,
-#                           passwordless run0/sudo/doas, or pfexec, otherwise
-#                           $HOME/.local/bin; on Solaris, /usr/local/bin or
-#                           /opt/local/bin only when that prefix already
-#                           exists; on Termux, $PREFIX/bin when safe,
-#                           otherwise $HOME/.local/bin; on Windows, Program
-#                           Files or %LOCALAPPDATA%. An explicit directory is
-#                           never silently replaced when it cannot be
-#                           written. $HUGO_INSTALL_DIR is the environment
-#                           equivalent.
-#   --no-escalate           Never use sudo, doas, run0, or pfexec; install into
-#                           a writable user directory instead.
-#   --system                Require a system-wide install; fail when the
-#                           directory cannot be written and no escalation
-#                           tool is available.
-#   --user                  Install into the per-user directory
-#                           ($HOME/.local/bin, or %LOCALAPPDATA%\Programs\Hugo
-#                           on Windows) and never escalate. Cannot be combined
-#                           with --system, --install-dir, or --escalate.
-#   --escalate              Use sudo, doas, run0, or pfexec when a system
-#                           directory is not writable, and fail instead of
-#                           falling back to the user directory
-#                           (HUGO_ESCALATE=always).
-#   --escalation-tool TOOL  Use only TOOL when escalation is needed. TOOL is
-#                           auto, run0, sudo, doas, or pfexec. "auto" keeps the
-#                           default preference: run0 on systemd hosts with
-#                           polkit, then sudo, doas, or pfexec. An explicit
-#                           tool is never replaced by another one and must be
-#                           installed and usable. Cannot be combined with
-#                           --no-escalate or --user.
-#                           $HUGO_ESCALATION_TOOL is the environment
-#                           equivalent.
-#   --method METHOD         auto, binary, pkg, or deb (dpkg is an alias for
-#                           deb). "auto" uses the native Termux package for
-#                           "latest" and the official binary elsewhere; on
-#                           Termux, --user or --install-dir also selects the
-#                           official binary because pkg always installs into
-#                           $PREFIX/bin. $HUGO_METHOD is the environment
-#                           equivalent.
-#   --extended              Request the historical Extended edition. From
-#                           v0.170.0 this is a no-op (the edition was
-#                           removed); older releases fall back to standard
-#                           when the platform has no Extended build.
-#   --with-deploy           Request the Deploy build (withdeploy).
-#   --no-verify             Skip checksum/digest verification.
-#   --force                 Reinstall even when the version matches.
-#   --yes, -y               Replace an installed version or remove it without
-#                           asking for confirmation. $HUGO_YES is the
-#                           environment equivalent.
-#   --uninstall             Remove the Hugo binary and the manpages and shell
-#                           completions installed by this script, then exit.
-#                           Use --install-dir, --user, --system, or --share-dir
-#                           to select the location; --no-man, --completions,
-#                           and --no-completions narrow what is removed, and
-#                           --dry-run lists the files without removing them.
-#                           With --method pkg on Termux the package is removed
-#                           instead.
-#   --dry-run               Resolve and print what would be installed, using
-#                           the same plan as a real run in this session.
-#   --print-env             Print HUGO_VERSION, HUGO_BIN, and HUGO_DIR.
-#   --print-path            Print only the bin directory (for PATH).
-#   --man                   Generate and install Hugo's manpages (gzipped).
-#                           This is the default; use --no-man to skip it.
-#   --no-man                Do not install manpages.
-#   --completions LIST      Install shell completions. LIST is a comma- or
-#                           space-separated subset of bash, fish, zsh, and
-#                           powershell, or "all". The default, "auto", installs
-#                           only the supported shells found on this system;
-#                           "none" disables completions.
-#                           $HUGO_COMPLETIONS is the environment equivalent.
-#   --no-completions        Do not install completions.
-#   --share-dir DIR         Directory that receives manpages and completion
-#                           data. Default: <prefix>/share when it is writable
-#                           or the binary was installed through an escalation
-#                           tool, otherwise $HOME/.local/share. An explicit
-#                           directory never falls back silently. With --method
-#                           pkg the Termux package already owns these files,
-#                           so extras are skipped unless this option names a
-#                           directory outside $PREFIX.
-#                           $HUGO_SHARE_DIR is the environment equivalent.
-#   --quiet                 Suppress progress notes (warnings still print).
-#   --downloader NAME       aria2/2c, curl, wget, axel, or mwget.
-#   --downloader-args ARGS  Arguments for the downloader (word-split).
-#   --github-token TOKEN    GitHub API token for latest/digest lookups.
-#                           The token is never sent to a proxy.
-#   --github-proxy VALUE    Release download proxy: auto (default), off, a
-#                           known service name, or an https:// base URL. auto
-#                           tries GitHub directly first and falls back to the
-#                           built-in list. An explicit service or URL is
-#                           tried first. $HUGO_GITHUB_PROXY is the environment
-#                           equivalent.
-#   --github-api-proxy VALUE
-#                           GitHub API proxy: auto (default), off, an
-#                           API-capable service name, or an https:// base URL.
-#                           The official API is always tried first. With
-#                           GITHUB_TOKEN set, auto does not use an API proxy;
-#                           an explicit proxy still falls back after a failed
-#                           direct request. $HUGO_GITHUB_API_PROXY is the
-#                           environment equivalent.
-#   Proxy services: gh-proxy, gh-proxy-org, gh-proxy-cc, nxnow, cnxiaobai,
-#   yylx, jiashu, dpik, and geekertao-file proxy the API; ghfast, chjina,
-#   monlor, fastgit, ghproxy-net, xzhouqd, mlmle, and boringhex are download
-#   only. Any service name may also be given as an https:// base URL.
-#   -h, --help              Show this help.
-#
-# Environment:
-#   HUGO_ESCALATE (auto|never|always), HUGO_ESCALATION_TOOL
-#   (auto|run0|sudo|doas|pfexec), HUGO_VERSION, HUGO_INSTALL_DIR,
-#   HUGO_METHOD, HUGO_VERIFY, HUGO_EXTENDED, HUGO_WITHDEPLOY, HUGO_FORCE,
-#   HUGO_YES, HUGO_MANPAGES, HUGO_COMPLETIONS, HUGO_SHARE_DIR, GITHUB_TOKEN,
-#   HUGO_GITHUB_PROXY, HUGO_GITHUB_API_PROXY, DOWNLOADER, DOWNLOADER_ARGS.
-#
-# Extras notes:
-#   Manpages and completions are installed by default after a successful
-#   install; --no-man and --no-completions skip them. Manpages go to
-#   <share-dir>/man/man1. Completions go to <share-dir>/bash-completion/
-#   completions/hugo (bash), <share-dir>/zsh/site-functions/_hugo (zsh),
-#   <share-dir>/fish/vendor_completions.d/hugo.fish (fish), and
-#   <share-dir>/powershell/completions/hugo.ps1 (PowerShell). A user-local
-#   share directory uses <share-dir>/zsh/completions/_hugo and
-#   $HOME/.config/fish/completions/hugo.fish instead. With the default
-#   "auto" completion selection the script checks command -v and /etc/shells
-#   and installs only the supported shells that are actually present. The
-#   script prints the MANPATH, fpath, or $PROFILE line to add when the target
-#   is not loaded automatically. When the binary was installed system-wide,
-#   the extras reuse the same escalation tool in one privileged batch; if
-#   that write fails, the default share directory falls back to
-#   $HOME/.local/share and the Hugo install still succeeds. Extras are
-#   best-effort: a missing gzip, an unsupported Hugo subcommand, or an
-#   unwritable target warns and leaves the binary installed.
-#
-# Termux notes:
-#   The official Linux ARM64 binary is static, but Android has no
-#   /usr/share/zoneinfo, so a site that sets timeZone (for example
-#   Asia/Jakarta) fails with "unknown time zone". Hugo from Termux's "pkg"
-#   repository is built for android/arm64 and reads the Android timezone
-#   data correctly, so "auto" prefers it for "latest". Use --method binary
-#   only when you need a specific version and have checked that the site
-#   does not depend on a named timezone. --user and --install-dir also
-#   select the binary, because pkg always writes to $PREFIX/bin.
-#   The pkg build already ships its manpages and completions, so extras are
-#   skipped for --method pkg unless --share-dir names a directory outside
-#   $PREFIX; --uninstall with --method pkg leaves those package-owned files
-#   to pkg. A binary installed in $HOME/.local/bin may come after
-#   $PREFIX/bin on PATH, so put it first to make the pinned version active.
-#
-# Debian notes:
-#   --method deb downloads the official .deb and extracts it with
-#   "dpkg-deb -x"; it does not register the package with dpkg and does not
-#   need root. Use "dpkg -i" yourself if you want dpkg to track it.
-#
-# BSD and Solaris notes:
-#   Native binaries exist for FreeBSD, OpenBSD, NetBSD, DragonFly BSD, and
-#   Solaris/illumos. BSD assets start at v0.103.0 and Solaris assets at
-#   v0.120.0; all of them are amd64-only, and no Extended or Deploy build is
-#   published. On Solaris, /usr/local/bin is used only when /usr/local
-#   already exists (filesystem(7) does not create it); otherwise the script
-#   uses /opt/local/bin when /opt/local exists, then $HOME/.local/bin.
-#
-# Privilege notes:
-#   When /usr/local/bin is not writable, the script uses run0 on systemd
-#   systems with polkit (systemd v256+), otherwise sudo, doas, or pfexec.
-#   sudo caches credentials for a few minutes, but run0 authorizes through
-#   polkit on every invocation, so when the binary is copied from the archive
-#   the binary and the extras are written by one privileged shell instead of
-#   one batch per directory. A non-interactive shell (CI) only tries
-#   passwordless escalation; an interactive terminal may prompt once. When
-#   escalation is unavailable or fails, a default directory falls back to
-#   $HOME/.local/bin. An explicit --install-dir never falls back, and an
-#   explicit --share-dir never falls back for the extras. Pass
-#   --escalation-tool to restrict the choice to one installed tool.
-#
-# Exit status: 0 on success, 1 on error.
 
 set -eu
+trap '[ -p /dev/stdin ] 2>/dev/null && cat >/dev/null 2>&1 || true' EXIT
 
 HUGO_REPO='gohugoio/hugo'
 HUGO_REPO_URL="https://github.com/${HUGO_REPO}"
@@ -279,7 +91,122 @@ dry_line() {
 }
 
 usage() {
-  sed -n '2,/^$/p' "$0" | sed 's/^# \{0,1\}//'
+  cat <<'EOF'
+install-hugo.sh installs an official Hugo release on Linux, macOS, Windows
+(Git Bash/MSYS/Cygwin), Termux, the BSDs, and Solaris/illumos. It runs on
+plain sh.
+
+Usage:
+  sh install-hugo.sh [options] [version]
+  curl -fsSL https://scripts.farrelf.blog/install-hugo.sh | sh -s -- [options] [version]
+
+Options:
+  --version VERSION       Hugo version, with or without "v". Default: latest.
+                          Env: $HUGO_VERSION.
+  --install-dir DIR       Where hugo goes. Default: /usr/local/bin when
+                          writable or reachable through root, run0, sudo, doas,
+                          or pfexec; else $HOME/.local/bin. Solaris uses
+                          /usr/local/bin or /opt/local/bin when present; Termux
+                          uses $PREFIX/bin when safe; Windows uses Program Files
+                          or %LOCALAPPDATA%. An explicit path is never replaced
+                          if it cannot be written. Env: $HUGO_INSTALL_DIR.
+  --no-escalate           Never use run0, sudo, doas, or pfexec. Use a writable
+                          user directory instead.
+  --system                Require a system-wide install. Fail when the target
+                          is not writable and no escalation tool is available.
+  --user                  Install into $HOME/.local/bin (or
+                          %LOCALAPPDATA%\Programs\Hugo on Windows) and never
+                          escalate. Cannot be combined with --system,
+                          --install-dir, or --escalate.
+  --escalate              Escalate when a system directory is not writable;
+                          fail instead of falling back. Env: $HUGO_ESCALATE.
+  --escalation-tool TOOL  Use only TOOL: auto, run0, sudo, doas, or pfexec.
+                          auto prefers run0 on systemd hosts with polkit, then
+                          sudo, doas, or pfexec. A named tool must be installed
+                          and usable; it cannot be combined with --no-escalate
+                          or --user. Env: $HUGO_ESCALATION_TOOL.
+  --method METHOD         auto, binary, pkg, or deb (dpkg is an alias for deb).
+                          auto uses the Termux package for "latest" and the
+                          official binary elsewhere. On Termux, --user or
+                          --install-dir selects the binary because pkg writes to
+                          $PREFIX/bin. Env: $HUGO_METHOD.
+  --extended              Ask for the Extended edition. From v0.170.0 this does
+                          nothing; older releases fall back to standard when no
+                          Extended build exists.
+  --with-deploy           Ask for the Deploy build (withdeploy).
+  --no-verify             Skip checksum and digest verification.
+  --force                 Reinstall even when the version matches.
+  --yes, -y               Replace or remove a version without asking.
+                          Env: $HUGO_YES.
+  --uninstall             Remove hugo, manpages, and completions, then exit.
+                          Use --install-dir, --user, --system, or
+                          --share-dir to choose the location; --dry-run lists
+                          the files without removing them. --no-man,
+                          --completions, and --no-completions narrow what is
+                          removed. With --method pkg on Termux, the package is
+                          removed.
+  --dry-run               Print what would be installed, using the same plan
+                          as a real run.
+  --print-env             Print HUGO_VERSION, HUGO_BIN, and HUGO_DIR.
+  --print-path            Print only the bin directory, for PATH.
+  --man                   Generate and install Hugo's manpages (gzipped). This
+                          is the default; use --no-man to skip it.
+  --no-man                Do not install manpages.
+  --completions LIST      Install bash, fish, zsh, or PowerShell completions,
+                          as a list or "all". Default "auto" installs only the
+                          shells present; "none" disables them.
+                          Env: $HUGO_COMPLETIONS.
+  --no-completions        Do not install completions.
+  --share-dir DIR         Where manpages and completions go. Default:
+                          <prefix>/share when writable or the binary was
+                          installed through an escalation tool; otherwise
+                          $HOME/.local/share. A path you give is used as is.
+                          With --method pkg, the Termux package owns these
+                          files, so extras are skipped unless this option points
+                          outside $PREFIX. Env: $HUGO_SHARE_DIR.
+  --quiet                 Hide progress notes. Warnings still print.
+  --downloader NAME       auto (default), aria2/2c, curl, wget, axel, mwget.
+  --downloader-args ARGS  Arguments for the downloader, split on whitespace.
+  --github-token TOKEN    GitHub API token for latest and digest lookups. The
+                          token is never sent to a proxy.
+  --github-proxy VALUE    Download proxy: auto (default), off, a service name,
+                          or an https:// base URL. auto tries GitHub directly
+                          first, then the built-in list. A named proxy is tried
+                          first. Env: $HUGO_GITHUB_PROXY.
+  --github-api-proxy VALUE
+                          GitHub API proxy: auto (default), off, an API-capable
+                          name, or an https:// base URL. The official API is
+                          always tried first. With GITHUB_TOKEN set, auto skips
+                          the API proxy; a named proxy is tried after a failed
+                          direct request. Env: $HUGO_GITHUB_API_PROXY.
+  -h, --help              Show this help.
+
+  API-capable proxies: gh-proxy, gh-proxy-org, gh-proxy-cc, nxnow, cnxiaobai,
+  yylx, jiashu, dpik, and geekertao-file. Download-only proxies: ghfast,
+  chjina, monlor, fastgit, ghproxy-net, xzhouqd, mlmle, and boringhex. A
+  service name may also be an https:// base URL.
+
+Environment:
+  HUGO_ESCALATE (auto|never|always), HUGO_ESCALATION_TOOL
+  (auto|run0|sudo|doas|pfexec), HUGO_VERSION, HUGO_INSTALL_DIR, HUGO_METHOD,
+  HUGO_VERIFY, HUGO_EXTENDED, HUGO_WITHDEPLOY, HUGO_FORCE, HUGO_YES,
+  HUGO_MANPAGES, HUGO_COMPLETIONS, HUGO_SHARE_DIR, GITHUB_TOKEN,
+  HUGO_GITHUB_PROXY, HUGO_GITHUB_API_PROXY, DOWNLOADER, DOWNLOADER_ARGS.
+
+Notes:
+  Manpages and completions are installed by default. The script prints the
+  MANPATH, fpath, or $PROFILE line you need to add. If extras cannot be written
+  after a system-wide install, they go to $HOME/.local/share.
+  Termux: "auto" uses the pkg build, which reads Android timezone data; the
+  official Linux binary does not. Debian: --method deb extracts the .deb with
+  dpkg-deb -x and does not register it with dpkg. BSD and Solaris: native
+  builds start at v0.103.0 and v0.120.0, amd64 only, with no Extended or
+  Deploy build. Privileges: run0 on systemd with polkit, then sudo, doas, or
+  pfexec. CI only gets passwordless escalation; an interactive terminal may
+  prompt once. Defaults fall back to $HOME/.local/bin; explicit paths do not.
+
+Exit status: 0 on success, 1 on error.
+EOF
 }
 
 # is_true VALUE -- succeeds for the usual truthy spellings
@@ -954,10 +881,23 @@ is_ci_env() {
   return 1
 }
 
+# prompt_fd -- confirmation answers come from the terminal. A piped script
+# reads its source from stdin, so it asks on the controlling terminal instead;
+# redirected stdin (</dev/null or a file) still means non-interactive.
+PROMPT_FD=''
+if ! is_ci_env; then
+  if [ -t 0 ]; then
+    exec 3<&0
+    PROMPT_FD=3
+  elif [ -p /dev/stdin ] 2>/dev/null || [ -p /dev/fd/0 ] 2>/dev/null; then
+    if (exec 3</dev/tty && [ -t 3 ]) 2>/dev/null; then
+      exec 3</dev/tty
+      PROMPT_FD=3
+    fi
+  fi
+fi
+
 # may_prompt -- true when an authentication prompt cannot hang a build.
-# Planning never prompts, so --dry-run and the print modes keep the same plan
-# as a real run in the same session; only the session's ability to answer a
-# prompt matters here.
 may_prompt() {
   [ "${ESCALATE_MODE}" = 'never' ] && return 1
   [ "${GO_OS}" = 'windows' ] && return 1
@@ -965,7 +905,7 @@ may_prompt() {
   if is_ci_env; then
     return 1
   fi
-  [ -t 0 ] && [ -t 2 ] || return 1
+  [ -n "${PROMPT_FD}" ] && [ -t 2 ] || return 1
   return 0
 }
 
@@ -2752,8 +2692,14 @@ smoke_test() {
   return 1
 }
 
-# cleanup -- remove the temporary directory
+# cleanup -- remove the temporary directory and drain a piped script.
 cleanup() {
+  if [ -p /dev/stdin ] 2>/dev/null; then
+    cat >/dev/null 2>&1 || true
+  fi
+  if [ -n "${PROMPT_FD:-}" ]; then
+    exec 3<&-
+  fi
   if [ -n "${WORK_DIR:-}" ] && [ -d "${WORK_DIR}" ]; then
     rm -rf "${WORK_DIR}"
   fi
@@ -2763,14 +2709,12 @@ cleanup() {
 }
 trap cleanup EXIT
 
-# can_prompt_update -- true when the update confirmation can be shown.
-# CI runs and non-terminal stdin are excluded so a piped script never waits
-# for an answer that cannot arrive.
+# can_prompt_update -- true when an update confirmation can be shown.
 can_prompt_update() {
   [ "${ASSUME_YES}" -eq 1 ] && return 1
   [ "${FORCE}" -eq 1 ] && return 1
   is_ci_env && return 1
-  [ -t 0 ]
+  [ -n "${PROMPT_FD}" ] && [ -t 2 ]
 }
 
 # edition_label EDITION -- human-readable label for the three release variants
@@ -2817,7 +2761,7 @@ confirm_replace() {
   printf 'Hugo v%s is installed in %s. Replace it with v%s? [y/N] ' \
     "${cr_current}" "${INSTALL_DIR}" "${cr_requested}" >&2
   cr_answer=''
-  IFS= read -r cr_answer || cr_answer=''
+  IFS= read -r cr_answer <&3 || cr_answer=''
   case "${cr_answer}" in
     y | Y | yes | YES | Yes) return 0 ;;
   esac
@@ -2837,7 +2781,7 @@ confirm_replace_edition() {
     "${cre_current}" "$(edition_label "${cre_current_edition}")" "${INSTALL_DIR}" \
     "$(edition_label "${cre_wanted_edition}")" >&2
   cre_answer=''
-  IFS= read -r cre_answer || cre_answer=''
+  IFS= read -r cre_answer <&3 || cre_answer=''
   case "${cre_answer}" in
     y | Y | yes | YES | Yes) return 0 ;;
   esac
@@ -3008,12 +2952,12 @@ if [ "${UNINSTALL}" -eq 1 ]; then
   fi
 
   if [ "${ASSUME_YES}" -ne 1 ]; then
-    if is_ci_env || ! [ -t 0 ]; then
+    if is_ci_env || [ -z "${PROMPT_FD}" ] || ! [ -t 2 ]; then
       die "Hugo is installed in ${INSTALL_DIR}; pass --yes to remove it without confirmation."
     fi
     printf 'Remove Hugo from %s? [y/N] ' "${INSTALL_DIR}" >&2
     hugo_uninstall_answer=''
-    IFS= read -r hugo_uninstall_answer || hugo_uninstall_answer=''
+    IFS= read -r hugo_uninstall_answer <&3 || hugo_uninstall_answer=''
     case "${hugo_uninstall_answer}" in
       y | Y | yes | YES | Yes) ;;
       *)

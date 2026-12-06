@@ -1,154 +1,3 @@
-<#
-.SYNOPSIS
-  Install, update, or remove the Dart Sass CLI on Windows.
-
-.DESCRIPTION
-  Standalone PowerShell installer for the official Dart Sass release archives.
-  It is the Windows counterpart of scripts/install-dart-sass.sh and needs no
-  Git Bash, MSYS, Cygwin, 7-Zip, or repository checkout.
-
-  The script targets Windows PowerShell 5.1 (the baseline) and PowerShell 7.x.
-  It installs into %ProgramFiles%\Dart Sass when that directory is writable or
-  can be reached through one UAC prompt, and otherwise into
-  %LOCALAPPDATA%\Programs\Dart Sass. An explicit -InstallDir is never replaced
-  silently.
-
-  Downloads are verified against the SHA-256 digest that GitHub publishes for
-  the release asset (Dart Sass 1.89.1 and newer). The Windows 7-tested 1.77.1
-  archive predates that field, so its official SHA-256 is embedded in this
-  script for each published Windows architecture. A mismatch aborts before
-  extraction. The staged sass.bat is smoke tested on this OS before it replaces
-  an existing install.
-
-.PARAMETER Version
-  Dart Sass version, with or without the "v" prefix. Default: latest
-  (or $env:DART_SASS_VERSION).
-
-.PARAMETER InstallDir
-  Directory that receives sass.bat, sass, and src\. Default: Program Files or
-  %LOCALAPPDATA%. $env:DART_SASS_INSTALL_DIR is the environment equivalent.
-
-.PARAMETER NoEscalate
-  Never request UAC; install into a writable user directory instead.
-
-.PARAMETER System
-  Require a system-wide install. Fails when Program Files cannot be written
-  and UAC is unavailable or declined.
-
-.PARAMETER User
-  Install into %LOCALAPPDATA%\Programs\Dart Sass and never request UAC.
-  Cannot be combined with -System, -InstallDir, or -Escalate.
-
-.PARAMETER Escalate
-  Require a system-wide install through UAC and fail instead of falling back
-  to the user directory (DART_SASS_ESCALATE=always).
-
-.PARAMETER Libc
-  Only "auto" is valid on Windows. The other POSIX values are rejected with an
-  explanation.
-
-.PARAMETER Verify
-  Verify the SHA-256 digest (default).
-
-.PARAMETER NoVerify
-  Skip SHA-256 digest verification. The smoke test still runs.
-
-.PARAMETER AllowUnsupported
-  On Windows 7 (and other pre-Windows 10 releases), allow an explicit Dart Sass
-  version newer than the newest one tested there. Without this switch the
-  installer pins "latest" to 1.77.1 and refuses a newer explicit version. The
-  staged binary is still smoke tested, so an incompatible build cannot replace
-  a working installation.
-
-.PARAMETER Force
-  Reinstall even when the requested version is already installed.
-
-.PARAMETER NoForce
-  Disable a force request inherited from $env:DART_SASS_FORCE.
-
-.PARAMETER Yes
-  Replace an installed version or remove it without asking for confirmation.
-  $env:DART_SASS_YES is the environment equivalent.
-
-.PARAMETER Uninstall
-  Remove the Dart Sass files installed by this script (sass, sass.bat, src\,
-  .dart-sass, and the package-manager marker), then remove the install
-  directory when it becomes empty. Use -InstallDir or -User to select the
-  location; -DryRun lists the files without removing them.
-
-.PARAMETER DryRun
-  Resolve and print what would be installed without downloading, writing, or
-  requesting UAC. Version and asset resolution still uses read-only HTTP
-  requests, matching the POSIX installer.
-
-.PARAMETER PrintEnv
-  Print DART_SASS_VERSION, DART_SASS_BIN, and DART_SASS_DIR.
-
-.PARAMETER PrintPath
-  Print only the install directory, for PATH.
-
-.PARAMETER NoPath
-  Do not add the install directory to PATH (persistent, or $env:GITHUB_PATH in
-  GitHub Actions). A manual snippet is printed instead. $env:DART_SASS_NO_PATH
-  is the environment equivalent.
-
-.PARAMETER Quiet
-  Suppress progress notes. Warnings still print.
-
-.PARAMETER Downloader
-  auto (default), httpclient, curl, aria2, wget, axel, or mwget. The native
-  HttpClient downloader is used unless another one is requested and available.
-
-.PARAMETER DownloaderArgs
-  Extra arguments for an external downloader. Prefer an array:
-  -DownloaderArgs '-x','16'. $env:DOWNLOADER_ARGS is split on whitespace.
-
-.PARAMETER GitHubToken
-  GitHub API token for latest/digest lookups. $env:GITHUB_TOKEN is used when
-  this parameter is omitted. The token is never written to logs, passed to a
-  proxy, or passed to an elevated child process.
-
-.PARAMETER GitHubProxy
-  Release download proxy: auto (default), off, a known service name, or an
-  https:// base URL. auto tries GitHub directly first and falls back to the
-  built-in proxy list when a download fails. An explicit service or URL is
-  tried first. $env:DART_SASS_GITHUB_PROXY is the environment equivalent.
-
-.PARAMETER GitHubApiProxy
-  GitHub API proxy: auto (default), off, an API-capable service name, or an
-  https:// base URL. The official API is always tried first. With
-  $env:GITHUB_TOKEN set, auto does not use an API proxy at all; an explicit
-  proxy is then used only after the official API fails. The token is never sent
-  to a proxy. $env:DART_SASS_GITHUB_API_PROXY is the environment equivalent.
-
-.PARAMETER Help
-  Show the full usage text.
-
-.EXAMPLE
-  .\install-dart-sass.ps1
-
-.EXAMPLE
-  .\install-dart-sass.ps1 -Version 1.108.2 -User
-
-.EXAMPLE
-  .\install-dart-sass.ps1 -Uninstall -DryRun -User
-
-.NOTES
-  Exit status: 0 on success, 1 on error. A declined UAC prompt or a cancelled
-  update exits 0 when a usable user directory remains.
-
-  The script supports in-memory execution (irm ... | iex, Invoke-Expression,
-  and [scriptblock]::Create). The elevated helper is generated in the temp
-  directory, so it does not rely on $PSCommandPath, and the script does not
-  call exit in that mode, which would close the user's PowerShell window.
-
-  Windows 7 is best effort: Dart Sass 1.77.1 is the newest release tested
-  there; 1.77.2 and newer fail to start because their Dart SDK 3.4 runtime
-  requires Windows 10 or newer. On pre-Windows 10 systems the installer pins
-  "latest" to 1.77.1 and refuses a newer explicit version unless
-  -AllowUnsupported is passed. The staged binary is smoke tested before an
-  existing installation is replaced.
-#>
 [CmdletBinding()]
 param(
   [Parameter(Position = 0)]
@@ -253,73 +102,76 @@ $script:KnownAssetDigests = @{
 }
 
 $script:Usage = @'
-install-dart-sass.ps1 -- install the Dart Sass CLI on Windows.
+install-dart-sass.ps1 installs the Dart Sass CLI on Windows. It works with
+Windows PowerShell 5.1 and PowerShell 7, and needs no Git Bash, MSYS, Cygwin,
+7-Zip, or repository checkout.
 
 Usage:
   .\install-dart-sass.ps1 [options] [version]
 
 Options:
-  -Version VERSION       Dart Sass version, with or without the "v" prefix.
-                         Default: latest (or $env:DART_SASS_VERSION).
-  -InstallDir DIR        Directory that receives sass.bat, sass, and src\.
-                         Default: Program Files\Dart Sass when writable or
-                         reachable through one UAC prompt, otherwise
-                         %LOCALAPPDATA%\Programs\Dart Sass.
-                         $env:DART_SASS_INSTALL_DIR is the environment
-                         equivalent. An explicit directory is never silently
-                         replaced when it cannot be written.
-  -NoEscalate            Never request UAC; install into a writable user
-                         directory instead.
-  -System                Require a system-wide install; fail when Program Files
+  -Version VERSION       Dart Sass version, with or without "v". Default:
+                         latest. Env: $env:DART_SASS_VERSION.
+  -InstallDir DIR        Where to put sass.bat, sass, and src\. Default:
+                         Program Files\Dart Sass when writable or reachable
+                         through one UAC prompt; otherwise
+                         %LOCALAPPDATA%\Programs\Dart Sass. An explicit path is
+                         never replaced if it cannot be written.
+                         Env: $env:DART_SASS_INSTALL_DIR.
+  -NoEscalate            Never request UAC. Use a writable user directory.
+  -System                Require a system-wide install. Fail when Program Files
                          cannot be written and UAC is unavailable or declined.
   -User                  Install into %LOCALAPPDATA%\Programs\Dart Sass and
                          never request UAC. Cannot be combined with -System,
                          -InstallDir, or -Escalate.
   -Escalate              Require a system-wide install through UAC and fail
-                         instead of falling back to the user directory.
-  -Libc LIBC             Only "auto" is valid on Windows.
-  -NoVerify              Skip SHA-256 digest verification. The smoke test
-                         still runs.
-  -AllowUnsupported      On Windows 7 (and other pre-Windows 10 releases),
-                         allow an explicit version newer than 1.77.1, the
-                         newest release tested there. Without this switch,
-                         "latest" is pinned to 1.77.1.
+                         instead of falling back.
+                         Env: $env:DART_SASS_ESCALATE.
+  -Libc LIBC             Only "auto" works on Windows.
+  -NoVerify              Skip SHA-256 digest verification. The smoke test still
+                         runs.
+  -AllowUnsupported      On Windows 7 and older, allow a version newer than
+                         1.77.1, the newest release tested there. Without this
+                         switch, "latest" is pinned to 1.77.1.
   -Force                 Reinstall even when the version matches.
-  -Yes                   Replace an installed version or remove it without
-                         asking for confirmation. $env:DART_SASS_YES is the
-                         environment equivalent.
-  -Uninstall             Remove the files installed by this script, then the
-                         install directory when it becomes empty. Use
-                         -InstallDir or -User to select the location;
-                         -DryRun lists the files without removing them.
-  -DryRun                Resolve and print what would be installed without
-                         downloading, writing, or requesting UAC.
+  -NoForce               Cancel a force request from the environment.
+  -Yes                   Replace or remove an installed version without
+                         asking. Env: $env:DART_SASS_YES.
+  -Uninstall             Remove sass, sass.bat, src\, .dart-sass, and the
+                         package-manager marker, then remove the install
+                         directory when it becomes empty. Use -InstallDir or
+                         -User to select the location; -DryRun lists the files
+                         without removing them.
+  -DryRun                Print what would be installed without downloading,
+                         writing, or requesting UAC.
   -PrintEnv              Print DART_SASS_VERSION, DART_SASS_BIN, and
                          DART_SASS_DIR.
-  -PrintPath             Print only the install directory (for PATH).
-  -NoPath                Do not add the install directory to PATH (persistent,
-                         or $env:GITHUB_PATH in GitHub Actions); print a manual
-                         snippet instead. $env:DART_SASS_NO_PATH is the
-                         environment equivalent.
-  -Quiet                 Suppress progress notes (warnings still print).
+  -PrintPath             Print only the install directory, for PATH.
+  -NoPath                Do not add the install directory to PATH; print a
+                         manual snippet instead. Env: $env:DART_SASS_NO_PATH.
+  -Quiet                 Hide progress notes. Warnings still print.
   -Downloader NAME       auto, httpclient, curl, aria2, wget, axel, or mwget.
   -DownloaderArgs ARGS   Extra arguments for an external downloader. Prefer an
                          array; $env:DOWNLOADER_ARGS is split on whitespace.
-  -GitHubToken TOKEN     GitHub API token for latest/digest lookups. Prefer
-                         $env:GITHUB_TOKEN so the token is not in the command
-                         line. The token is never sent to a proxy.
-  -GitHubProxy VALUE     Release download proxy: auto (default), off, a known
-                         service name, or an https:// base URL. auto tries
-                         GitHub directly first, then the built-in list.
-  -GitHubApiProxy VALUE  GitHub API proxy: auto (default), off, an
-                         API-capable service name, or an https:// base URL.
-                         The official API is always tried first, and auto
-                         never uses a proxy when GITHUB_TOKEN is set.
-  Proxy services: gh-proxy, gh-proxy-org, gh-proxy-cc, nxnow, cnxiaobai,
-  yylx, jiashu, dpik, and geekertao-file proxy the API; ghfast, chjina,
-  monlor, fastgit, ghproxy-net, xzhouqd, mlmle, and boringhex are download
-  only. Any service name may also be given as an https:// base URL.
+  -GitHubToken TOKEN     GitHub API token for latest and digest lookups.
+                         Prefer $env:GITHUB_TOKEN so the token stays out of the
+                         command line. The token is never sent to a proxy.
+  -GitHubProxy VALUE     Download proxy: auto (default), off, a service name,
+                         or an https:// base URL. auto tries GitHub directly
+                         first, then the built-in list. A named service or URL
+                         is tried first. Env: $env:DART_SASS_GITHUB_PROXY.
+  -GitHubApiProxy VALUE  GitHub API proxy: auto (default), off, an API-capable
+                         service name, or an https:// base URL. The official
+                         API is always tried first. With GITHUB_TOKEN set,
+                         auto skips the API proxy; a named proxy is tried after
+                         a failed direct request.
+                         Env: $env:DART_SASS_GITHUB_API_PROXY.
   -Help                  Show this help.
+
+  API-capable proxies: gh-proxy, gh-proxy-org, gh-proxy-cc, nxnow, cnxiaobai,
+  yylx, jiashu, dpik, and geekertao-file. Download-only proxies: ghfast,
+  chjina, monlor, fastgit, ghproxy-net, xzhouqd, mlmle, and boringhex. Any
+  service name may also be given as an https:// base URL.
 
 Environment:
   DART_SASS_ESCALATE (auto|never|always), DART_SASS_VERSION,
@@ -327,35 +179,34 @@ Environment:
   DART_SASS_YES, DART_SASS_NO_PATH, GITHUB_TOKEN, DART_SASS_GITHUB_PROXY,
   DART_SASS_GITHUB_API_PROXY, DOWNLOADER, DOWNLOADER_ARGS.
 
-Windows notes:
-  The archive is extracted into the install directory as-is (sass.bat and
-  src\), and a POSIX "sass" wrapper is written beside it for Git Bash/MSYS.
-  Hugo resolves sass.bat through PATHEXT. No 7-Zip is required.
-
+Notes:
+  The archive is extracted as is (sass.bat and src\), and a POSIX sass wrapper
+  is written beside it for Git Bash/MSYS. Hugo finds sass.bat through PATHEXT.
   The install directory is appended to the persistent machine PATH for a
-  system-wide install, or to the persistent user PATH otherwise (idempotent;
-  no duplicates). -NoPath prints a manual snippet instead. In GitHub Actions
-  the script appends to $env:GITHUB_PATH instead of the persistent PATH, and
-  writes dart-sass-style step outputs to $env:GITHUB_OUTPUT.
-
-  When Program Files is used, a single UAC prompt elevates only the file copy;
-  downloading, verification, and extraction stay in the non-elevated parent.
+  system-wide install, or to the user PATH otherwise. The update is idempotent.
+  In GitHub Actions the script writes to $env:GITHUB_PATH and
+  $env:GITHUB_OUTPUT instead. -NoPath prints a snippet you can add yourself.
+  When Program Files is used, one UAC prompt elevates only the file copy;
+  downloading, verification, and extraction stay in the parent process.
   Declining UAC falls back to the user directory unless -System or -Escalate
   was requested.
-
-  When the script is piped to Invoke-Expression (irm ... | iex), the elevated
-  helper is generated in the temp directory and launched through
-  -EncodedCommand, so it does not depend on $PSCommandPath. The script also
-  avoids exit in that mode, so the PowerShell window stays open.
-
-  Windows 7 is best effort: Dart Sass 1.77.1 is the newest release tested
-  there; 1.77.2 and newer fail to start because the Dart SDK 3.4 runtime no
-  longer works on Windows 7. The installer pins "latest" to 1.77.1 on
-  pre-Windows 10 systems instead of downloading a release that cannot run.
+  The script also works when piped to Invoke-Expression (irm ... | iex). The
+  elevated helper is generated in the temp directory and launched through
+  -EncodedCommand, so it does not need $PSCommandPath. The script avoids exit
+  in that mode, so the PowerShell window stays open.
+  Dart Sass publishes no checksum file. The archive is checked against the
+  SHA-256 digest GitHub publishes (1.89.1 and newer), and the Windows 7
+  1.77.1 archives use the official hashes embedded in this script. A mismatch
+  aborts before extraction; older releases, or an unreachable GitHub API,
+  install with a warning.
+  Windows 7 is best effort. Dart Sass 1.77.1 is the newest release tested
+  there; 1.77.2 and newer fail to start because the Dart SDK 3.4 runtime
+  requires Windows 10. On older systems the installer pins "latest" to 1.77.1.
   Pass -AllowUnsupported to try a newer explicit version; the staged binary is
-  smoke tested before an existing installation is replaced.
+  smoke tested first.
 
-Exit status: 0 on success, 1 on error.
+Exit status: 0 on success, 1 on error. A declined UAC prompt or a cancelled
+update exits 0 when a usable user directory remains.
 '@
 
 # ---------------------------------------------------------------------------

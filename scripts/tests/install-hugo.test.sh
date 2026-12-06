@@ -132,6 +132,15 @@ run_cmd() {
   RC=$?
 }
 
+run_pipe() {
+  rpp_out=$1
+  rpp_err=$2
+  rpp_script=$3
+  shift 3
+  cat "$rpp_script" | "$@" >"$rpp_out" 2>"$rpp_err"
+  PIPE_RC=$?
+}
+
 # make_uname DIR SYSTEM ARCH -- fake uname for platform-specific dry runs
 make_uname() {
   mu_dir=$1
@@ -315,6 +324,46 @@ run_pty() {
   PTY_RC=$?
 }
 
+# run_pipe_pty OUT ERR SCRIPT PATH HOME ARG... -- run a piped installer under a
+# pseudo-terminal, so /dev/tty is available while stdin carries the script.
+run_pipe_pty() {
+  rpp_out=$1
+  rpp_err=$2
+  rpp_script=$3
+  rpp_path=$4
+  rpp_home=$5
+  shift 5
+  rpp_cmd="cat '$rpp_script' | env PATH='$rpp_path' HOME='$rpp_home' sh -s --"
+  for rpp_arg in "$@"; do
+    rpp_cmd="$rpp_cmd '$rpp_arg'"
+  done
+  env -u CI -u GITHUB_ACTIONS -u GITLAB_CI -u NETLIFY -u CF_PAGES \
+    -u BUILD_ID -u TRAVIS -u CIRCLECI \
+    script -qec "$rpp_cmd" /dev/null >"$rpp_out" 2>"$rpp_err"
+  PIPE_PTY_RC=$?
+}
+
+# run_pipe_pty_input OUT ERR INPUT SCRIPT PATH HOME ARG... -- like run_pipe_pty,
+# but type INPUT at the prompt. script(1) forwards its stdin to the
+# pseudo-terminal, so the installer's /dev/tty reads the answer.
+run_pipe_pty_input() {
+  rppi_out=$1
+  rppi_err=$2
+  rppi_input=$3
+  rppi_script=$4
+  rppi_path=$5
+  rppi_home=$6
+  shift 6
+  rppi_cmd="cat '$rppi_script' | env PATH='$rppi_path' HOME='$rppi_home' sh -s --"
+  for rppi_arg in "$@"; do
+    rppi_cmd="$rppi_cmd '$rppi_arg'"
+  done
+  printf '%s\n' "$rppi_input" | env -u CI -u GITHUB_ACTIONS -u GITLAB_CI \
+    -u NETLIFY -u CF_PAGES -u BUILD_ID -u TRAVIS -u CIRCLECI \
+    script -qec "$rppi_cmd" /dev/null >"$rppi_out" 2>"$rppi_err"
+  PIPE_PTY_RC=$?
+}
+
 DETECTED="$(detect_shells)"
 printf 'Hugo installer tests\n'
 printf '  script : %s\n' "$HUGO_SCRIPT"
@@ -333,6 +382,12 @@ t "help prints a usage line" has_text 'install-hugo\.sh' "$WORK/help.out"
 t "help documents --user" contains_text '--user' "$WORK/help.out"
 t "help documents --yes" contains_text '--yes' "$WORK/help.out"
 t "help documents --uninstall" contains_text '--uninstall' "$WORK/help.out"
+
+run_pipe "$WORK/pipe-help.out" "$WORK/pipe-help.err" "$HUGO_SCRIPT" \
+  env -u CI -u GITHUB_ACTIONS -u GITLAB_CI -u NETLIFY -u CF_PAGES \
+  -u BUILD_ID -u TRAVIS -u CIRCLECI sh -s -- --help
+t "help works when the installer is piped" rc_is "$PIPE_RC" 0
+t "piped help prints the usage line" has_text 'install-hugo\.sh' "$WORK/pipe-help.out"
 
 run_cmd "$WORK/user.out" "$WORK/user.err" \
   env HOME="$WORK/user-home" RUNNER_ARCH= sh "$HUGO_SCRIPT" \
@@ -791,6 +846,17 @@ EOF
       rc_is "$PTY_RC" 0
     t "an explicit tool that must prompt is reported" \
       has_text 'escalation=sudo' "$WORK/pty-tool.out"
+
+    run_pipe_pty "$WORK/pipe-pty-system.out" "$WORK/pipe-pty-system.err" \
+      "$PTY_LINK" "$FAKE_SUDO_FAIL:$PATH" "$WORK/pty-home" \
+      --dry-run --system --version 0.170.1 --install-dir "$ROOT_DIR/bin" \
+      --no-man --no-completions
+    t "a piped terminal dry-run accepts --system without passwordless sudo" \
+      rc_is "$PIPE_PTY_RC" 0
+    t "a piped terminal dry-run plans sudo when only sudo can prompt" \
+      has_text 'escalation=sudo' "$WORK/pipe-pty-system.out"
+    t "a piped terminal dry-run says the tool will ask for authentication" \
+      has_text 'sudo will ask for authentication' "$WORK/pipe-pty-system.out"
 
     run_cmd "$WORK/notty-tool.out" "$WORK/notty-tool.err" \
       env RUNNER_ARCH= PATH="$FAKE_SUDO_FAIL:$PATH" sh "$HUGO_SCRIPT" \
@@ -1428,6 +1494,19 @@ t "uninstall dry-run keeps unrelated manpages" lacks_text 'remove=.*/other\.1\.g
 t "uninstall dry-run lists seven files" \
   grep_count_is '^remove=' "$WORK/x1.out" 7
 t "uninstall dry-run keeps the binary" has_file "$UH_BIN/hugo"
+
+if pty_supported; then
+  mkdir -p "$WORK/pty-home"
+  UH_PTY_LINK="$(pty_link "$HUGO_SCRIPT")"
+  run_pipe_pty_input "$WORK/x1-pty.out" "$WORK/x1-pty.err" n \
+    "$UH_PTY_LINK" "$PATH" "$WORK/pty-home" \
+    --uninstall --install-dir "$UH_BIN" --share-dir "$UH_SHARE"
+  t "a piped uninstall asks on the terminal and can be declined" \
+    rc_is "$PIPE_PTY_RC" 0
+  t "the declined piped uninstall is reported" \
+    has_text 'uninstall cancelled' "$WORK/x1-pty.out"
+  t "the declined piped uninstall keeps the binary" has_file "$UH_BIN/hugo"
+fi
 
 run_hugo_stdin "$WORK/x2.out" "$WORK/x2.err" --uninstall \
   --install-dir "$UH_BIN" --share-dir "$UH_SHARE"
