@@ -2,7 +2,7 @@
 {{- $Hash := default hugo.CommitHash (.Get "hash") -}}
 {{- $Version := default hugo.Version (.Get "version") -}}
 {{- $buildDate := default hugo.BuildDate (.Get "buildDate") -}}
-{{- $isExtended := default hugo.IsExtended (or (.Get "isExtended")) -}}
+{{- $isExtended := default false (or (.Get "isExtended")) -}}
 {{- $isWithDeploy := default false (or (.Get "isWithDeploy")) -}}
 {{- $vendorInfo := default "gohugoio" (.Get "vendorInfo") -}}
 {{- $isVendorInfo := default true (.Get "isVendorInfo") -}}
