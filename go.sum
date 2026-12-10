@@ -1,4 +1,4 @@
-github.com/CaiJimmy/hugo-theme-stack/v4 v4.0.3 h1:IoIqvXDnkEci5p4U6okl1LUIRhlD4HwQsbpwQf8fUSE=
-github.com/CaiJimmy/hugo-theme-stack/v4 v4.0.3/go.mod h1:6SWZIQIut6uVjxhLraexYzgtdNDrod0xnfM/to6D/1I=
-github.com/FarrelF/stack-modified v0.0.0-20261206022743-6081af4465ee h1:+MBGcztCe5sly7ipLPc/U4C2tw76MP6hrtfAjFyDhEg=
-github.com/FarrelF/stack-modified v0.0.0-20261206022743-6081af4465ee/go.mod h1:j8/y6Wgzs65DL8izwjhsc933w6/OTZPZPUf1VZ2dRIA=
+github.com/CaiJimmy/hugo-theme-stack/v4 v4.0.4 h1:HqBqd8nEtPLyXLzcgBiUct9oC3tLjpwkXhQV19xhCYg=
+github.com/CaiJimmy/hugo-theme-stack/v4 v4.0.4/go.mod h1:6SWZIQIut6uVjxhLraexYzgtdNDrod0xnfM/to6D/1I=
+github.com/FarrelF/stack-modified v0.0.0-20261210010537-85f0f35a2aeb h1:BUpsQvXTiWf8zE4dj18ltFO8qu9qwFwocwamySedyww=
+github.com/FarrelF/stack-modified v0.0.0-20261210010537-85f0f35a2aeb/go.mod h1:j8/y6Wgzs65DL8izwjhsc933w6/OTZPZPUf1VZ2dRIA=
