@@ -2,13 +2,14 @@
 #
 # Build entry point for the Cloudflare Pages backup deploy.
 #
-# Two things need handling that the GitHub Actions pipeline gets for free:
+# The GitHub Actions pipeline gets two things for free that this script has
+# to handle:
 #
 #   1. Dart Sass. The stack-modified theme transpiles SCSS with the
-#      `dartsass` transpiler, so a suitable `sass` has to be on PATH.
+#      `dartsass` transpiler, so a suitable `sass` must be on PATH.
 #      Cloudflare ships Embedded Dart Sass pinned to 1.62.1, which is too
-#      old for the embedded protocol Hugo speaks, so install the standalone
-#      CLI and let scripts/install-dart-sass.sh shadow it.
+#      old for the embedded protocol Hugo speaks. Install the standalone
+#      CLI and put it ahead of the bundled copy.
 #
 #   2. Hugo. The Cloudflare image defaults to an older Hugo than this site
 #      requires. Set HUGO_VERSION in the Cloudflare dashboard (Settings >
@@ -46,12 +47,12 @@ version_ge() {
 # Timezone
 # ---------------------------------------------------------------------------
 
-# Setting TZ is enough: Go's time package (and therefore Hugo) consults $TZ
-# first and only falls back to /etc/localtime when it is unset, so there is no
-# need to touch /etc.
+# Setting TZ is enough. Go's time package (and therefore Hugo) checks $TZ
+# first and only falls back to /etc/localtime when it is unset, so there is
+# no need to touch /etc.
 #
-# This mostly matters for the build process itself. Hugo renders dates using
-# the `timeZone` setting in config/_default/hugo.toml, which is already
+# The build process mostly needs this. Hugo renders dates with the
+# `timeZone` setting in config/_default/hugo.toml, which is already
 # Asia/Jakarta.
 export TZ="${TZ:-Asia/Jakarta}"
 note "timezone: ${TZ}"
@@ -69,9 +70,9 @@ note "installing Dart Sass"
 DART_SASS_BIN_DIR="$(sh "${SCRIPT_DIR}/install-dart-sass.sh" --no-escalate --yes --print-path)"
 [ -n "${DART_SASS_BIN_DIR}" ] || die "install-dart-sass.sh did not print a bin directory"
 
-# Put our directory first so Hugo resolves to the Sass we just installed rather
-# than to anything the image already had on PATH. The image ships Embedded Dart
-# Sass 1.62.1, which is below the 1.63.0 minimum Hugo enforces.
+# Put our directory first so Hugo uses the Sass we just installed instead of
+# whatever the image had on PATH. The image ships Embedded Dart Sass 1.62.1,
+# below the 1.63.0 minimum Hugo enforces.
 case ":${PATH}:" in
   *":${DART_SASS_BIN_DIR}:"*) ;;
   *) export PATH="${DART_SASS_BIN_DIR}:${PATH}" ;;
@@ -89,18 +90,18 @@ version_ge "${DART_SASS_FOUND}" "1.63.0" \
 
 note "using Dart Sass ${DART_SASS_FOUND} (dart-sass: $(command -v dart-sass))"
 
-# A GITHUB_TOKEN is not required, but install-dart-sass.sh asks the GitHub API
-# for the latest tag when DART_SASS_VERSION is left unset, and — for releases
-# that publish one (1.89.1+) — looks up the release asset digest it verifies
-# the archive against. Unauthenticated requests are rate limited to 60/hour
-# per IP; when that happens, the digest lookup is skipped with a warning
-# instead of failing the build, and releases before 1.89.1 skip it without
-# querying the API at all.
-# 
-# Cloudflare injects CI, CF_PAGES, CF_PAGES_COMMIT_SHA, CF_PAGES_BRANCH and CF_PAGES_URL
-# but never a GITHUB_TOKEN; if you do need one, add your own as an encrypted
-# environment variable in the dashboard. Pinning the version removes the hard
-# dependency on the API.
+# A GITHUB_TOKEN is not required. When DART_SASS_VERSION is unset,
+# install-dart-sass.sh asks the GitHub API for the latest tag. For releases
+# that publish one (1.89.1+), it also looks up the release asset digest and
+# checks the archive against it. Unauthenticated requests are rate limited to
+# 60 per hour per IP. When the limit is hit, the digest lookup is skipped with
+# a warning instead of failing the build; releases before 1.89.1 skip it
+# without querying the API at all.
+#
+# Cloudflare injects CI, CF_PAGES, CF_PAGES_COMMIT_SHA, CF_PAGES_BRANCH and
+# CF_PAGES_URL, but never a GITHUB_TOKEN. If you need one, add your own as an
+# encrypted environment variable in the dashboard. Pinning the version removes
+# the hard dependency on the API.
 
 # ---------------------------------------------------------------------------
 # Hugo
@@ -125,8 +126,8 @@ note "using ${HUGO_RAW}"
 # ---------------------------------------------------------------------------
 
 # Hugo writes processed images and other asset-pipeline output to resourceDir
-# ("resources" by default), which is outside the .cache directory Cloudflare
-# saves. Keep it under .cache as well so later builds can reuse the output.
+# ("resources" by default), which sits outside the .cache directory Cloudflare
+# saves. Keep it under .cache so later builds can reuse the output.
 export HUGO_RESOURCEDIR="${PROJECT_ROOT}/.cache/resources"
 
 note "building with HUGO_ENVIRONMENT=${HUGO_ENVIRONMENT}"

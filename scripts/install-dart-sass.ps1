@@ -186,8 +186,8 @@ Notes:
   system-wide install, or to the user PATH otherwise. The update is idempotent.
   In GitHub Actions the script writes to $env:GITHUB_PATH and
   $env:GITHUB_OUTPUT instead. -NoPath prints a snippet you can add yourself.
-  When Program Files is used, one UAC prompt elevates only the file copy;
-  downloading, verification, and extraction stay in the parent process.
+  When Program Files is used, one UAC prompt elevates only the file copy.
+  Downloading, verification, and extraction stay in the parent process.
   Declining UAC falls back to the user directory unless -System or -Escalate
   was requested.
   The script also works when piped to Invoke-Expression (irm ... | iex). The
@@ -197,7 +197,7 @@ Notes:
   Dart Sass publishes no checksum file. The archive is checked against the
   SHA-256 digest GitHub publishes (1.89.1 and newer), and the Windows 7
   1.77.1 archives use the official hashes embedded in this script. A mismatch
-  aborts before extraction; older releases, or an unreachable GitHub API,
+  aborts before extraction. Older releases, or an unreachable GitHub API,
   install with a warning.
   Windows 7 is best effort. Dart Sass 1.77.1 is the newest release tested
   there; 1.77.2 and newer fail to start because the Dart SDK 3.4 runtime
@@ -818,8 +818,8 @@ function Test-UrlExists {
       Set-ActiveDownloadBase $Url $candidate
       return $true
     }
-    # A direct 404/410 is authoritative: the asset is absent. A proxy 404 may
-    # just mean that the proxy does not serve this path, so keep trying.
+    # A direct 404/410 means the asset is absent. A proxy 404 may only mean
+    # that the proxy does not serve this path, so keep trying.
     if ($candidate -eq $Url -and ($script:LastUrlStatus -eq 404 -or $script:LastUrlStatus -eq 410)) {
       return $false
     }

@@ -13,13 +13,7 @@ Run the full Linux suite from the repository root:
 sh scripts/tests/run-installer-tests.sh
 ```
 
-The suite installs real release assets into a temporary directory (roughly
-100 MB of downloads), checks `sh -n`/`dash -n`/`shellcheck` when available, and
-covers defaults, opt-outs, machine-readable output, idempotency, old releases,
-failure isolation, Debian `.deb` extraction, escalation ordering (`run0` on
-systemd with polkit, then `sudo`/`doas`/`pfexec`), explicit
-`--escalation-tool` selection and validation, Dart Sass libc/asset
-naming, and the GitHub proxy dry-run contract and validation.
+The suite installs real release assets into a temporary directory, which means roughly 100 MB of downloads. It runs `sh -n`, `dash -n`, and `shellcheck` when they are available. The cases cover defaults, opt-outs, machine-readable output, idempotency, old releases, failure isolation, Debian `.deb` extraction, escalation ordering (`run0` on systemd with polkit, then `sudo`/`doas`/`pfexec`), explicit `--escalation-tool` selection and validation, Dart Sass libc and asset naming, and the GitHub proxy dry-run contract and validation.
 
 Run the focused no-gzip regression check separately:
 
@@ -27,17 +21,11 @@ Run the focused no-gzip regression check separately:
 sh scripts/tests/no-gzip.test.sh
 ```
 
-It verifies that Hugo extras skip manpages when `gzip` is missing, while
-completions and the Hugo binary still succeed. `KEEP=1` keeps failed suite
-artifacts for debugging.
+It checks that Hugo extras skip manpages when `gzip` is missing, while completions and the Hugo binary still succeed. `KEEP=1` keeps failed suite artifacts for debugging.
 
 ## PowerShell installers (Windows)
 
-The PowerShell suites run on Windows PowerShell 5.1 and PowerShell 7.x. They do
-not need GitHub access, administrator rights, Pester, Python, or Node.js: the
-Hugo suite compiles a small fake `hugo.exe` with the in-box .NET Framework
-compiler, both suites build release fixtures, and a loopback HTTP fixture
-server serves them.
+The PowerShell suites run on Windows PowerShell 5.1 and PowerShell 7.x. They need no GitHub access, administrator rights, Pester, Python, or Node.js. The Hugo suite compiles a small fake `hugo.exe` with the in-box .NET Framework compiler, both suites build release fixtures, and a loopback HTTP fixture server serves them.
 
 Run both suites from the repository root:
 
@@ -55,42 +43,15 @@ pwsh -NoProfile -File scripts/tests/install-dart-sass.tests.ps1
 
 Useful options:
 
-- `-Filter 'checksum'` runs only cases whose name matches the regular
-  expression.
+- `-Filter 'checksum'` runs only cases whose name matches the regular expression.
 - `-Keep` keeps the temporary workspace for debugging.
 
-The suites cover help and validation errors, dry-run asset naming for old Hugo
-releases, the Extended/Deploy edition chain, latest resolution, same-version
-edition replacement, the opt-in Windows manpages default, the Windows 7
-version pin and `-AllowUnsupported` override, checksum and GitHub/embedded
-digest verification, checksum/digest mismatches, staged-before-write and
-installed-binary smoke tests, the PE subsystem pre-check, zip-slip
-rejection, transient HTTP retries,
-install/skip/force/update flows, extras under `<InstallDir>\share`, persistent
-PATH updates (the real `User` scope, snapshotted and restored), uninstall
-(including empty-directory cleanup), `GITHUB_OUTPUT`/`GITHUB_PATH`, and the
-`HUGO_*`/`DART_SASS_*` environment variables. GitHub proxy cases cover an
-explicit proxy, automatic download fallback, API-proxy fallback after a failed
-official API, the rule that `auto` never uses an API proxy when a token is set,
-and rejection of download-only services for `-GitHubApiProxy`. The fixture
-server emulates the `{base}/https://github.com/...` prefix and rejects any
-proxied request that carries an `Authorization` header, so a token leak fails
-the test.
+The suites cover help and validation errors, dry-run asset naming for old Hugo releases, the Extended/Deploy edition chain, latest resolution, same-version edition replacement, the opt-in Windows manpages default, the Windows 7 version pin and `-AllowUnsupported` override, checksum and GitHub/embedded digest verification, checksum and digest mismatches, staged-before-write and installed-binary smoke tests, the PE subsystem pre-check, zip-slip rejection, transient HTTP retries, install/skip/force/update flows, extras under `<InstallDir>\share`, persistent PATH updates (the real `User` scope, snapshotted and restored), uninstall (including empty-directory cleanup), `GITHUB_OUTPUT`/`GITHUB_PATH`, and the `HUGO_*`/`DART_SASS_*` environment variables.
 
-The in-memory cases load the installer with `[scriptblock]::Create`, so
-`$PSCommandPath` is empty like `irm ... | iex`. They run the privileged helper
-through the hidden `-TestElevation` switch (no UAC prompt), assert that the
-`-File ''` failure is gone, and print a sentinel afterwards to prove the
-installer did not close the host. Real UAC still needs an interactive desktop
-and a person to approve the prompt. The helpers default
-`HUGO_NO_PATH`/`DART_SASS_NO_PATH` to `1` and clear the inherited
-`GITHUB_PATH`/`GITHUB_OUTPUT`, so a test run leaves the real PATH and the
-runner's workflow files unchanged.
+The GitHub proxy cases cover an explicit proxy, automatic download fallback, API-proxy fallback after a failed official API, the rule that `auto` never uses an API proxy when a token is set, and rejection of download-only services for `-GitHubApiProxy`. The fixture server emulates the `{base}/https://github.com/...` prefix and rejects any proxied request that carries an `Authorization` header, so a token leak fails the test.
 
-The helpers live in `scripts/tests/installer-test-helpers.ps1` and the fixture
-server in `scripts/tests/fixture-server.ps1`.
+The in-memory cases load the installer with `[scriptblock]::Create`, so `$PSCommandPath` is empty, just as it is with `irm ... | iex`. They run the privileged helper through the hidden `-TestElevation` switch (no UAC prompt), assert that the `-File ''` failure is gone, and print a sentinel afterward to prove the installer did not close the host. Real UAC still needs an interactive desktop and a person to approve the prompt. The helpers default `HUGO_NO_PATH`/`DART_SASS_NO_PATH` to `1` and clear the inherited `GITHUB_PATH`/`GITHUB_OUTPUT`, so a test run leaves the real PATH and the runner's workflow files unchanged.
 
-CI runs both suites in `.github/workflows/action-tests.yml`
-(`installer-powershell`). The POSIX suite runs in `installer-integration` and
-`hugo-no-gzip`. Termux package-manager fallback, Windows Git Bash/MSYS, and
-macOS `.pkg` paths are covered by the other action-test jobs.
+The helpers live in `scripts/tests/installer-test-helpers.ps1`, and the fixture server lives in `scripts/tests/fixture-server.ps1`.
+
+CI runs both suites in `.github/workflows/action-tests.yml` (`installer-powershell`). The POSIX suite runs in `installer-integration` and `hugo-no-gzip`. Other action-test jobs cover Termux package-manager fallback, Windows Git Bash/MSYS, and macOS `.pkg` paths.

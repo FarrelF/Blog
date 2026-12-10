@@ -80,8 +80,8 @@ warn() {
   printf 'warning: %s\n' "$*" >&2
 }
 
-# dry_line TEXT -- dry-run detail on stdout, or stderr when a machine-readable
-# flag (--print-env/--print-path) is also set
+# dry_line TEXT -- print a dry-run detail. When --print-env or --print-path is
+# also set, the line goes to stderr so the machine-readable output stays clean.
 dry_line() {
   if [ "${PRINT_ENV}" -eq 1 ] || [ "${PRINT_PATH}" -eq 1 ]; then
     printf '%s\n' "$*" >&2
@@ -194,22 +194,23 @@ Environment:
   HUGO_GITHUB_PROXY, HUGO_GITHUB_API_PROXY, DOWNLOADER, DOWNLOADER_ARGS.
 
 Notes:
-  Manpages and completions are installed by default. The script prints the
-  MANPATH, fpath, or $PROFILE line you need to add. If extras cannot be written
-  after a system-wide install, they go to $HOME/.local/share.
-  Termux: "auto" uses the pkg build, which reads Android timezone data; the
-  official Linux binary does not. Debian: --method deb extracts the .deb with
-  dpkg-deb -x and does not register it with dpkg. BSD and Solaris: native
-  builds start at v0.103.0 and v0.120.0, amd64 only, with no Extended or
-  Deploy build. Privileges: run0 on systemd with polkit, then sudo, doas, or
-  pfexec. CI only gets passwordless escalation; an interactive terminal may
-  prompt once. Defaults fall back to $HOME/.local/bin; explicit paths do not.
+  Manpages and completions are installed by default. If extras cannot be
+  written after a system-wide install, they go to $HOME/.local/share. The
+  script prints the MANPATH, fpath, or $PROFILE line you need to add.
+  Termux: "auto" uses the pkg build because it reads Android's timezone data.
+  The official Linux binary does not. Debian: --method deb extracts the .deb
+  with dpkg-deb -x and does not register it with dpkg. BSD and Solaris:
+  native builds start at v0.103.0 and v0.120.0. They are amd64 only, with no
+  Extended or Deploy build. Privileges: run0 on systemd with polkit, then
+  sudo, doas, or pfexec. CI only gets passwordless escalation; an interactive
+  terminal may prompt once. Defaults fall back to $HOME/.local/bin; explicit
+  paths do not.
 
 Exit status: 0 on success, 1 on error.
 EOF
 }
 
-# is_true VALUE -- succeeds for the usual truthy spellings
+# is_true VALUE -- true for the usual truthy spellings
 is_true() {
   case "$(printf '%s' "${1:-}" | tr '[:upper:]' '[:lower:]')" in
     1 | true | yes | on) return 0 ;;
@@ -243,8 +244,8 @@ normalize_completions() {
 }
 
 # completion_shell_available SHELL -- true when SHELL is installed. command -v
-# covers the normal case; /etc/shells also catches login shells that are not on
-# PATH (and PowerShell's usual "powershell" / "powershell.exe" / "pwsh" names).
+# covers the normal case. /etc/shells also catches login shells that are not on
+# PATH, and PowerShell answers to "powershell", "powershell.exe", or "pwsh".
 completion_shell_available() {
   case "$1" in
     powershell)
@@ -616,8 +617,8 @@ EOF
 }
 
 # probe_url_once URL -- one probe; sets hugo_probe_status (curl only).
-# Deliberately avoids hugo_probe_url: probe_url keeps the original URL there,
-# and a callee must not overwrite its caller's state.
+# It does not call hugo_probe_url, because probe_url keeps the original URL in
+# that variable. A callee must not overwrite its caller's state.
 probe_url_once() {
   hugo_probe_once_url="$1"
   hugo_probe_status=''
@@ -648,8 +649,8 @@ probe_url_once() {
 
 # probe_url URL -- succeeds when a candidate exists (final status 2xx/3xx).
 # hugo_probe_status keeps the HTTP status of the last probe (curl only).
-# 404/410 on the direct URL mean the asset is definitely absent; a proxy 404
-# may just mean the proxy does not serve the path, so keep trying.
+# A 404 or 410 on the direct URL means the asset is absent. A proxy 404 may
+# only mean the proxy does not serve that path, so keep trying.
 probe_url() {
   hugo_probe_target="$1"
   hugo_probe_status=''
@@ -981,7 +982,7 @@ escalation_tools_installed_list() {
 
 # escalation_failure_detail -- explain a failed plan_escalation. A tool that is
 # installed but needs authentication in a session that cannot prompt is a
-# different problem from a tool that is missing, and the message must say so.
+# different problem from a tool that is missing, and the message says which.
 escalation_failure_detail() {
   case "${ESCALATE_FAIL_REASON}" in
     auth)
@@ -1855,8 +1856,8 @@ EOF
 # ---------------------------------------------------------------------------
 
 # can_install_to DIR -- true when DIR can be created and written to without
-# elevated privileges. mkdir alone is not enough: it also succeeds for an
-# existing directory that is not writable, so probe with a real file write.
+# elevated privileges. A successful mkdir proves little: it also succeeds for
+# an existing directory that is not writable, so probe with a real file write.
 can_install_to() {
   hugo_dir="$1"
   hugo_probe="${hugo_dir}/.install-dir-test.$$"
@@ -1955,8 +1956,8 @@ default_install_dir() {
       *) INSTALL_DIR="${HUGO_INSTALL_DIR}" ;;
     esac
     if ! can_install_to "${INSTALL_DIR}"; then
-      # An explicit directory never falls back, so a dry run must fail here
-      # exactly like a real run would.
+      # An explicit directory never falls back, so a dry run has to fail here
+      # just as a real run would.
       if ! plan_escalation; then
         die "cannot write to ${INSTALL_DIR} (explicit --install-dir): $(escalation_failure_detail)."
       fi
@@ -2751,7 +2752,7 @@ installed_edition() {
 # confirm_replace CURRENT REQUESTED -- ask before replacing a different
 # installed version. --yes and --force skip the question. Without a terminal
 # the caller must pass --yes, so automated runs never replace an installation
-# silently.
+# without notice.
 confirm_replace() {
   cr_current="$1"
   cr_requested="$2"
@@ -3018,8 +3019,8 @@ fi
 if [ "${HUGO_METHOD}" = 'pkg' ]; then
   require_cmd pkg
 
-  # The local package index is authoritative for the version this method will
-  # install; read it once so a dry run can report a concrete version.
+  # Read the local package index once: it has the version this method will
+  # install, so a dry run can report a concrete version.
   hugo_pkg_version="$(pkg show hugo 2>/dev/null | sed -n 's/^Version: //p' | head -n 1 || true)"
 
   if [ -n "${HUGO_VERSION}" ] && [ "${HUGO_VERSION}" != 'latest' ]; then
@@ -3342,8 +3343,9 @@ fi
 
 note "resolved Hugo v${RESOLVED_VERSION}: ${RESOLVED_ASSET}"
 
-# The asset name is authoritative here: the file has not been downloaded yet,
-# and the install-dir defaults only need to know whether this is a macOS .pkg.
+# The asset name decides the file type here, because the download has not
+# happened yet. The install-dir defaults only need to know whether this is a
+# macOS .pkg.
 case "${RESOLVED_ASSET}" in
   *.tar.gz | *.tgz) KIND='gzip' ;;
   *.zip)            KIND='zip' ;;
@@ -3443,8 +3445,8 @@ download "${RELEASE_BASE}/v${RESOLVED_VERSION}/${RESOLVED_ASSET}" "${RESOLVED_AS
   || die "failed to download ${RESOLVED_ASSET}."
 
 # A cheap sanity check that the server returned the asset and not an HTML error
-# page. .deb files are ar archives, which detect_kind deliberately reports as
-# raw, so that combination is accepted.
+# page. .deb files are ar archives, and detect_kind reports them as raw, so that
+# combination is accepted.
 ACTUAL_KIND="$(detect_kind "${RESOLVED_ASSET}")"
 case "${KIND}:${ACTUAL_KIND}" in
   gzip:gzip | zip:zip | pkg:pkg | raw:raw | deb:*) ;;

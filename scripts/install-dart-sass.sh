@@ -151,7 +151,7 @@ Environment:
 
 Notes:
   Dart Sass publishes no checksum file. The archive is checked against the
-  SHA-256 digest GitHub publishes (1.89.1 and newer) and the extracted binary
+  SHA-256 digest GitHub publishes (1.89.1 and newer), and the extracted binary
   gets a smoke test. Older releases, or an unreachable GitHub API, install with
   a warning; only a digest mismatch aborts.
   Termux: native Android builds start at 1.69.7, with 1.70.0 as the supported
@@ -160,8 +160,8 @@ Notes:
   links sass and dart-sass into the install directory. Install one with
   "pkg install bun", "pkg install pnpm", or "pkg install nodejs".
   BSD and Solaris: Dart Sass publishes no native binary there. Install the
-  JavaScript package with npm, bun, or pnpm, or use the OS package manager;
-  this installer exits with a clear error.
+  JavaScript package with npm, bun, or pnpm, or use the OS package manager.
+  This installer exits with a clear error.
   Windows: the archive is extracted as is (sass.bat and src), and a POSIX sass
   wrapper is written beside it for Git Bash/MSYS. Hugo finds sass.bat through
   PATHEXT.
@@ -816,9 +816,9 @@ if ! is_ci_env; then
 fi
 
 # may_prompt -- true when an authentication prompt cannot hang a build.
-# Planning never prompts, so --dry-run and the print modes keep the same plan
-# as a real run in the same session; only the session's ability to answer a
-# prompt matters here.
+# Planning never prompts, so --dry-run and the print modes plan the same way a
+# real run would in this session. The only question is whether the session can
+# answer a prompt.
 may_prompt() {
   [ "${ESCALATE_MODE}" = 'never' ] && return 1
   [ "${OS_NAME}" = 'windows' ] && return 1
@@ -1426,8 +1426,8 @@ fi
 # ---------------------------------------------------------------------------
 
 # can_install_to DIR -- true when DIR can be created and written to without
-# elevated privileges. mkdir alone is not enough: it also succeeds for an
-# existing directory that is not writable, so probe with a real file write.
+# elevated privileges. A successful mkdir proves little: it also succeeds for
+# an existing directory that is not writable, so probe with a real file write.
 can_install_to() {
   ds_dir="$1"
   ds_probe="${ds_dir}/.install-dir-test.$$"
@@ -1525,8 +1525,8 @@ default_install_dir() {
       *) INSTALL_DIR="${DART_SASS_INSTALL_DIR}" ;;
     esac
     if ! can_install_to "${INSTALL_DIR}"; then
-      # An explicit directory never falls back, so a dry run must fail here
-      # exactly like a real run would.
+      # An explicit directory never falls back, so a dry run has to fail here
+      # just as a real run would.
       if ! plan_escalation; then
         die "cannot write to ${INSTALL_DIR} (explicit --install-dir): $(escalation_failure_detail)."
       fi
@@ -1593,9 +1593,10 @@ fi
 # by bun, pnpm, or npm belongs to that package manager and stays in place.
 # ---------------------------------------------------------------------------
 
-# uninstall_layout -- detect an installation created by this script. A "sass"
-# entry point alone is not enough: it may come from a package manager or a
-# manual copy, and removing it would break that installation.
+# uninstall_layout -- detect an installation created by this script. Seeing a
+# "sass" entry point does not prove this script installed it: it may come from
+# a package manager or a manual copy, and removing it would break that
+# installation.
 uninstall_layout() {
   if [ -f "${INSTALL_DIR}/.dart-sass-package-manager" ]; then
     printf '%s' 'package-manager'
@@ -2116,7 +2117,7 @@ can_prompt_update() {
 # confirm_replace CURRENT REQUESTED -- ask before replacing a different
 # installed version. --yes and --force skip the question. Without a terminal
 # the caller must pass --yes, so automated runs never replace an installation
-# silently.
+# without notice.
 confirm_replace() {
   cr_current="$1"
   cr_requested="$2"
