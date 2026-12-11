@@ -10,7 +10,7 @@ This is a **Hugo-based (not so) personal blog** (Farrel Franqois Blog) for [farr
 - **Theme**:
   - [hugo-theme-stack/v4](https://github.com/CaiJimmy/hugo-theme-stack) (Main Theme)
   - [stack-modified](https://github.com/FarrelF/stack-modified) (Modified Theme, based on the Main Theme)
-- **Theme SCSS ownership**: `stack-modified` vendors the complete `assets/scss` tree, including files it does not otherwise modify. Hugo would otherwise merge those in from `CaiJimmy/hugo-theme-stack/v4`, but the vendored copies were migrated to the Dart Sass module system. **Upstream SCSS changes no longer flow in automatically** and must be merged by hand when the Main Theme is bumped.
+- **Theme CSS ownership**: `stack-modified` vendors the complete `assets/css` tree, including files it does not otherwise modify. Hugo would otherwise merge those in from `CaiJimmy/hugo-theme-stack/v4`, but on v4 the vendored copies carry the plain-CSS conversion (bundled with Hugo's built-in `css.Build`). **Upstream stylesheet changes no longer flow in automatically** and must be merged by hand when the Main Theme is bumped.
 - **Module system**: Go modules (`go.mod` / `go.sum`), not Git submodules
 - **Primary deployment**: Bunny Storage as the primary storage backend, deployed through GitHub Actions, with Bunny CDN used as the primary CDN and reverse proxy
 - **Backup deployment**:
@@ -318,9 +318,9 @@ See `config/_default/module.toml` for default module configuration and `config/d
 ## Important Notes
 
 - Default branch: main
-- Hugo Extended is not required because SCSS is transpiled with the external Dart Sass executable; a compatible Dart Sass executable must be available on `PATH`
+- Hugo Extended is not required: the theme is plain CSS bundled with Hugo's built-in `css.Build`. A Dart Sass executable on `PATH` is only needed when the site uses custom SCSS (detected by `scripts/needs-dart-sass.sh`)
 - Hugo v0.170.0 removed the Extended edition and the `extended_withdeploy` builds. The standard binary now includes every feature except LibSass, `hugo.IsExtended` is deprecated as of v0.171.0 and now always returns `true`, and Deploy is available through the `withdeploy` build. `setup-hugo` still accepts `extended: true` as a no-op from v0.170.0, and `with-deploy: true` maps to `withdeploy`
-- Dart Sass is required, because this project uses Dart Sass as a transpiler for SCSS files
+- Dart Sass is only required for custom SCSS (page-bundle `custom.scss` or remote `.scss` resources); this site currently has none, so CI pipelines skip installing it (auto-detected via `scripts/needs-dart-sass.sh`, or forced with the `use-dart-sass` input)
 - Go modules are used for theme management (not git submodules)
 - Netlify and Cloudflare Pages is the backup hosting; GitHub Actions deploys to primary host
 - Giscus handles comments via GitHub Discussions

@@ -57,10 +57,10 @@ The PowerShell suites run in `.github/workflows/action-tests.yml` (`installer-po
 
 ## Netlify Build
 
-The build commands are defined per context in `netlify.toml`. Each command installs Dart Sass using `scripts/install-dart-sass.sh`, which is also used by the Cloudflare Pages build script, and prepends its `bin` directory to `PATH`:
+The build commands are defined per context in `netlify.toml`. The theme is plain CSS, so each command only installs Dart Sass when custom SCSS is present (`scripts/needs-dart-sass.sh` exits 0), using `scripts/install-dart-sass.sh` — the same conditional install as the Cloudflare Pages build script — and prepends its `bin` directory to `PATH`:
 
 ```bash
-DART_SASS_BIN_DIR="$(sh scripts/install-dart-sass.sh --no-escalate --yes --print-path)" && export PATH="${DART_SASS_BIN_DIR}:$PATH" && rm static/_headers && hugo --minify --gc
+if sh scripts/needs-dart-sass.sh; then DART_SASS_BIN_DIR="$(sh scripts/install-dart-sass.sh --no-escalate --yes --print-path)" && export PATH="${DART_SASS_BIN_DIR}:$PATH" || exit 1; fi && rm static/_headers && hugo --minify --gc
 ```
 
 `--no-escalate` keeps the Netlify build non-interactive: it uses `/usr/local/bin` only when that directory is already writable, otherwise `$HOME/.local/bin`, and never attempts a password prompt. `--yes` lets it replace a preinstalled older version without a terminal.
@@ -68,8 +68,8 @@ DART_SASS_BIN_DIR="$(sh scripts/install-dart-sass.sh --no-escalate --yes --print
 - The Dart Sass installer can install the latest version of Dart Sass or a pinned version via the `DART_SASS_VERSION` environment variable. To get the latest version, the `releases/latest` redirect is used first without an API call; the GitHub API is only used as a fallback if the redirect fails. Providing a `GITHUB_TOKEN` is optional, but recommended to avoid GitHub rate limit errors. See **Dart Sass Requirement** below.
 - The same optional `GITHUB_TOKEN` is used to retrieve the SHA-256 digest that GitHub publishes for Dart Sass release assets (1.89.1+). If the GitHub API cannot be queried, the build warns and continues according to the script's verification policy.
 - Netlify does not automatically provide a `GITHUB_TOKEN`. The token is optional and only helps reduce GitHub API rate-limit errors when resolving the latest Dart Sass release or retrieving its release-asset digest. If needed, create a fine-grained GitHub personal access token with the minimum read-only permissions required for the public repositories involved, then store it only as an encrypted Netlify environment variable named `GITHUB_TOKEN`. Do not grant write permissions or expose the token in logs, source files, or build output.
-- The version is NOT pinned via `DART_SASS_VERSION` in `[build.environment]`. Since `DART_SASS_VERSION` is currently set to `latest`, Netlify will use the latest version of Dart Sass.
-- Build commands use `&&` rather than `;`, so a failed Dart Sass install aborts the build instead of falling through to `hugo` and reporting a confusing transpiler error.
+- The version is NOT pinned via `DART_SASS_VERSION` in `[build.environment]`; when an installation is needed, Netlify uses the latest version of Dart Sass (the installer's default).
+- Build commands use `&&` rather than `;`, and the conditional install ends with `|| exit 1`, so a failed Dart Sass install aborts the build instead of falling through to `hugo` and reporting a confusing transpiler error.
 - `_headers` is removed before the build because it is used by Cloudflare Pages; Netlify headers are managed by `netlify.toml` instead.
 - The `ignore` command in `[build]` cancels the build when a push only touches documentation, license, lint-config or CI/development paths: `README.md`, `CONTRIBUTING.md`, `AGENTS.md`, `CLAUDE.md`, `.gitignore`, `.markdownlint.yaml`, `LICENSE*` (at any depth) plus the root-level `.github/`, `.devcontainer/`, `scripts/`, `config/development/` and `archetypes/` directories. Exit code `0` skips the build, any other exit code builds.
 - `CACHED_COMMIT_REF` is compared with `COMMIT_REF` before the diff runs: when both are identical, the build is forced (exit `1`), because a fresh clone after a failed cache fetch would otherwise produce an empty diff and skip every push.
@@ -88,7 +88,7 @@ Configure under **Settings > Builds & deployments** in the Cloudflare dashboard:
 | `DART_SASS_VERSION` (environment) | `1.105.2` or newer (recommended, see below) or `latest` |
 | `GITHUB_TOKEN` (secret/encrypted environment) | Optional fine-grained, read-only token for GitHub API rate-limit protection and Dart Sass release-asset digest lookup |
 
-The script installs Dart Sass, verifies Hugo is new enough and runs the production build.
+The script installs Dart Sass only when custom SCSS is present, verifies Hugo is new enough and runs the production build.
 
 The project's **Build watch paths** (Settings > Build > Build watch paths) use include `*` and these excludes:
 
@@ -108,7 +108,7 @@ Two rules when editing the list:
 
 Excludes are evaluated per changed path, and the build still runs if any path survives, so a multi-file commit that also touches `content/` builds as expected. Retries, deploy hooks and direct uploads bypass watch paths entirely.
 
-If `DART_SASS_VERSION` is set to `latest`, Cloudflare Pages will download and use the latest version of Dart Sass. To get the latest version, the `releases/latest` redirect is used first without an API call; the GitHub API is only a fallback if the redirect fails. Providing a `GITHUB_TOKEN` is optional, but recommended to avoid GitHub rate limit errors.
+If `DART_SASS_VERSION` is set to `latest` and custom SCSS is present, Cloudflare Pages will download and use the latest version of Dart Sass. To get the latest version, the `releases/latest` redirect is used first without an API call; the GitHub API is only a fallback if the redirect fails. Providing a `GITHUB_TOKEN` is optional, but recommended to avoid GitHub rate limit errors.
 
 The same optional `GITHUB_TOKEN` is used for SHA-256 digest verification of GitHub release assets (1.89.1+). If the API cannot be queried, the build warns and continues according to the script's verification policy. See **Dart Sass Requirement** below.
 
@@ -124,7 +124,7 @@ To verify Cloudflare Pages build or deployment status, use the Cloudflare MCP Se
 
 ## Dart Sass Requirement
 
-The `stack-modified` theme which is a modified theme from `hugo-theme-stack` sets `"transpiler" "dartsass"` in the `toCSS` options, so Hugo needs a Dart Sass executable on `PATH`. The embedded libsass transpiler was deprecated in Hugo v0.153.0 and is no longer used.
+The `stack-modified` theme is plain CSS bundled with Hugo's built-in `css.Build`, so Hugo needs no Sass compiler for the theme itself. Dart Sass is only required when the site uses custom SCSS: a page-bundle `custom.scss` (front matter `custom.scss` parameter), `*.scss` files under `assets/` or `content/`, or a remote `.scss` resource (external styles and remote Giscus themes — the theme checks those by file extension). `scripts/needs-dart-sass.sh` detects those cases (exit 0 = needed), and every deploy path installs Dart Sass only then. The embedded libsass transpiler was deprecated in Hugo v0.153.0 and removed in v0.170.0; the remaining `toCSS` calls name `"transpiler" "dartsass"` explicitly.
 
 Check locally with:
 
@@ -151,17 +151,17 @@ The latest version of Dart Sass resolves through the `releases/latest` redirect 
 
 | Environment | How Dart Sass is provided |
 |-------------|---------------------------|
-| GitHub Actions | `.github/actions/setup-dart-sass` composite action (a thin wrapper around `scripts/install-dart-sass.sh`), wired into `.github/workflows/_build.yml` |
-| Netlify | `scripts/install-dart-sass.sh`, invoked by each build command in `netlify.toml` |
-| Cloudflare Pages | `scripts/build-cloudflare-pages.sh`, which calls the installer |
-| Dev container | `postCreateCommand` in `.devcontainer/devcontainer.json` |
+| GitHub Actions | `.github/actions/setup-dart-sass` composite action (a thin wrapper around `scripts/install-dart-sass.sh`), run by `.github/workflows/_build.yml` only when `scripts/needs-dart-sass.sh` detects custom SCSS or the `use-dart-sass` input is true |
+| Netlify | `scripts/install-dart-sass.sh`, invoked conditionally by each build command in `netlify.toml` when custom SCSS is present |
+| Cloudflare Pages | `scripts/build-cloudflare-pages.sh`, which calls the installer only when custom SCSS is present |
+| Dev container | `postCreateCommand` in `.devcontainer/devcontainer.json` (also conditional on `scripts/needs-dart-sass.sh`) |
 | Termux/Android | `scripts/install-dart-sass.sh` (native `android-*` build, 1.70.0+; bun/pnpm/npm fallback below that) |
 | Local (Linux/macOS) | Run `scripts/install-dart-sass.sh` manually |
 
 ### Notes
 
 - **Dart Sass works in every Hugo edition.** Only *embedded LibSass* is restricted to the extended and extended/deploy editions, and Hugo v0.170.0 removed LibSass together with those editions. Hugo's feature matrix states the Dart Sass transpiler "is compatible with any edition", because Hugo shells out to the external binary rather than using anything compiled into the Hugo executable. So there is no extended-build check in the build scripts.
-- **Hugo needs Dart Sass 1.63.0 or later.** Anything older is rejected with "unsupported Dart Sass version detected". The Cloudflare build image ships 1.62.1, which is below that floor, so a newer one is always installed.
+- **Hugo needs Dart Sass 1.63.0 or later.** Anything older is rejected with "unsupported Dart Sass version detected". The Cloudflare build image ships 1.62.1, which is below that floor, so a newer one is installed whenever custom SCSS is present.
 - **How Hugo finds the binary.** Hugo checks the configured Dart Sass executable and supported executable names, including `dart-sass` and `sass`. `scripts/install-dart-sass.sh` exposes both names to maximize compatibility.
 - **No checksum file exists.** The Dart Sass project does not publish one alongside its release assets, unlike Hugo. The installer therefore verifies the archive against the SHA-256 digest that GitHub publishes for release assets (1.89.1+; earlier releases are skipped with a warning without querying the API) and smoke tests the binary afterwards. Every deploy path (GitHub Actions, Netlify, Cloudflare Pages) goes through the same script. The installer can opt out of the digest check with `DART_SASS_VERIFY=0`, and the composite action with `verify-file: false`. Pin `DART_SASS_VERSION` for reproducible builds.
 - **Cloudflare filesystem permissions.** Do not assume that system directories such as `/usr` or `/etc` are writable. `scripts/build-cloudflare-pages.sh` lets the installer choose the directory and prepends the result of `--print-path` to `PATH`; it sets the timezone through `TZ` rather than modifying system timezone files. The installer runs with `--no-escalate`, prefers `/usr/local/bin` on Linux and macOS only when it is writable without elevation, and otherwise uses `$HOME/.local/bin`.
@@ -206,7 +206,7 @@ See `.github/actions/setup-hugo/README.md` for the edition/platform matrix and t
 
 ### setup-dart-sass
 
-Installs the Dart Sass CLI (required by Hugo 0.153.0+ to transpile SCSS). Inputs: `dart-sass-version`, `verify-file`, `is-musl`, `install-dir`, `downloader`, `downloader-args`, `github-token`; outputs: `dart-sass-version`, `dart-sass-path`. It supports Linux, macOS, Windows, and Termux/Android; BSD and Solaris/illumos have no official Dart Sass binary and fail with npm/package-manager instructions.
+Installs the Dart Sass CLI (only needed to transpile custom SCSS; plain-CSS themes never invoke it). Inputs: `dart-sass-version`, `verify-file`, `is-musl`, `install-dir`, `downloader`, `downloader-args`, `github-token`; outputs: `dart-sass-version`, `dart-sass-path`. It supports Linux, macOS, Windows, and Termux/Android; BSD and Solaris/illumos have no official Dart Sass binary and fail with npm/package-manager instructions.
 
 On Linux/macOS the archive payload stays intact in `<install-dir>/.dart-sass` and `install-dir/sass` is a relative symlink to it, so only `sass` appears in the PATH directory.
 
