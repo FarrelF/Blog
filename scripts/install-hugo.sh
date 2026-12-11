@@ -104,13 +104,13 @@ Options:
   --version VERSION       Hugo version, with or without "v". Default: latest.
                           Env: $HUGO_VERSION.
   --install-dir DIR       Where hugo goes. Default: /usr/local/bin when
-                          writable or reachable through root, run0, sudo, doas,
+                          writable or reachable through root, sudo, run0, doas,
                           or pfexec; else $HOME/.local/bin. Solaris uses
                           /usr/local/bin or /opt/local/bin when present; Termux
                           uses $PREFIX/bin when safe; Windows uses Program Files
                           or %LOCALAPPDATA%. An explicit path is never replaced
                           if it cannot be written. Env: $HUGO_INSTALL_DIR.
-  --no-escalate           Never use run0, sudo, doas, or pfexec. Use a writable
+  --no-escalate           Never use sudo, run0, doas, or pfexec. Use a writable
                           user directory instead.
   --system                Require a system-wide install. Fail when the target
                           is not writable and no escalation tool is available.
@@ -120,11 +120,11 @@ Options:
                           --install-dir, or --escalate.
   --escalate              Escalate when a system directory is not writable;
                           fail instead of falling back. Env: $HUGO_ESCALATE.
-  --escalation-tool TOOL  Use only TOOL: auto, run0, sudo, doas, or pfexec.
-                          auto prefers run0 on systemd hosts with polkit, then
-                          sudo, doas, or pfexec. A named tool must be installed
-                          and usable; it cannot be combined with --no-escalate
-                          or --user. Env: $HUGO_ESCALATION_TOOL.
+  --escalation-tool TOOL  Use only TOOL: auto, sudo, run0, doas, or pfexec.
+                          auto prefers sudo, then run0 on systemd hosts with
+                          polkit, then doas or pfexec. A named tool must be
+                          installed and usable; it cannot be combined with
+                          --no-escalate or --user. Env: $HUGO_ESCALATION_TOOL.
   --method METHOD         auto, binary, pkg, or deb (dpkg is an alias for deb).
                           auto uses the Termux package for "latest" and the
                           official binary elsewhere. On Termux, --user or
@@ -188,7 +188,7 @@ Options:
 
 Environment:
   HUGO_ESCALATE (auto|never|always), HUGO_ESCALATION_TOOL
-  (auto|run0|sudo|doas|pfexec), HUGO_VERSION, HUGO_INSTALL_DIR, HUGO_METHOD,
+  (auto|sudo|run0|doas|pfexec), HUGO_VERSION, HUGO_INSTALL_DIR, HUGO_METHOD,
   HUGO_VERIFY, HUGO_EXTENDED, HUGO_WITHDEPLOY, HUGO_FORCE, HUGO_YES,
   HUGO_MANPAGES, HUGO_COMPLETIONS, HUGO_SHARE_DIR, GITHUB_TOKEN,
   HUGO_GITHUB_PROXY, HUGO_GITHUB_API_PROXY, DOWNLOADER, DOWNLOADER_ARGS.
@@ -201,8 +201,8 @@ Notes:
   The official Linux binary does not. Debian: --method deb extracts the .deb
   with dpkg-deb -x and does not register it with dpkg. BSD and Solaris:
   native builds start at v0.103.0 and v0.120.0. They are amd64 only, with no
-  Extended or Deploy build. Privileges: run0 on systemd with polkit, then
-  sudo, doas, or pfexec. CI only gets passwordless escalation; an interactive
+  Extended or Deploy build. Privileges: sudo, then run0 on systemd with
+  polkit, doas, or pfexec. CI only gets passwordless escalation; an interactive
   terminal may prompt once. Defaults fall back to $HOME/.local/bin; explicit
   paths do not.
 
@@ -911,7 +911,7 @@ may_prompt() {
 }
 
 # is_systemd_running -- true when systemd is the running init system. run0 is
-# only usable there and is preferred over the other tools on such systems.
+# only usable there; auto prefers sudo and falls back to run0 there.
 is_systemd_running() {
   [ -d /run/systemd/system ]
 }
@@ -938,10 +938,11 @@ escalation_tool_names() {
     printf '%s\n' "${ESCALATION_TOOL}"
     return 0
   fi
+  printf '%s\n' sudo
   if is_systemd_running && is_polkit_available; then
     printf '%s\n' run0
   fi
-  printf '%s\n' sudo doas pfexec
+  printf '%s\n' doas pfexec
 }
 
 # escalation_tool_list -- human-readable tool list for error messages
@@ -949,14 +950,14 @@ escalation_tool_list() {
   if [ -n "${ESCALATION_TOOL}" ]; then
     printf '%s' "${ESCALATION_TOOL}"
   else
-    printf '%s' 'run0, sudo, doas, or pfexec'
+    printf '%s' 'sudo, run0, doas, or pfexec'
   fi
 }
 
 # escalation_tool_path NAME -- absolute path of an available tool
 escalation_tool_path() {
   case "$1" in
-    sudo | doas | run0 | pfexec) ;;
+    sudo | run0 | doas | pfexec) ;;
     *) return 1 ;;
   esac
   command -v "$1" 2>/dev/null
@@ -1055,7 +1056,7 @@ select_passwordless_escalation() {
   return 1
 }
 
-# plan_escalation -- choose run0 (on systemd), sudo, doas, or pfexec for a
+# plan_escalation -- choose sudo, run0 (on systemd), doas, or pfexec for a
 # system directory. Returns 1 when escalation is disabled, impossible, or not
 # allowed to prompt; ESCALATE_FAIL_REASON then records whether a candidate tool
 # is missing or merely unable to authenticate in this session.
@@ -1319,7 +1320,7 @@ case "$(printf '%s' "${ESCALATION_TOOL}" | tr '[:upper:]' '[:lower:]')" in
   sudo)            ESCALATION_TOOL='sudo' ;;
   doas)            ESCALATION_TOOL='doas' ;;
   pfexec)          ESCALATION_TOOL='pfexec' ;;
-  *) die "invalid HUGO_ESCALATION_TOOL value: '${ESCALATION_TOOL}' (use auto, run0, sudo, doas, or pfexec)" ;;
+  *) die "invalid HUGO_ESCALATION_TOOL value: '${ESCALATION_TOOL}' (use auto, sudo, run0, doas, or pfexec)" ;;
 esac
 if [ "${SYSTEM_ONLY}" -eq 1 ]; then
   [ "${ESCALATE_MODE}" = 'never' ] \

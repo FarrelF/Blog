@@ -13,7 +13,7 @@ Run the full Linux suite from the repository root:
 sh scripts/tests/run-installer-tests.sh
 ```
 
-The suite installs real release assets into a temporary directory, which means roughly 100 MB of downloads. It runs `sh -n`, `dash -n`, and `shellcheck` when they are available. The cases cover defaults, opt-outs, machine-readable output, idempotency, old releases, failure isolation, Debian `.deb` extraction, escalation ordering (`run0` on systemd with polkit, then `sudo`/`doas`/`pfexec`), explicit `--escalation-tool` selection and validation, Dart Sass libc and asset naming, and the GitHub proxy dry-run contract and validation.
+The suite installs real release assets into a temporary directory, which means roughly 100 MB of downloads. It runs `sh -n`, `dash -n`, and `shellcheck` when they are available. The cases cover defaults, opt-outs, machine-readable output, idempotency, old releases, failure isolation, Debian `.deb` extraction, escalation ordering (`sudo`, then `run0` on systemd with polkit, then `doas`/`pfexec`), explicit `--escalation-tool` selection and validation, Dart Sass libc and asset naming, and the GitHub proxy dry-run contract and validation.
 
 Run the focused no-gzip regression check separately:
 

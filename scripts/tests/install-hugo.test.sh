@@ -624,7 +624,7 @@ if posix_nonroot; then
   t "non-writable directory plans passwordless sudo" rc_is "$RC" 0
   t "sudo is reported in dry-run" has_line 'escalation=sudo' "$WORK/sudo-dry.out"
 
-  # systemd hosts prefer run0 (systemd v256+) over sudo when both can work.
+  # systemd hosts prefer sudo over run0 when both can work passwordlessly.
   FAKE_SYSTEMD="$WORK/fake-systemd"
   mkdir -p "$FAKE_SYSTEMD"
   RUN0_PATCHED="$WORK/install-hugo-systemd.sh"
@@ -637,9 +637,9 @@ if posix_nonroot; then
     env RUNNER_ARCH= PATH="$FAKE_RUN0:$PATH" sh "$RUN0_PATCHED" \
     --dry-run --version 0.170.1 --install-dir "$ROOT_DIR/bin" \
     --no-man --no-completions
-  t "systemd prefers run0 over sudo" rc_is "$RC" 0
-  t "run0 is reported in dry-run" has_line 'escalation=run0' "$WORK/run0-dry.out"
-  t "run0 probe never asks for a password" has_no_file "$FAKE_RUN0/prompted"
+  t "systemd prefers sudo over run0" rc_is "$RC" 0
+  t "sudo is reported in dry-run" has_line 'escalation=sudo' "$WORK/run0-dry.out"
+  t "the preferred probe never asks for a password" has_no_file "$FAKE_RUN0/prompted"
 
   # Without systemd, run0 is ignored even when it is installed and usable.
   RUN0_OFF_PATCHED="$WORK/install-hugo-nosystemd.sh"
@@ -666,10 +666,10 @@ if posix_nonroot; then
   t "systemd without polkit exits 0" rc_is "$RC" 0
   t "systemd without polkit skips run0" has_line 'escalation=sudo' "$WORK/no-polkit.out"
 
-  # polkit that is installed but idle is D-Bus-activatable, so run0 is still
-  # preferred there.
+  # polkit that is installed but idle is D-Bus-activatable, so run0 remains
+  # the fallback there when sudo cannot be used.
   FAKE_IDLE_POLKIT="$WORK/fake-idle-polkit"
-  make_fake_sudo "$FAKE_IDLE_POLKIT" ok
+  make_fake_sudo "$FAKE_IDLE_POLKIT" fail
   make_fake_run0 "$FAKE_IDLE_POLKIT" ok
   cat > "$FAKE_IDLE_POLKIT/busctl" <<'EOF'
 #!/bin/sh

@@ -140,7 +140,7 @@ Anda tidak dapat menginstal Dart Sass menggunakan pengelola paket ini karena tid
 
 Untuk memperbarui versinya, silakan ganti opsi `install` di atas menjadi `upgrade`.
 
-#### Menggunakan berkas skrip penginstal berbasiskan PowerShell (lebih universal) {#menggunakan-berkas-skrip-powershell}
+#### Menggunakan berkas skrip penginstal berbasiskan PowerShell {#menggunakan-berkas-skrip-powershell}
 
 Saya sudah menyediakan skrip penginstal Hugo dan Dart Sass yang berbasiskan PowerShell buat orang yang ingin menginstalnya tanpa melalui pengelola paket, tapi mau bisa menginstalnya secara otomatis dan gak mau ribet, jadi bisa dibuat untuk otomatisasi seperti buat CI, dll, kalau mau memakai Windows.
 
@@ -584,7 +584,7 @@ Namun, jika Anda tidak menggunakan NixOS dan menggunakan Nix sebagai pengelola p
 
 Saya sudah menyediakan skrip penginstal Hugo dan Dart Sass untuk distribusi yang tidak menyediakannya, baik karena versinya ketinggalan maupun paketnya tidak ada sama sekali.
 
-Untuk melihat atau/dan mengunduh skripnya, silakan kunjungi file yang bernama [`install-dart-sass.sh`](https://github.com/FarrelF/Blog/blob/main/scripts/install-dart-sass.sh) dan [`install-hugo.sh`](https://github.com/FarrelF/Blog/blob/main/scripts/install-hugo.sh).
+Untuk melihat atau/dan mengunduh skripnya, silakan kunjungi file yang bernama [`install-hugo.sh`](https://github.com/FarrelF/Blog/blob/main/scripts/install-hugo.sh) dan [`install-dart-sass.sh`](https://github.com/FarrelF/Blog/blob/main/scripts/install-dart-sass.sh).
 
 Skrip tersebut tidaklah sepenuhnya dibuat oleh saya, melainkan AI yang membuat skrip tersebut, jadi mohon baca (kalau bisa pahami) terlebih dahulu kodenya sebelum menjalankan skrip tersebut.
 
@@ -659,24 +659,24 @@ Perintah di atas akan menginstal Hugo 0.169.0 edisi Extended dengan fitur Deploy
 
 Kalau perintahnya dijalankan tanpa terminal, misalnya di CI, skrip tidak akan meminta kata sandi. Kalau elevasi tanpa kata sandi tidak tersedia, Hugo akan dipasang di direktori pengguna.
 
-Jika kamu menggunakan sistem operasi GNU/Linux dan di dalamnya ada systemd dan Polkit, maka secara otomatis skrip akan menggunakan `run0` sebagai alat untuk elevasinya kalau perintah `run0` memang ada.
+Secara baku, kalau perintah `sudo` ada, skrip akan menggunakan `sudo` sebagai alat untuk elevasinya.
 
-Kalau perintah `run0` tidak ada, Polkit-nya tidak ada, systemd-nya tidak ada atau tidak memenuhi syarat, atau lainnya, maka skrip akan secara otomatis beralih menggunakan `sudo` sebagai gantinya.
+Kalau `sudo` tidak ada atau tidak bisa digunakan, dan kamu menggunakan sistem operasi GNU/Linux dengan systemd dan Polkit, maka skrip akan beralih menggunakan `run0` sebagai gantinya, selama perintah `run0` memang ada dan syaratnya terpenuhi.
 
-Tidak harus `run0` dan `sudo` sebenarnya, ada beberapa alat elevasi yang didukung oleh skrip penginstal ini, seperti `doas` dan `pfexec`, menyesuaikan dengan sistem yang digunakan.
+Tidak harus `sudo` dan `run0` sebenarnya, ada beberapa alat elevasi lain yang didukung oleh skrip penginstal ini, seperti `doas` dan `pfexec`, menyesuaikan dengan sistem yang digunakan.
 
-**Tidak terbiasa dengan `run0`? Mau menggunakan `sudo` saja?** Boleh, kamu bisa sisipkan perintah `sudo` di sebelum `sh`, contohnya seperti berikut:
+**Mau memakai `run0` saja?** Boleh, kamu bisa memaksa skripnya untuk hanya menggunakan `run0`, contohnya seperti berikut:
+
+```bash
+curl -fsSL https://scripts.farrelf.blog/install-hugo.sh | sh -s -- --escalation-tool run0
+```
+
+Di sini skrip hanya akan memakai `run0` untuk elevasinya. Kalau syaratnya tidak terpenuhi, misalnya systemd atau Polkit tidak ada, skrip akan gagal dengan penjelasan, bukan diam-diam beralih ke alat lain.
+
+Atau, kalau mau skripnya langsung berjalan sebagai `root` sejak awal, kamu bisa sisipkan `sudo` sebelum `sh`:
 
 ```bash
 curl -fsSL https://scripts.farrelf.blog/install-hugo.sh | sudo sh
-```
-
-Di sini `sudo` yang akan meminta kata sandi lebih dulu, lalu skrip berjalan sebagai pengguna `root` dan memasang Hugo secara *system-wide* tanpa proses elevasi tambahan.
-
-Atau, bisa juga dengan berikut kalau tidak ingin diawali dengan `sudo`:
-
-```bash
-curl -fsSL https://scripts.farrelf.blog/install-hugo.sh | sh -s -- --escalation-tool sudo
 ```
 
 **Saya mau instal di lingkungan pengguna, gak mau pake `sudo` atau sejenisnya, bagaimana caranya?** Boleh, tinggal gunakan saja `--user` agar Hugo terinstal di lingkungan pengguna sejak awal, contohnya seperti berikut:
