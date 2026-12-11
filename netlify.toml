@@ -26,32 +26,31 @@ git diff --quiet "$CACHED_COMMIT_REF" "$COMMIT_REF" -- . \
 HUGO_VERSION = "0.170.1"
 GO_VERSION = "1.27.4"
 TZ = "Asia/Jakarta"
-DART_SASS_VERSION = "latest"
 
-### Dart Sass: each build command installs it via scripts/install-dart-sass.sh
-### (digest verification; the version is pinned by DART_SASS_VERSION) and
-### prepends the resolved bin directory to PATH before running hugo.
+### Dart Sass: the theme is plain CSS, so each build command only installs
+### Dart Sass (via scripts/install-dart-sass.sh) when custom SCSS is present
+### (scripts/needs-dart-sass.sh), then runs hugo.
 
 [context.production]
-command = 'DART_SASS_BIN_DIR="$(sh scripts/install-dart-sass.sh --no-escalate --yes --print-path)" && export PATH="${DART_SASS_BIN_DIR}:$PATH" && rm static/_headers && hugo --minify --gc'
+command = 'if sh scripts/needs-dart-sass.sh; then DART_SASS_BIN_DIR="$(sh scripts/install-dart-sass.sh --no-escalate --yes --print-path)" && export PATH="${DART_SASS_BIN_DIR}:$PATH" || exit 1; fi && rm static/_headers && hugo --minify --gc'
 
 [context.production.environment]
 HUGO_ENV = "production"
 
 [context.split1]
-command = 'DART_SASS_BIN_DIR="$(sh scripts/install-dart-sass.sh --no-escalate --yes --print-path)" && export PATH="${DART_SASS_BIN_DIR}:$PATH" && rm static/_headers && hugo --minify --gc'
+command = 'if sh scripts/needs-dart-sass.sh; then DART_SASS_BIN_DIR="$(sh scripts/install-dart-sass.sh --no-escalate --yes --print-path)" && export PATH="${DART_SASS_BIN_DIR}:$PATH" || exit 1; fi && rm static/_headers && hugo --minify --gc'
 
 [context.split1.environment]
 HUGO_ENV = "production"
 
 [context.deploy-preview]
-command = 'DART_SASS_BIN_DIR="$(sh scripts/install-dart-sass.sh --no-escalate --yes --print-path)" && export PATH="${DART_SASS_BIN_DIR}:$PATH" && rm -rf static/*.txt static/*.xml static/google*.html static/_headers && hugo --gc --minify --buildFuture -b ${DEPLOY_PRIME_URL}'
+command = 'if sh scripts/needs-dart-sass.sh; then DART_SASS_BIN_DIR="$(sh scripts/install-dart-sass.sh --no-escalate --yes --print-path)" && export PATH="${DART_SASS_BIN_DIR}:$PATH" || exit 1; fi && rm -rf static/*.txt static/*.xml static/google*.html static/_headers && hugo --gc --minify --buildFuture -b ${DEPLOY_PRIME_URL}'
 
 [context.deploy-preview.environment]
 HUGO_ENV = "staging"
 
 [context.branch-deploy]
-command = 'DART_SASS_BIN_DIR="$(sh scripts/install-dart-sass.sh --no-escalate --yes --print-path)" && export PATH="${DART_SASS_BIN_DIR}:$PATH" && rm -rf static/*.txt static/*.xml static/google*.html static/_headers && hugo --gc --minify -b ${DEPLOY_PRIME_URL}'
+command = 'if sh scripts/needs-dart-sass.sh; then DART_SASS_BIN_DIR="$(sh scripts/install-dart-sass.sh --no-escalate --yes --print-path)" && export PATH="${DART_SASS_BIN_DIR}:$PATH" || exit 1; fi && rm -rf static/*.txt static/*.xml static/google*.html static/_headers && hugo --gc --minify -b ${DEPLOY_PRIME_URL}'
 
 [context.branch-deploy.environment]
 HUGO_ENV = "staging"

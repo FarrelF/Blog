@@ -31,8 +31,6 @@ jobs:
       environment: production
       artifact-name: build-result-${{ github.sha }}
       hugo-cache-prefix: production
-      use-dart-sass: true
-      dart-sass-version: latest
       go-version: stable
       hugo-version: latest
       hugo-extended: false

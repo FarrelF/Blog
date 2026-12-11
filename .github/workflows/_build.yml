@@ -18,9 +18,9 @@ on:
         default: true
         type: boolean
       use-dart-sass:
-        description: Use Dart Sass for the build (true/false)
+        description: Force Dart Sass for the build (true/false). Custom SCSS is also auto-detected via scripts/needs-dart-sass.sh.
         required: false
-        default: true
+        default: false
         type: boolean
       go-version:
         description: Go version to use for the build.
@@ -110,8 +110,17 @@ jobs:
           with-deploy: ${{ inputs.hugo-with-deploy }}
           github-token: ${{ secrets.GITHUB_TOKEN }}
 
+      - name: Detect custom SCSS
+        id: custom-scss
+        run: |
+          if sh scripts/needs-dart-sass.sh; then
+            echo "needs-dart-sass=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "needs-dart-sass=false" >> "$GITHUB_OUTPUT"
+          fi
+
       - name: Setup Dart Sass
-        if: ${{ inputs.use-dart-sass == true }}
+        if: ${{ inputs.use-dart-sass == true || steps.custom-scss.outputs.needs-dart-sass == 'true' }}
         uses: ./.github/actions/setup-dart-sass
         with:
           dart-sass-version: ${{ inputs.dart-sass-version }}
@@ -122,7 +131,7 @@ jobs:
         run: |
           echo "Go: $(go version)"
           echo "Hugo: $(hugo version)"
-          echo "Dart Sass: $(sass --version)"
+          echo "Dart Sass: $(sass --version 2>/dev/null || echo 'not installed (no custom SCSS)')"
 
       - name: Setup Hugo Cache
         uses: actions/cache@v6

@@ -5,11 +5,13 @@
 # The GitHub Actions pipeline gets two things for free that this script has
 # to handle:
 #
-#   1. Dart Sass. The stack-modified theme transpiles SCSS with the
-#      `dartsass` transpiler, so a suitable `sass` must be on PATH.
-#      Cloudflare ships Embedded Dart Sass pinned to 1.62.1, which is too
-#      old for the embedded protocol Hugo speaks. Install the standalone
-#      CLI and put it ahead of the bundled copy.
+#   1. Dart Sass -- only when the site uses custom SCSS. The theme itself
+#      is plain CSS (bundled with Hugo's css.Build), so most builds need no
+#      Sass compiler at all. scripts/needs-dart-sass.sh detects custom
+#      SCSS (page custom.scss, *.scss assets, remote .scss URLs); when it
+#      is present, install the standalone CLI and let
+#      scripts/install-dart-sass.sh shadow the Embedded Dart Sass 1.62.1
+#      shipped in the Cloudflare image (too old for Hugo).
 #
 #   2. Hugo. The Cloudflare image defaults to an older Hugo than this site
 #      requires. Set HUGO_VERSION in the Cloudflare dashboard (Settings >
@@ -24,7 +26,7 @@
 # Optional environment variables:
 #   HUGO_VERSION        Minimum Hugo this script expects Cloudflare to have
 #                       installed. Default: 0.167.0 (see config/_default/module.toml)
-#   DART_SASS_VERSION   Dart Sass version to install. Default: latest
+#   DART_SASS_VERSION   Dart Sass version to install when custom SCSS is present. Default: latest
 #   HUGO_ENVIRONMENT    Hugo environment. Default: production
 
 set -euo pipefail
@@ -66,42 +68,46 @@ note "timezone: ${TZ}"
 # uses /usr/local/bin only when it is already writable, and otherwise falls
 # back to $HOME/.local/bin without ever trying to prompt for a password. It
 # prints the directory it chose, which is then prepended to PATH.
-note "installing Dart Sass"
-DART_SASS_BIN_DIR="$(sh "${SCRIPT_DIR}/install-dart-sass.sh" --no-escalate --yes --print-path)"
-[ -n "${DART_SASS_BIN_DIR}" ] || die "install-dart-sass.sh did not print a bin directory"
+if sh "${SCRIPT_DIR}/needs-dart-sass.sh"; then
+    note "installing Dart Sass"
+    DART_SASS_BIN_DIR="$(sh "${SCRIPT_DIR}/install-dart-sass.sh" --no-escalate --yes --print-path)"
+    [ -n "${DART_SASS_BIN_DIR}" ] || die "install-dart-sass.sh did not print a bin directory"
 
-# Put our directory first so Hugo uses the Sass we just installed instead of
-# whatever the image had on PATH. The image ships Embedded Dart Sass 1.62.1,
-# below the 1.63.0 minimum Hugo enforces.
-case ":${PATH}:" in
-  *":${DART_SASS_BIN_DIR}:"*) ;;
-  *) export PATH="${DART_SASS_BIN_DIR}:${PATH}" ;;
-esac
+    # Put our directory first so Hugo uses the Sass we just installed instead of
+    # whatever the image had on PATH. The image ships Embedded Dart Sass 1.62.1,
+    # below the 1.63.0 minimum Hugo enforces.
+    case ":${PATH}:" in
+      *":${DART_SASS_BIN_DIR}:"*) ;;
+      *) export PATH="${DART_SASS_BIN_DIR}:${PATH}" ;;
+    esac
 
-# Both names Hugo looks for should now resolve to our install.
-command -v dart-sass >/dev/null 2>&1 || die "dart sass installation did not produce a dart-sass binary on PATH"
-command -v sass >/dev/null 2>&1 || die "dart sass installation did not produce a sass binary on PATH"
+    # Both names Hugo looks for should now resolve to our install.
+    command -v dart-sass >/dev/null 2>&1 || die "dart sass installation did not produce a dart-sass binary on PATH"
+    command -v sass >/dev/null 2>&1 || die "dart sass installation did not produce a sass binary on PATH"
 
-# Hugo rejects Dart Sass older than 1.63.0, so verify what actually landed
-# instead of trusting the installer.
-DART_SASS_FOUND="$(dart-sass --version 2>/dev/null | grep -oE '[0-9]+\.[0-9]+\.[0-9]+' | head -n 1)"
-version_ge "${DART_SASS_FOUND}" "1.63.0" \
-  || die "Dart Sass ${DART_SASS_FOUND} is too old for Hugo, which requires 1.63.0 or later. Set DART_SASS_VERSION in the Cloudflare dashboard and redeploy."
+    # Hugo rejects Dart Sass older than 1.63.0, so verify what actually landed
+    # instead of trusting the installer.
+    DART_SASS_FOUND="$(dart-sass --version 2>/dev/null | grep -oE '[0-9]+\.[0-9]+\.[0-9]+' | head -n 1)"
+    version_ge "${DART_SASS_FOUND}" "1.63.0" \
+      || die "Dart Sass ${DART_SASS_FOUND} is too old for Hugo, which requires 1.63.0 or later. Set DART_SASS_VERSION in the Cloudflare dashboard and redeploy."
 
-note "using Dart Sass ${DART_SASS_FOUND} (dart-sass: $(command -v dart-sass))"
+    note "using Dart Sass ${DART_SASS_FOUND} (dart-sass: $(command -v dart-sass))"
 
-# A GITHUB_TOKEN is not required. When DART_SASS_VERSION is unset,
-# install-dart-sass.sh asks the GitHub API for the latest tag. For releases
-# that publish one (1.89.1+), it also looks up the release asset digest and
-# checks the archive against it. Unauthenticated requests are rate limited to
-# 60 per hour per IP. When the limit is hit, the digest lookup is skipped with
-# a warning instead of failing the build; releases before 1.89.1 skip it
-# without querying the API at all.
-#
-# Cloudflare injects CI, CF_PAGES, CF_PAGES_COMMIT_SHA, CF_PAGES_BRANCH and
-# CF_PAGES_URL, but never a GITHUB_TOKEN. If you need one, add your own as an
-# encrypted environment variable in the dashboard. Pinning the version removes
-# the hard dependency on the API.
+    # A GITHUB_TOKEN is not required. When DART_SASS_VERSION is unset,
+    # install-dart-sass.sh asks the GitHub API for the latest tag. For releases
+    # that publish one (1.89.1+), it also looks up the release asset digest and
+    # checks the archive against it. Unauthenticated requests are rate limited to
+    # 60 per hour per IP. When the limit is hit, the digest lookup is skipped with
+    # a warning instead of failing the build; releases before 1.89.1 skip it
+    # without querying the API at all.
+    #
+    # Cloudflare injects CI, CF_PAGES, CF_PAGES_COMMIT_SHA, CF_PAGES_BRANCH and
+    # CF_PAGES_URL, but never a GITHUB_TOKEN. If you need one, add your own as an
+    # encrypted environment variable in the dashboard. Pinning the version removes
+    # the hard dependency on the API.
+else
+    note "no custom SCSS found; skipping Dart Sass installation"
+fi
 
 # ---------------------------------------------------------------------------
 # Hugo

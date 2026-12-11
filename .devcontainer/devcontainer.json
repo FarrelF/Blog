@@ -45,11 +45,11 @@
 	},
 
 	// Use 'postCreateCommand' to run commands after the container is created.
-	// The stack-modified theme transpiles SCSS with Dart Sass, so the sass CLI
-	// has to be on PATH for `hugo` to work. There is no official Dart Sass
-	// dev container feature, so install it here. The script is a no-op when a
-	// matching version is already present.
-	"postCreateCommand": "sh scripts/install-dart-sass.sh",
+	// The theme is plain CSS; Dart Sass is only needed for custom SCSS,
+	// which scripts/needs-dart-sass.sh detects. Install it here only in
+	// that case. There is no official Dart Sass dev container feature.
+	// The installer is a no-op when a matching version is already present.
+	"postCreateCommand": "if sh scripts/needs-dart-sass.sh; then sh scripts/install-dart-sass.sh; fi",
 
 	// Remove the comment at "remoteUser" to connect as non-root instead.
 	// More info: https://aka.ms/vscode-remote/containers/non-root.

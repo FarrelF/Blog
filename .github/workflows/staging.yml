@@ -34,8 +34,6 @@ jobs:
       build-future: true
       artifact-name: staging-build-result-${{ github.sha }}
       hugo-cache-prefix: staging
-      use-dart-sass: true
-      dart-sass-version: latest
       go-version: stable
       hugo-version: latest
       hugo-extended: false
