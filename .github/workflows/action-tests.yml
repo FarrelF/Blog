@@ -6,9 +6,11 @@ on:
     paths:
       - '.github/actions/setup-hugo/**'
       - '.github/actions/setup-dart-sass/**'
+      - '.github/actions/setup-rclone/**'
       - '.github/workflows/action-tests.yml'
       - 'scripts/install-hugo.sh'
       - 'scripts/install-dart-sass.sh'
+      - 'scripts/install-rclone.sh'
       - 'scripts/install-hugo.ps1'
       - 'scripts/install-dart-sass.ps1'
       - 'scripts/tests/**'
