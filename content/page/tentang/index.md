@@ -16,9 +16,6 @@ menu:
     weight: -90
     params:
       icon: user
-custom:
-  css:
-    path: custom.css
 ---
 
 ## Tentang Saya
@@ -43,7 +40,7 @@ Berikut ini adalah apa yang saya pakai untuk blog ini:
 - Tema: [Hugo Theme Stack](https://github.com/CaiJimmy/hugo-theme-stack)
 - Fon: Keluarga [Lato](https://www.latofonts.com/) (varian: Lato Latin)
 - Favicon: Ikon [Papan Klip](https://pixabay.com/images/id-1294565/) oleh [OpenClipart-Vectors](https://pixabay.com/users/openclipart-vectors-30363/) dari Pixabay, dilisensikan di bawah [Lisensi Pixabay](https://pixabay.com/service/license/)
-- VCS: 
+- VCS:
   - [GitHub](https://github.com) (Utama)
   - [GitLab](https://gitlab.com) dan [Codeberg](https://codeberg.org) (Cadangan)
 - CI/CD:
@@ -58,9 +55,11 @@ Berikut ini adalah apa yang saya pakai untuk blog ini:
 - Pewali terbalik (*Reverse Proxy*): [Bunny CDN](https://afiliasi.farrelf.blog/bunny/cdn/)
 - Sertifikat TLS/SSL:
   - Otoritas Sertifikat (CA atau *Certificate Authority*):
-    - [Google Trust Services (GTS)](https://pki.goog) (CA Utama)
-    - [ZeroSSL](https://zerossl.com) (CA Cadangan)
-  - Pengelola Sertifikat: [Certimate](https://docs.certimate.me/)
+    - [Google Trust Services (GTS)](https://pki.goog) (Utama)
+    - [ZeroSSL](https://zerossl.com) dan [Amazon Trust Services](https://www.amazontrust.com/) (Cadangan)
+  - Pengelola Sertifikat:
+    - [Certimate](https://docs.certimate.me/) (Utama)
+    - [AWS Certificate Manager (ACM)](https://aws.amazon.com/certificate-manager/) (Khusus mengelola *endpoint* ACME untuk menerbitkan sertifikat TLS dari Amazon. Penerbitan, pengelolaan, penyebaran dan pencabutan sertifikat sepenuhnya tetap menggunakan Certimate)
 - CDN: Bunny CDN (Untuk berkas CSS, Fon dan Gambar)
 - Sistem Komentar: [giscus](https://giscus.app)
 
@@ -118,14 +117,14 @@ Kunci PGP/GPG nantinya akan berguna buat Anda yang ingin mengirimkan pesan ke sa
 
 Berikut adalah informasi mengenai kunci GPG saya:
 
-|<span class="tab-center">Informasi</span>|<span class="tab-center">Isi Data</span>|
-|:--------------------|:-------------------------------------------------------------|
-| Atas Nama           | Farrel Franqois                                              |
-| Alamat Surel        | farrel(at)franqois(dot)id                                    |
-| Jenis Kunci         | ECC (Ed25519 dan Curve25519)                                 |
-| Masa Berlaku        | Tidak ada                                                    |
-| ID Kunci (Pendek)   | `0xA47AE59DC94ABF69` atau `A47AE59DC94ABF69`                 |
-| ID Kunci (Panjang)  | `A148 2DE3 7280 1F1A E00F 92E0 A47A E59D C94A BF69`          |
+|Informasi                                 |Isi Data                                              |
+|:----------------------------------------:|:----------------------------------------------------:|
+| Atas Nama                                | Farrel Franqois                                      |
+| Alamat Surel                             | farrel(at)franqois(dot)id                            |
+| Jenis Kunci                              | ECC (Ed25519 dan Curve25519)                         |
+| Masa Berlaku                             | Tidak ada                                            |
+| ID Kunci (Pendek)                        | `0xA47AE59DC94ABF69` atau `A47AE59DC94ABF69`         |
+| ID Kunci (Panjang)                       | `A148 2DE3 7280 1F1A E00F 92E0 A47A E59D C94A BF69`  |
 
 Unduh kunci:
 
