@@ -23,8 +23,8 @@ git diff --quiet "$CACHED_COMMIT_REF" "$COMMIT_REF" -- . \
 '''
 
 [build.environment]
-HUGO_VERSION = "0.170.1"
-GO_VERSION = "1.27.4"
+HUGO_VERSION = "0.172.3"
+GO_VERSION = "1.27.5"
 TZ = "Asia/Jakarta"
 
 ### Dart Sass: the theme is plain CSS, so each build command only installs
