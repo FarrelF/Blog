@@ -1,0 +1,81 @@
+name: 'Setup Rclone'
+description: 'Download and install any official Rclone release (v0.96 through the latest, plus the rolling beta channel) on Linux, macOS, FreeBSD, OpenBSD, NetBSD, and Solaris/illumos through scripts/install-rclone.sh, verified against the official SHA256SUMS file when published, falling back from GitHub through the configured GitHub proxy to downloads.rclone.org. Windows, Termux/Android, DragonFly BSD, AIX, and Plan 9 are not supported.'
+inputs:
+  rclone-version:
+    description: 'Rclone version to install, with or without the "v" prefix (e.g. "1.76.1" or "v1.76.1"). Any official release from v0.96 to the latest stable is supported. "latest" resolves the newest stable release. Ignored (rejected) when beta is true.'
+    required: false
+    default: 'latest'
+  beta:
+    description: 'Install the rolling beta build from beta.rclone.org instead of a stable release (true/false). The beta channel has no pinned versions and publishes no checksum file, so verification is skipped with a warning.'
+    required: false
+    default: 'false'
+  verify-file:
+    description: 'Verify the downloaded zip against the official SHA256SUMS file (true/false; published from v1.40). When the checksum file is unavailable, the SHA-256 digest published in the GitHub release is tried as a fallback; when nothing can verify the archive, verification is skipped with a warning. A mismatching checksum or digest always fails the step. The beta channel publishes no checksum file.'
+    required: false
+    default: 'true'
+  install-dir:
+    description: 'Directory that receives the "rclone" binary. Defaults to "/usr/local/bin" when it is writable or reachable through root, passwordless sudo/run0/doas (run0 only on systemd hosts with polkit), or pfexec (otherwise "~/.local/bin" in non-interactive runs). On Solaris/illumos it is "/usr/local/bin" or "/opt/local/bin", only when the prefix already exists. An explicit directory never falls back silently.'
+    required: false
+    default: ''
+  manpages:
+    description: 'Install the bundled rclone manpage (true/false). The standalone script enables the manpage by default, but this action defaults to false so CI stays lean. Default: false.'
+    required: false
+    default: 'false'
+  mandb:
+    description: 'After installing manpages, rebuild only that directory''s index with a scoped mandb (Linux) or makewhatis (BSD) run (true/false). Off by default: a bare mandb reindexes every manpage on the system. Default: false.'
+    required: false
+    default: 'false'
+  completions:
+    description: 'Shell completions to install: "auto" (only the supported shells detected on the runner), "none", a comma-separated subset of bash, fish, zsh, and powershell, or "all". The standalone script defaults to auto, but this action defaults to none so CI stays lean. Default: none.'
+    required: false
+    default: 'none'
+  share-dir:
+    description: 'Directory that receives the manpage and completion data. Defaults to <prefix>/share when that directory is writable or the binary was installed through an escalation tool (sudo, run0, doas, or pfexec; for example /usr/local/share for /usr/local/bin); the extras reuse that escalation in one privileged batch. Otherwise it uses ~/.local/share. A failed privileged extras write falls back to ~/.local/share without failing the install, but an explicit share-dir never falls back silently. User-local installs print the MANPATH, fpath, or PowerShell $PROFILE line to add.'
+    required: false
+    default: ''
+  downloader:
+    description: 'Downloader to use for Rclone (auto, curl, wget, aria2/2c or axel). "auto" prefers aria2c, then curl, then wget.'
+    required: false
+    default: 'auto'
+  downloader-args:
+    description: 'Arguments to pass to the downloader (word-split, so avoid embedded spaces)'
+    required: false
+    default: ''
+  github-token:
+    description: 'Token used to query the GitHub API when resolving "latest" fails via the releases redirect and when fetching the SHA-256 digest used for verification (avoids rate limiting). Pass secrets.GITHUB_TOKEN from the caller workflow.'
+    required: false
+    default: ''
+outputs:
+  rclone-version:
+    description: 'The Rclone version that was actually installed (without the "v" prefix; the full beta string when beta is true)'
+    value: ${{ steps.install-rclone.outputs.rclone-version }}
+  rclone-path:
+    description: 'Path to the installed Rclone binary'
+    value: ${{ steps.install-rclone.outputs.rclone-path }}
+runs:
+  using: 'composite'
+  steps:
+    - name: Fail on Windows runners
+      if: runner.os == 'Windows'
+      shell: pwsh
+      run: |
+        throw 'setup-rclone does not support Windows runners. install-rclone.sh supports Linux, macOS, FreeBSD, OpenBSD, NetBSD, and Solaris/illumos only; on Windows use the official Rclone Windows zip from https://rclone.org/download/.'
+
+    - name: Install Rclone
+      id: install-rclone
+      if: runner.os != 'Windows'
+      shell: bash
+      env:
+        RCLONE_VERSION: ${{ inputs.rclone-version }}
+        RCLONE_BETA: ${{ inputs.beta }}
+        RCLONE_VERIFY: ${{ inputs.verify-file }}
+        RCLONE_INSTALL_DIR: ${{ inputs.install-dir }}
+        RCLONE_MANPAGES: ${{ inputs.manpages }}
+        RCLONE_MANDB: ${{ inputs.mandb }}
+        RCLONE_COMPLETIONS: ${{ inputs.completions }}
+        RCLONE_SHARE_DIR: ${{ inputs.share-dir }}
+        GITHUB_TOKEN: ${{ inputs.github-token }}
+        DOWNLOADER: ${{ inputs.downloader }}
+        DOWNLOADER_ARGS: ${{ inputs.downloader-args }}
+      run: |
+        sh "${GITHUB_ACTION_PATH}/../../../scripts/install-rclone.sh" --yes

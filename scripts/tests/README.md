@@ -4,6 +4,7 @@ These tests exercise the standalone installers:
 
 - `scripts/install-hugo.sh`
 - `scripts/install-dart-sass.sh`
+- `scripts/install-rclone.sh`
 - `scripts/install-hugo.ps1`
 - `scripts/install-dart-sass.ps1`
 
@@ -13,7 +14,7 @@ Run the full Linux suite from the repository root:
 sh scripts/tests/run-installer-tests.sh
 ```
 
-The suite installs real release assets into a temporary directory, which means roughly 100 MB of downloads. It runs `sh -n`, `dash -n`, and `shellcheck` when they are available. The cases cover defaults, opt-outs, machine-readable output, idempotency, old releases, failure isolation, Debian `.deb` extraction, escalation ordering (`sudo`, then `run0` on systemd with polkit, then `doas`/`pfexec`), explicit `--escalation-tool` selection and validation, Dart Sass libc and asset naming, and the GitHub proxy dry-run contract and validation.
+The suite installs real release assets into a temporary directory, which means roughly 100 MB of downloads. It runs `sh -n`, `dash -n`, and `shellcheck` when they are available. The cases cover defaults, opt-outs, machine-readable output, idempotency, old releases, failure isolation, Debian `.deb` extraction, escalation ordering (`sudo`, then `run0` on systemd with polkit, then `doas`/`pfexec`), explicit `--escalation-tool` selection and validation, Dart Sass libc and asset naming, and the GitHub proxy dry-run contract and validation. The Rclone suite additionally covers `SHA256SUMS` verification including the PGP-armored format and mismatch failure, the bundled manpage with no default `mandb` run (scoped `--mandb` only), completion generation via file arguments, beta-channel conflicts, and the GitHub → proxy → downloads.rclone.org download topology; most of its install cases run against a local fixture release served from 127.0.0.1 instead of downloading the real archives.
 
 Run the focused no-gzip regression check separately:
 

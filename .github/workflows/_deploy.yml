@@ -143,6 +143,14 @@ jobs:
           - remote: backblaze-b2
             display_name: Backblaze B2
     steps:
+      - name: Checking out the Rclone installer
+        uses: actions/checkout@v7
+        with:
+          sparse-checkout: |
+            .github/actions/setup-rclone
+            scripts
+          sparse-checkout-cone-mode: false
+
       - name: Download Output File from Artifact
         uses: actions/download-artifact@v8
         with:
@@ -152,8 +160,10 @@ jobs:
         run: tar -I 'zstd -T0' -xvf files.tar.zst
 
       - name: Installing and Configuring Rclone
+        uses: ./.github/actions/setup-rclone
+
+      - name: Configuring Rclone
         run: |
-          curl https://rclone.org/install.sh | sudo bash
           mkdir -p "${HOME}/.config/rclone"
           echo "${{ secrets.rclone-config }}" > "${HOME}/.config/rclone/rclone.conf"
 
@@ -169,6 +179,14 @@ jobs:
     name: Deploy to Bunny S3
     runs-on: ubuntu-24.04
     steps:
+      - name: Checking out the Rclone installer
+        uses: actions/checkout@v7
+        with:
+          sparse-checkout: |
+            .github/actions/setup-rclone
+            scripts
+          sparse-checkout-cone-mode: false
+
       - name: Download Output File from Artifact
         uses: actions/download-artifact@v8
         with:
@@ -178,8 +196,10 @@ jobs:
         run: tar -I 'zstd -T0' -xvf files.tar.zst
 
       - name: Installing and Configuring Rclone
+        uses: ./.github/actions/setup-rclone
+
+      - name: Configuring Rclone
         run: |
-          curl https://rclone.org/install.sh | sudo bash
           mkdir -p "${HOME}/.config/rclone"
           echo "${{ secrets.rclone-config }}" > "${HOME}/.config/rclone/rclone.conf"
 

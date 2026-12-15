@@ -13,10 +13,12 @@ TEST_DIR=$(CDPATH='' cd -- "$(dirname "$0")" && pwd -P)
 SCRIPTS_DIR=$(CDPATH='' cd -- "$TEST_DIR/.." && pwd -P)
 HUGO_SCRIPT="$SCRIPTS_DIR/install-hugo.sh"
 SASS_SCRIPT="$SCRIPTS_DIR/install-dart-sass.sh"
+RCLONE_SCRIPT="$SCRIPTS_DIR/install-rclone.sh"
 HUGO_TESTS="$TEST_DIR/install-hugo.test.sh"
 SASS_TESTS="$TEST_DIR/install-dart-sass.test.sh"
+RCLONE_TESTS="$TEST_DIR/install-rclone.test.sh"
 
-for required in "$HUGO_SCRIPT" "$SASS_SCRIPT" "$HUGO_TESTS" "$SASS_TESTS"; do
+for required in "$HUGO_SCRIPT" "$SASS_SCRIPT" "$RCLONE_SCRIPT" "$HUGO_TESTS" "$SASS_TESTS" "$RCLONE_TESTS"; do
   if [ ! -f "$required" ]; then
     printf 'error: required file not found: %s\n' "$required" >&2
     exit 1
@@ -64,12 +66,16 @@ sh -n "$HUGO_SCRIPT" && printf 'PASS  sh -n install-hugo.sh\n' \
   || { printf 'FAIL  sh -n install-hugo.sh\n'; STATIC_FAIL=1; }
 sh -n "$SASS_SCRIPT" && printf 'PASS  sh -n install-dart-sass.sh\n' \
   || { printf 'FAIL  sh -n install-dart-sass.sh\n'; STATIC_FAIL=1; }
+sh -n "$RCLONE_SCRIPT" && printf 'PASS  sh -n install-rclone.sh\n' \
+  || { printf 'FAIL  sh -n install-rclone.sh\n'; STATIC_FAIL=1; }
 
 if command -v dash >/dev/null 2>&1; then
   dash -n "$HUGO_SCRIPT" && printf 'PASS  dash -n install-hugo.sh\n' \
     || { printf 'FAIL  dash -n install-hugo.sh\n'; STATIC_FAIL=1; }
   dash -n "$SASS_SCRIPT" && printf 'PASS  dash -n install-dart-sass.sh\n' \
     || { printf 'FAIL  dash -n install-dart-sass.sh\n'; STATIC_FAIL=1; }
+  dash -n "$RCLONE_SCRIPT" && printf 'PASS  dash -n install-rclone.sh\n' \
+    || { printf 'FAIL  dash -n install-rclone.sh\n'; STATIC_FAIL=1; }
 
   run_dry_run 'dash dry-run install-hugo.sh' \
     dash "$HUGO_SCRIPT" --dry-run --version 0.170.1 \
@@ -77,12 +83,15 @@ if command -v dash >/dev/null 2>&1; then
   run_dry_run 'dash dry-run install-dart-sass.sh' \
     dash "$SASS_SCRIPT" --dry-run --version 1.108.2 \
     --install-dir "$RUN_ROOT/dash-sbin"
+  run_dry_run 'dash dry-run install-rclone.sh' \
+    dash "$RCLONE_SCRIPT" --dry-run --version 1.76.1 \
+    --install-dir "$RUN_ROOT/dash-rbin" --share-dir "$RUN_ROOT/dash-rshare"
 else
   printf 'SKIP  dash is not installed\n'
 fi
 
 if command -v shellcheck >/dev/null 2>&1; then
-  shellcheck -s sh -S warning "$HUGO_SCRIPT" "$SASS_SCRIPT" \
+  shellcheck -s sh -S warning "$HUGO_SCRIPT" "$SASS_SCRIPT" "$RCLONE_SCRIPT" \
     && printf 'PASS  shellcheck (sh, warning)\n' \
     || { printf 'FAIL  shellcheck (sh, warning)\n'; STATIC_FAIL=1; }
 else
@@ -97,10 +106,15 @@ printf '\n--- Dart Sass installer ---\n'
 sh "$SASS_TESTS" "$SASS_SCRIPT" "$RUN_ROOT/work-sass"
 SASS_RC=$?
 
+printf '\n--- Rclone installer ---\n'
+sh "$RCLONE_TESTS" "$RCLONE_SCRIPT" "$RUN_ROOT/work-rclone"
+RCLONE_RC=$?
+
 STATUS=0
 [ "$STATIC_FAIL" -eq 0 ] || STATUS=1
 [ "$HUGO_RC" -eq 0 ] || STATUS=1
 [ "$SASS_RC" -eq 0 ] || STATUS=1
+[ "$RCLONE_RC" -eq 0 ] || STATUS=1
 
 printf '\n============================================================\n'
 printf 'SUMMARY\n'
@@ -118,6 +132,11 @@ if [ "$SASS_RC" -eq 0 ]; then
   printf '  sass   : PASS\n'
 else
   printf '  sass   : FAIL\n'
+fi
+if [ "$RCLONE_RC" -eq 0 ]; then
+  printf '  rclone : PASS\n'
+else
+  printf '  rclone : FAIL\n'
 fi
 printf '  scope  : Linux glibc; Termux/pkg fallback and Windows are covered elsewhere\n'
 printf '============================================================\n'
