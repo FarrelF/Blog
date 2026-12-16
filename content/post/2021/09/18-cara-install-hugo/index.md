@@ -150,7 +150,11 @@ Kedua skrip tersebut tidaklah sepenuhnya dibuat oleh saya, melainkan AI yang mem
 
 Tapi harusnya tidak masalah, karena saya yakin tidak ada kode yang membahayakan di situ dan saya menggunakannya untuk GitHub Actions serta sudah diujicoba menggunakan komputer pribadi saya juga.
 
-Kedua skrip tersebut mendukung mulai dari Windows 7 SP1 sampai Windows 11 (saat ini), tapi skripnya juga berbasiskan PowerShell 5.1, sehingga kalau mau digunakan di Windows 7 SP1 maka perlu diinstal [.NET Framework 4.8 Runtime](https://dotnet.microsoft.com/en-us/download/dotnet-framework/net48) terlebih dahulu, lalu instal [Windows Management Framework 5.1](https://www.microsoft.com/en-us/download/details.aspx?id=54616) agar PowerShell 5.1 bisa terinstal dan skrip bisa digunakan.
+Kedua skrip tersebut mendukung mulai dari Windows 7 SP1 sampai Windows 11 (saat ini), tapi skripnya juga berbasiskan PowerShell 5.1, jadi persiapan untuk Windows 7 adalah sebagai berikut:
+
+- Windows 7 SP1 (tentu saja)
+- Menginstal [.NET Framework 4.8 Runtime](https://dotnet.microsoft.com/en-us/download/dotnet-framework/net48)
+- Menginstal [Windows Management Framework 5.1](https://www.microsoft.com/en-us/download/details.aspx?id=54616)
 
 Sayangnya kalau di Windows 7 SP1, Hugo hanya bisa mentok di versi 0.121.0 dan Dart Sass hanya bisa mentok sampai versi 1.77.1 saja, sudah tidak bisa menggunakan versi yang lebih baru lagi dan kedua skrip akan otomatis menggunakan versi tersebut. Kalau mau benar-benar versi terbaru, minimal pakai Windows 10.
 
@@ -164,23 +168,21 @@ Jika sudah yakin dan sudah selesai persiapannya, maka Anda bisa menggunakannya. 
 
 ##### Instalasi Hugo {#instalasi-hugo-dengan-skrip-powershell}
 
-Untuk menginstal Hugo menggunakan skrip penginstal, cukup jalankan perintah berikut:
+Untuk menginstal Hugo menggunakan skrip penginstal, cukup jalankan salah satu perintah berikut:
 
-```powershell
+```powershell {linenos=true}
+# Untuk menginstal Hugo versi terbaru
 irm https://scripts.farrelf.blog/install-hugo.ps1 | iex
-```
 
-Atau, dengan perintah berikut kalau mau sama parameternya nanti:
-
-```powershell
+# Atau, dengan perintah berikut kalau mau sama parameternya nanti dan lebih aman secara eksekusi skrip:
 iex "& { $(irm https://scripts.farrelf.blog/install-hugo.ps1) }"
 ```
 
-Kalau skrip bisa menulis ke `C:\Program Files\Hugo` (misalnya setelah proses elevasi berhasil), perintah di atas akan menginstal Hugo di direktori itu secara menyeluruh di seluruh sistem (*system-wide*). Skrip tersebut juga akan menginstal *shell completions* secara otomatis ke dalam direktori `C:\Program Files\Hugo\share`, serta versi yang diinstal tentu saja yang terbaru.
+Kalau skrip bisa menulis berkas-berkas ke `C:\Program Files\Hugo` (misalnya setelah proses elevasi berhasil), perintah di atas akan menginstal Hugo di direktori itu secara menyeluruh di seluruh sistem (*system-wide*). Skrip tersebut juga akan menginstal *shell completions* secara otomatis ke dalam direktori `C:\Program Files\Hugo\share`, serta versi yang diinstal tentu saja yang terbaru.
 
-Kalau direktori itu tidak bisa ditulis dan elevasi tidak tersedia atau gagal, Hugo akan dipasang di direktori pengguna, yaitu `%LOCALAPPDATA%\Programs\Hugo` dan `%LOCALAPPDATA%\Programs\Hugo\share`.
+Kalau direktori itu tidak bisa ditulis dan elevasi tidak tersedia atau gagal, Hugo akan dipasang di direktori pengguna sebagai gantinya, yaitu `%LOCALAPPDATA%\Programs\Hugo` dan `%LOCALAPPDATA%\Programs\Hugo\share`.
 
-**Kalau Hugo sudah terinstal dengan skrip di atas, lalu bagaimana cara *meng-update-nya*?** Ya tinggal jalankan saja perintah di atas buat memperbarui versi Hugo, kalau versi terbaru tersedia, maka kamu perlu konfirmasikan terlebih dahulu kalau mau ganti versi, lalu dengan begitu versi Hugo akan otomatis diperbarui kalau kamu pilih "Y".
+**Kalau Hugo sudah terinstal dengan skrip di atas, lalu bagaimana cara *meng-update-nya*?** Cukup jalankan saja salah satu perintah di atas untuk memperbarui versi Hugo, kalau versi terbaru tersedia, maka kamu perlu konfirmasikan terlebih dahulu kalau mau ganti versi, lalu dengan begitu versi Hugo akan otomatis diperbarui kalau kamu pilih "Y".
 
 Skrip tersebut sebenarnya mempunyai beberapa parameter yang bisa digunakan. Karena skripnya dieksekusi langsung dari internet tanpa disimpan ke disk, maka penggunaan parameternya akan sedikit berbeda. Pola lengkapnya seperti berikut:
 
@@ -200,92 +202,99 @@ iex "& { $(irm https://scripts.farrelf.blog/install-hugo.ps1) } -Help"
 
 Perintah di atas hanya menampilkan panduan saja, tidak melakukan apa pun selain itu.
 
-**Terus, bagaimana cara mengganti versinya?** Ya mudah saja, tinggal tambahkan versinya setelah tanda tutup kurung kurawal (`}`). Berikut contoh di bawah ini adalah perintah untuk menginstal Hugo 0.169.0 edisi standar tanpa fitur Deploy:
+Contoh-contoh perintah lainnya seperti berikut
 
-```powershell
+```powershell {linenos=true}
+# Untuk menginstal Hugo versi terbaru dengan fitur Deploy
+iex "& { $(irm https://scripts.farrelf.blog/install-hugo.ps1) } -WithDeploy"
+
+# Untuk menginstal Hugo 0.169.0
 iex "& { $(irm https://scripts.farrelf.blog/install-hugo.ps1) } 0.169.0"
-```
 
-Silakan ganti `0.169.0` di atas menjadi versi yang Anda inginkan.
-
-Kalau mau menginstal edisi Extended-nya, tinggal tambahkan saja `-Extended`, contohnya seperti berikut:
-
-```powershell
+# Untuk menginstal Hugo Extended 0.169.0
 iex "& { $(irm https://scripts.farrelf.blog/install-hugo.ps1) } 0.169.0 -Extended"
-```
 
-Mau menambahkan fitur Deploy juga boleh, tinggal tambahkan saja `-WithDeploy`, contohnya seperti berikut:
-
-```powershell
+# Untuk menginstal Hugo Extended 0.169.0 dengan fitur Deploy
 iex "& { $(irm https://scripts.farrelf.blog/install-hugo.ps1) } 0.169.0 -Extended -WithDeploy"
-```
 
-Perintah di atas akan menginstal Hugo 0.169.0 edisi Extended dengan fitur Deploy. Hapus `-Extended` dan sisakan `-WithDeploy` untuk menginstal Hugo 0.169.0 edisi standar dengan fitur Deploy.
+# Untuk menginstal Hugo 0.169.0 dengan fitur Deploy
+iex "& { $(irm https://scripts.farrelf.blog/install-hugo.ps1) } 0.169.0 -WithDeploy"
 
-**Jika secara baku Hugo diinstal di `C:\Program Files`, apakah ini artinya tidak perlu membuka skrip tersebut sebagai Administrator?** Betul, kamu tidak perlu lagi membuka skrip tersebut sebagai Administrator.
-
-Selama perintahnya dijalankan dari terminal interaktif, skrip bisa memanfaatkan fitur UAC (*User Account Control*) di Windows untuk meminta konfirmasi ataupun memasukkan kata sandi untuk nama pengguna yang bertipe "Administrator", walaupun skripnya sendiri masuk lewat *pipe*. Ini yang dinamakan sebagai "proses elevasi" yang mana di dalamnya ada proses autentikasi.
-
-Kalau perintahnya dijalankan tanpa terminal, misalnya di CI, skrip biasanya tidak akan meminta autentikasi apa pun, karena skrip dijalankan sebagai pengguna dengan hak akses tingkat tinggi di sana.
-
-Kalau autentikasinya gagal saat proses elevasi, Hugo akan dipasang di direktori pengguna sebagai gantinya.
-
-**Saya gak bisa pake Administrator, soalnya lagi di komputer kantor/orang. Jadi mau instal di lingkungan pengguna aja, bagaimana caranya?** Boleh, tinggal gunakan saja `-User` agar Hugo terinstal di lingkungan pengguna sejak awal, contohnya seperti berikut:
-
-```powershell
+# Tambahkan -User untuk menginstal Hugo di lingkungan pengguna
+# Cocok untuk yang gak bisa pakai Administrator atau di komputer kantor
+# Contoh berikut adalah untuk menginstal Hugo versi terbaru di lingkungan pengguna
 iex "& { $(irm https://scripts.farrelf.blog/install-hugo.ps1) } -User"
+
+# Untuk menginstal Hugo 0.169.0 di lingkungan pengguna
+iex "& { $(irm https://scripts.farrelf.blog/install-hugo.ps1) } 0.169.0 -User"
+
+# Untuk menginstal Hugo Extended 0.169.0 di lingkungan pengguna
+iex "& { $(irm https://scripts.farrelf.blog/install-hugo.ps1) } 0.169.0 -User -Extended"
+
+# Untuk menginstal Hugo Extended 0.169.0 dengan fitur Deploy di lingkungan pengguna
+iex "& { $(irm https://scripts.farrelf.blog/install-hugo.ps1) } 0.169.0 -User -Extended -WithDeploy"
+
+# Untuk menginstal Hugo 0.169.0 dengan fitur Deploy di lingkungan pengguna
+iex "& { $(irm https://scripts.farrelf.blog/install-hugo.ps1) } 0.169.0 -User -WithDeploy"
 ```
 
-Kalau versi Hugo yang dituju sudah terpasang, skrip akan menanyakan konfirmasi sebelum menggantinya. Tambahkan `-Yes` kalau tidak ingin ditanya, misalnya di dalam skrip otomatis.
-
-**Bukankah berbahaya jika skrip dieksekusikan dengan cara di atas?** Kedua perintah di atas sebenarnya mengunduh skripnya sampai selesai terlebih dahulu, karena `irm` membaca seluruh respons sebelum meneruskannya ke `iex`. Meski begitu, kamu tetap tidak bisa memeriksa isi skripnya kalau tidak mengunduhnya sendiri.
+**Bukankah berbahaya jika skrip dieksekusikan dengan cara di atas?** Perintah-perintah di atas sebenarnya mengunduh skripnya sampai selesai terlebih dahulu, karena `irm` membaca seluruh respons sebelum meneruskannya ke `iex`. Meski begitu, kamu tetap tidak bisa memeriksa isi skripnya kalau tidak mengunduhnya sendiri.
 
 Kalau kamu mau merasa lebih aman, maka unduh dulu skripnya, periksa isinya, lalu jalankan sebagai berkas:
 
 ```powershell {linenos=true}
+# Unduh skripnya dengan nama 'instal-hugo.ps1'
 irm https://scripts.farrelf.blog/install-hugo.ps1 -OutFile install-hugo.ps1
+
+# Instal Hugo versi terbaru dengan skrip yang diunduh
 ./install-hugo.ps1
 ```
 
-Perintah di atas akan menginstal Hugo versi terbaru. Kalau mau nentuin versinya sendiri tinggal tambahkan saja versinya, contohnya seperti berikut:
+Perintah di atas akan menginstal Hugo versi terbaru. Contoh perintah-perintah lainnya adalah sebagai berikut:
 
-```powershell
+```powershell {linenos=true}
+# Untuk menginstal Hugo versi terbaru dengan fitur Deploy
+./install-hugo.ps1 -WithDeploy
+
+# Untuk menginstal Hugo 0.171.0
+./install-hugo.ps1 0.171.0
+
+# Untuk menginstal Hugo 0.169.0
 ./install-hugo.ps1 0.169.0
-```
 
-Perintah di atas akan menginstal Hugo 0.169.0 edisi standar. Kalau mau menginstal Hugo 0.169.0 edisi Extended, yang mana versi tersebut merupakan versi terakhir untuk edisi Extended, cukup tambahkan saja `-Extended`, berikut contohnya:
-
-```powershell
+# Untuk menginstal Hugo Extended 0.169.0
 ./install-hugo.ps1 0.169.0 -Extended
-```
 
-Kalau mau dengan fitur Deploy, cukup tambahkan saja parameter `-WithDeploy`, berikut contohnya:
-
-```powershell
+# Untuk menginstal Hugo Extended 0.169.0 dengan fitur Deploy
 ./install-hugo.ps1 0.169.0 -Extended -WithDeploy
-```
 
-Cukup hapus `-Extended` dan sisakan parameter `-WithDeploy`-nya saja jika ingin menggunakan edisi standar, tapi dengan fitur Deploy.
+# Untuk menginstal Hugo 0.169.0 dengan fitur Deploy
+./install-hugo.ps1 0.169.0 -WithDeploy
 
-Kamu juga bisa menginstalnya di lingkungan pengguna sejak awal kalau mau, tinggal tambahkan parameter `-User` saja. Contohnya sebagai berikut:
-
-```powershell
+# Tambahkan -User untuk menginstal Hugo di lingkungan pengguna
+# Cocok untuk yang gak bisa pakai Administrator atau di komputer kantor
+# Contoh berikut adalah untuk menginstal Hugo versi terbaru di lingkungan pengguna
 ./install-hugo.ps1 -User
-```
 
-Di bawah ini kalau versinya ditentukan (cth. 0.171.0):
-
-```powershell
+# Untuk menginstal Hugo 0.171.0 di lingkungan pengguna
 ./install-hugo.ps1 0.171.0 -User
-```
 
-Atau, di bawah ini kalau mau menginstal Hugo 0.169.0 edisi Extended dengan fitur Deploy:
+# Untuk menginstal Hugo 0.169.0 di lingkungan pengguna
+./install-hugo.ps1 0.169.0 -User
 
-```powershell
+# Untuk menginstal Hugo Extended 0.169.0 di lingkungan pengguna
+./install-hugo.ps1 0.169.0 -User -Extended
+
+# Untuk menginstal Hugo Extended 0.169.0 dengan fitur Deploy di lingkungan pengguna
 ./install-hugo.ps1 0.169.0 -User -Extended -WithDeploy
+
+# Untuk menginstal Hug 0.169.0 dengan fitur Deploy di lingkungan pengguna
+./install-hugo.ps1 0.169.0 -User -WithDeploy
 ```
 
-Untuk panduan agar dapat menggunakan skripnya dengan lebih lanjut, seperti menentukan direktori instalasi kustom, instalasi tanpa *shell completions*, memasang *manpages*, menghapus Hugo, dll, tinggal gunakan saja parameter `-Help`. Contohnya sebagai berikut:
+Untuk panduan agar dapat menggunakan skripnya dengan lebih lanjut, seperti menentukan direktori instalasi kustom, instalasi tanpa *shell completions*, memasang *manpages*, menghapus Hugo, dll, tinggal gunakan saja parameter `-Help`.
+
+Contohnya sebagai berikut:
 
 ```powershell
 ./install-hugo.ps1 -Help
@@ -295,22 +304,23 @@ Untuk panduan agar dapat menggunakan skripnya dengan lebih lanjut, seperti menen
 
 Untuk perilaku skrip, cara instalasi, direktori instalasi dan penggunaan parameter pada skrip penginstal Dart Sass ini memang kurang lebih sama seperti [cara instalasi Hugo di atas](#instalasi-hugo-dengan-skrip-powershell), tapi ada perbedaan seperti perbedaan di nama-nama berkas, edisi karena Dart Sass tidak mempunyai edisi tertentu dan tidak adanya *shell completions* yang terinstal, karena memang tidak tersedia.
 
-Kalau mau menginstalnya dengan cepat, kamu dapat eksekusi perintah berikut:
+Kalau mau menginstalnya dengan cepat, kamu dapat jalankan salah satu perintah berikut:
 
-```powershell
+```powershell {linenos=true}
+# Untuk menginstal Dart Sass versi terbaru
 irm https://scripts.farrelf.blog/install-dart-sass.ps1 | iex
-```
 
-Atau, dengan perintah berikut kalau ingin menggunakan parameter tambahan dan lebih aman secara eksekusi skrip:
-
-```powershell
+# Atau, dengan perintah berikut kalau mau sama parameternya nanti dan lebih aman secara eksekusi skrip:
 iex "& { $(irm https://scripts.farrelf.blog/install-dart-sass.ps1) }"
 ```
 
 Kalau mau merasa lebih aman ketimbang kedua cara di atas, maka kamu bisa unduh sendiri, beri izin eksekusi, lalu eksekusi skrip tersebut dengan cara berikut:
 
 ```powershell {linenos=true}
+# Unduh skripnya dengan nama 'install-dart-sass.ps1'
 irm https://scripts.farrelf.blog/install-dart-sass.ps1 -OutFile install-dart-sass.ps1
+
+# Instal Dart Sass versi terbaru dengan skrip yang diunduh
 ./install-dart-sass.ps1
 ```
 
@@ -582,29 +592,41 @@ Namun, jika Anda tidak menggunakan NixOS dan menggunakan Nix sebagai pengelola p
 
 #### Menggunakan berkas skrip penginstal (lebih universal) {#menggunakan-berkas-skrip}
 
-Saya sudah menyediakan skrip penginstal Hugo dan Dart Sass untuk distribusi yang tidak menyediakannya, baik karena versinya ketinggalan maupun paketnya tidak ada sama sekali.
+Saya sudah menyediakan skrip penginstal Hugo dan Dart Sass buat orang yang ingin menginstalnya tanpa melalui pengelola paket, misalnya karena paket di distribusinya tidak tersedia atau versinya ketinggalan, tapi mau bisa menginstalnya secara otomatis dan gak mau ribet, jadi bisa dibuat untuk otomatisasi seperti buat CI, dll.
 
 Untuk melihat atau/dan mengunduh skripnya, silakan kunjungi file yang bernama [`install-hugo.sh`](https://github.com/FarrelF/Blog/blob/main/scripts/install-hugo.sh) dan [`install-dart-sass.sh`](https://github.com/FarrelF/Blog/blob/main/scripts/install-dart-sass.sh).
 
-Skrip tersebut tidaklah sepenuhnya dibuat oleh saya, melainkan AI yang membuat skrip tersebut, jadi mohon baca (kalau bisa pahami) terlebih dahulu kodenya sebelum menjalankan skrip tersebut.
+Kedua skrip tersebut tidaklah sepenuhnya dibuat oleh saya, melainkan AI yang membuat skrip tersebut, jadi mohon baca (kalau bisa pahami) terlebih dahulu kodenya sebelum menjalankan skrip tersebut.
 
-Tapi harusnya tidak masalah, karena saya yakin tidak ada kode yang membahayakan di situ dan saya menggunakannya untuk GitHub Actions, Netlify dan Cloudflare Pages juga.
+Tapi harusnya tidak masalah, karena saya yakin tidak ada kode yang membahayakan di situ dan saya menggunakannya untuk GitHub Actions, Netlify dan Cloudflare Pages juga, serta sudah saya ujicoba menggunakan komputer pribadi saya juga.
 
-Kedua skrip tersebut bisa digunakan oleh pengguna sistem operasi berbasiskan Linux (seperti GNU/Linux), Android, macOS, keluarga BSD, Solaris dan illumos, meski yang saya coba saat ini cuma GNU/Linux sih, jadi saya tidak menjamin bahwa ini bakalan bekerja dengan benar, tapi seharusnya memang tidak membahayakan, karena selama saya menggunakannya tidak pernah terjadi sesuatu yang membahayakan.
+Kedua skrip tersebut mendukung sistem operasi berikut:
 
-Jika sudah yakin, maka Anda bisa menggunakannya. Berikut di bawah ini adalah caranya.
+- Linux (seperti GNU/Linux), macOS, keluarga BSD, Solaris dan illumos
+- Android melalui Termux (khusus Hugo, lihat catatan di bawah; Dart Sass tersedia sebagai build Android resmi)
+
+Persiapannya hanya membutuhkan:
+
+- `curl` atau `wget` untuk mengunduh berkas rilis
+- `tar` untuk mengekstrak arsip `.tar.gz` (`unzip` hanya diperlukan untuk versi Hugo lama yang berbentuk zip)
+
+Meski yang saya coba saat ini cuma GNU/Linux sih, jadi saya tidak menjamin bahwa ini bakalan bekerja dengan benar di sistem lain, tapi seharusnya memang tidak membahayakan, karena selama saya menggunakannya tidak pernah terjadi sesuatu yang membahayakan.
+
+Jika sudah yakin dan sudah selesai persiapannya, maka Anda bisa menggunakannya. Berikut di bawah ini adalah caranya.
 
 ##### Instalasi Hugo {#instalasi-hugo-dengan-skrip-shell}
 
-Untuk menginstal Hugo menggunakan skrip penginstal, cukup jalankan perintah berikut:
+Untuk menginstal Hugo menggunakan skrip penginstal, cukup jalankan salah satu perintah berikut:
 
-```bash
+```bash {linenos=true}
 curl -fsSL https://scripts.farrelf.blog/install-hugo.sh | sh
 ```
 
-Kalau skrip bisa menulis ke `/usr/local/bin` (misalnya setelah proses elevasi berhasil), perintah di atas akan menginstal Hugo di direktori itu secara menyeluruh di seluruh sistem (*system-wide*). Skrip tersebut juga akan menginstal *shell completions* dan halaman panduan (*manpages*) secara otomatis ke dalam direktori `/usr/local/share`, serta versi yang diinstal tentu saja yang terbaru. Kalau direktori itu tidak bisa ditulis dan elevasi tidak tersedia atau gagal, Hugo akan dipasang di direktori pengguna, yaitu `$HOME/.local/bin` dan `$HOME/.local/share`.
+Kalau skrip bisa menulis ke `/usr/local/bin` (misalnya setelah proses elevasi berhasil), perintah di atas akan menginstal Hugo di direktori itu secara menyeluruh di seluruh sistem (*system-wide*). Skrip tersebut juga akan menginstal *shell completions* dan halaman panduan (*manpages*) secara otomatis ke dalam direktori `/usr/local/share`, serta versi yang diinstal tentu saja yang terbaru.
 
-**Kalau Hugo sudah terinstal dengan skrip di atas, lalu bagaimana cara *meng-update-nya*?** Ya tinggal jalankan saja perintah di atas buat memperbarui versi Hugo, kalau versi terbaru tersedia, maka kamu perlu konfirmasikan terlebih dahulu kalau mau ganti versi, lalu dengan begitu versi Hugo akan otomatis diperbarui kalau kamu pilih "Y".
+Kalau direktori itu tidak bisa ditulis dan elevasi tidak tersedia atau gagal, Hugo akan dipasang di direktori pengguna sebagai gantinya, yaitu `$HOME/.local/bin` dan `$HOME/.local/share`.
+
+**Kalau Hugo sudah terinstal dengan skrip di atas, lalu bagaimana cara *meng-update-nya*?** Cukup jalankan saja salah satu perintah di atas untuk memperbarui versi Hugo, kalau versi terbaru tersedia, maka kamu perlu konfirmasikan terlebih dahulu kalau mau ganti versi, lalu dengan begitu versi Hugo akan otomatis diperbarui kalau kamu pilih "Y".
 
 Skrip tersebut sebenarnya mempunyai beberapa parameter yang bisa digunakan. Karena skripnya dibaca dari `stdin`, maka parameter tidak ditulis sebagai argumen `sh`, melainkan setelah `sh -s --`. Pola lengkapnya seperti berikut:
 
@@ -616,6 +638,7 @@ curl -fsSL https://scripts.farrelf.blog/install-hugo.sh | sh -s -- [opsi] [versi
 - `--` menandai akhir opsi `sh`, sehingga `[opsi]` dan `[versi]` diteruskan ke skrip penginstal
 - Ganti `[opsi]` menjadi parameter yang tersedia atau hapus `[opsi]` jika tidak ingin menggunakan parameter tambahan
 - Ganti `[versi]` menjadi versi yang ingin Anda gunakan atau hapus saja `[versi]` agar mendapatkan versi terbaru
+- `[opsi]` dan `[versi]` ini kalau mau dibalik boleh, mau dihapus salah satunya tidak masalah, bahkan dua-duanya dihapus juga tidak masalah
 
 Sebagai contoh, untuk mengetahui panduan penggunaan dan parameter yang tersedia di skrip tersebut, tambahkan `--help` setelah `--`. Contoh perintahnya menjadi seperti berikut:
 
@@ -625,117 +648,137 @@ curl -fsSL https://scripts.farrelf.blog/install-hugo.sh | sh -s -- --help
 
 Perintah di atas hanya menampilkan panduan saja, tidak melakukan apa pun selain itu.
 
-**Terus, bagaimana cara mengganti versinya?** Ya mudah saja, tinggal tambahkan versinya setelah `--`. Berikut contoh di bawah ini adalah perintah untuk menginstal Hugo 0.169.0 edisi standar tanpa fitur Deploy:
+Contoh-contoh perintah lainnya seperti berikut:
 
-```bash
+```bash {linenos=true}
+# Untuk menginstal Hugo versi terbaru dengan fitur Deploy
+curl -fsSL https://scripts.farrelf.blog/install-hugo.sh | sh -s -- --with-deploy
+
+# Untuk menginstal Hugo 0.169.0
 curl -fsSL https://scripts.farrelf.blog/install-hugo.sh | sh -s -- 0.169.0
+
+# Untuk menginstal Hugo Extended 0.169.0
+curl -fsSL https://scripts.farrelf.blog/install-hugo.sh | sh -s -- 0.169.0 --extended
+
+# Untuk menginstal Hugo Extended 0.169.0 dengan fitur Deploy
+curl -fsSL https://scripts.farrelf.blog/install-hugo.sh | sh -s -- 0.169.0 --extended --with-deploy
+
+# Untuk menginstal Hugo 0.169.0 dengan fitur Deploy
+curl -fsSL https://scripts.farrelf.blog/install-hugo.sh | sh -s -- 0.169.0 --with-deploy
+
+# Secara baku, skrip akan menggunakan `sudo` sebagai alat elevasi
+# Tambahkan `--escalation-tool <NAMA_ALAT>` untuk menggunakan alat lain
+# Contoh berikut adalah untuk menginstal Hugo terbaru dengan menggunakan run0
+curl -fsSL https://scripts.farrelf.blog/install-hugo.sh | sh -s -- --escalation-tool run0
+
+# Atau, kamu bisa mengawali perintah `sh` di atas dengan 'sudo' jika ingin menggunakan 'sudo' dari awal
+# Contohnya sebagai berikut
+curl -fsSL https://scripts.farrelf.blog/install-hugo.sh | sudo sh
+
+# Kamu juga bisa gunakan alat elevasi lain, seperti `run0`, cukup ganti saja `sudo` di atas menjadi `run0`
+# Contohnya sebagai berikut
+curl -fsSL https://scripts.farrelf.blog/install-hugo.sh | run0 sh
+
+# Tambahkan --user untuk menginstal Hugo di lingkungan pengguna
+# Cocok untuk yang gak mau pakai `sudo` atau sejenisnya, misalnya di komputer kantor
+# Contoh berikut adalah untuk menginstal Hugo versi terbaru di lingkungan pengguna
+curl -fsSL https://scripts.farrelf.blog/install-hugo.sh | sh -s -- --user
+
+# Untuk menginstal Hugo 0.171.0 di lingkungan pengguna
+curl -fsSL https://scripts.farrelf.blog/install-hugo.sh | sh -s -- 0.171.0 --user
+
+# Untuk menginstal Hugo 0.169.0 di lingkungan pengguna
+curl -fsSL https://scripts.farrelf.blog/install-hugo.sh | sh -s -- 0.169.0 --user
+
+# Untuk menginstal Hugo Extended 0.169.0 di lingkungan pengguna
+curl -fsSL https://scripts.farrelf.blog/install-hugo.sh | sh -s -- 0.169.0 --user --extended
+
+# Untuk menginstal Hugo Extended 0.169.0 dengan fitur Deploy di lingkungan pengguna
+curl -fsSL https://scripts.farrelf.blog/install-hugo.sh | sh -s -- 0.169.0 --user --extended --with-deploy
+
+# Untuk menginstal Hugo 0.169.0 dengan fitur Deploy di lingkungan pengguna
+curl -fsSL https://scripts.farrelf.blog/install-hugo.sh | sh -s -- 0.169.0 --user --with-deploy
 ```
 
-Silakan ganti `0.169.0` di atas menjadi versi yang Anda inginkan.
-
 {{< info title="**Sedikit Catatan untuk pengguna Android:**" >}}
-Kalau Anda menggunakan Termux di Android, sebaiknya gunakan versi terbaru atau gunakan [pengelola paket bawaan](#termux) untuk menginstal Hugo, karena paket yang disediakan pengelola paket tersebut adalah *native* dan didesain khusus untuk Android, gak usah kepikiran buat pakai versi lain. Mereka tidak meneyediakan berkas biner resminya untuk Android hingga saat ini, melainkan mereka menyediakannya untuk sistem operasi berbasis Linux seperti GNU/Linux.
+Kalau Anda menggunakan Termux di Android dan ingin menginstal Hugo, maka sebaiknya gunakan versi terbaru dan gunakan [pengelola paket bawaan](#termux) untuk menginstal Hugo, karena paket yang disediakan pengelola paket tersebut adalah *native* dan didesain khusus untuk Android, gak usah kepikiran buat pakai versi lain. Mereka tidak menyediakan berkas biner resminya untuk Android hingga saat ini, melainkan mereka menyediakannya untuk sistem operasi berbasis Linux seperti GNU/Linux.
 
 Walau sebenarnya bisa-bisa saja kalau kamu menginstal Hugo menggunakan berkas biner resmi itu, tapi akibatnya zona waktu menjadi tidak sesuai dengan yang kamu atur, galat ketika kamu menggunakan `resources.GetRemote` nanti, dll.
 
 Memang versinya hanya bisa dapat yang terbaru (kecuali tersimpan *cache-nya*), tapi secara pengalaman penggunaan, jelas yang *native* akan jauh lebih baik ketimbang menggunakan berkas biner resminya.
 {{< /info >}}
 
-Kalau mau menginstal edisi Extended-nya, tinggal tambahkan saja `--extended`, contohnya seperti berikut:
-
-```bash
-curl -fsSL https://scripts.farrelf.blog/install-hugo.sh | sh -s -- 0.169.0 --extended
-```
-
-Mau menambahkan fitur Deploy juga boleh, tinggal tambahkan saja `--with-deploy`, contohnya seperti berikut:
-
-```bash
-curl -fsSL https://scripts.farrelf.blog/install-hugo.sh | sh -s -- 0.169.0 --extended --with-deploy
-```
-
-Perintah di atas akan menginstal Hugo 0.169.0 edisi Extended dengan fitur Deploy. Hapus `--extended` dan sisakan `--with-deploy` untuk menginstal Hugo 0.169.0 edisi standar dengan fitur Deploy.
-
-**Jika secara baku Hugo diinstal di `/usr/local`, apakah ini artinya tidak perlu `sudo`?** Betul, kamu tidak perlu mengawali perintah tersebut dengan `sudo`. Selama perintahnya dijalankan dari terminal interaktif, skrip bisa meminta kata sandi di terminal yang sama, walaupun skripnya sendiri masuk lewat *pipe*. Ini yang dinamakan sebagai "proses elevasi" yang mana di dalamnya ada proses autentikasi.
-
-Kalau perintahnya dijalankan tanpa terminal, misalnya di CI, skrip tidak akan meminta kata sandi. Kalau elevasi tanpa kata sandi tidak tersedia, Hugo akan dipasang di direktori pengguna.
-
-Secara baku, kalau perintah `sudo` ada, skrip akan menggunakan `sudo` sebagai alat untuk elevasinya.
-
-Kalau `sudo` tidak ada atau tidak bisa digunakan, dan kamu menggunakan sistem operasi GNU/Linux dengan systemd dan Polkit, maka skrip akan beralih menggunakan `run0` sebagai gantinya, selama perintah `run0` memang ada dan syaratnya terpenuhi.
-
-Tidak harus `sudo` dan `run0` sebenarnya, ada beberapa alat elevasi lain yang didukung oleh skrip penginstal ini, seperti `doas` dan `pfexec`, menyesuaikan dengan sistem yang digunakan.
-
-**Mau memakai `run0` saja?** Boleh, kamu bisa memaksa skripnya untuk hanya menggunakan `run0`, contohnya seperti berikut:
-
-```bash
-curl -fsSL https://scripts.farrelf.blog/install-hugo.sh | sh -s -- --escalation-tool run0
-```
-
-Di sini skrip hanya akan memakai `run0` untuk elevasinya. Kalau syaratnya tidak terpenuhi, misalnya systemd atau Polkit tidak ada, skrip akan gagal dengan penjelasan, bukan diam-diam beralih ke alat lain.
-
-Atau, kalau mau skripnya langsung berjalan sebagai `root` sejak awal, kamu bisa sisipkan `sudo` sebelum `sh`:
-
-```bash
-curl -fsSL https://scripts.farrelf.blog/install-hugo.sh | sudo sh
-```
-
-**Saya mau instal di lingkungan pengguna, gak mau pake `sudo` atau sejenisnya, bagaimana caranya?** Boleh, tinggal gunakan saja `--user` agar Hugo terinstal di lingkungan pengguna sejak awal, contohnya seperti berikut:
-
-```bash
-curl -fsSL https://scripts.farrelf.blog/install-hugo.sh | sh -s -- --user
-```
-
-Kalau versi Hugo yang dituju sudah terpasang, skrip akan menanyakan konfirmasi sebelum menggantinya. Tambahkan `--yes` (atau `-y`) kalau tidak ingin ditanya, misalnya di dalam skrip otomatis.
-
 **Bukankah berbahaya jika skrip dieksekusikan dengan cara di atas?** Pola `curl ... | sh` membuat skrip dieksekusi sambil diunduh, jadi kalau unduhannya terputus di tengah jalan, sebagian skrip bisa saja sudah berjalan.
 
-Kalau mau lebih aman, unduh dulu skripnya, periksa isinya, lalu jalankan sebagai berkas:
+Kalau kamu mau merasa lebih aman, maka unduh dulu skripnya, periksa isinya, lalu jalankan sebagai berkas:
 
 ```bash {linenos=true}
+# Unduh skripnya dengan nama 'install-hugo.sh' dan atur perizinan
 curl -fsSL -o install-hugo.sh https://scripts.farrelf.blog/install-hugo.sh
 chmod +x ./install-hugo.sh
+
+# Instal Hugo versi terbaru dengan skrip yang diunduh
 ./install-hugo.sh
 ```
 
-Perintah di atas akan menginstal Hugo versi terbaru. Kalau mau nentuin versinya sendiri tinggal tambahkan saja versinya, contohnya seperti berikut:
+Perintah di atas akan menginstal Hugo versi terbaru. Contoh perintah-perintah lainnya adalah sebagai berikut:
 
-```bash
+```bash {linenos=true}
+# Untuk menginstal Hugo versi terbaru dengan fitur Deploy
+./install-hugo.sh --with-deploy
+
+# Untuk menginstal Hugo 0.171.0
+./install-hugo.sh 0.171.0
+
+# Untuk menginstal Hugo 0.169.0
 ./install-hugo.sh 0.169.0
-```
 
-Perintah di atas akan menginstal Hugo 0.169.0 edisi standar. Kalau mau menginstal Hugo 0.169.0 edisi Extended, yang mana versi tersebut merupakan versi terakhir untuk edisi Extended, cukup tambahkan saja `--extended`, berikut contohnya:
-
-```bash
+# Untuk menginstal Hugo Extended 0.169.0
 ./install-hugo.sh 0.169.0 --extended
-```
 
-Kalau mau dengan fitur Deploy, cukup tambahkan saja parameter `--with-deploy`, berikut contohnya:
-
-```bash
+# Untuk menginstal Hugo Extended 0.169.0 dengan fitur Deploy
 ./install-hugo.sh 0.169.0 --extended --with-deploy
-```
 
-Cukup hapus `--extended` dan sisakan parameter `--with-deploy`-nya saja jika ingin menggunakan edisi standar, tapi dengan fitur Deploy.
+# Untuk menginstal Hugo 0.169.0 dengan fitur Deploy
+./install-hugo.sh 0.169.0 --with-deploy
 
-Kamu juga bisa menginstalnya di lingkungan pengguna sejak awal kalau mau, tinggal tambahkan parameter `--user` saja. Contohnya sebagai berikut:
+# Secara baku, skrip akan menggunakan `sudo` sebagai alat elevasi
+# Tambahkan `--escalation-tool <NAMA_ALAT>` untuk menggunakan alat lain
+# Contoh berikut adalah untuk menginstal Hugo terbaru dengan menggunakan run0
+./install-hugo.sh --escalation-tool run0
 
-```bash
+# Atau, kamu bisa mengawali perintah `sh` di atas dengan 'sudo' jika ingin menggunakan 'sudo' dari awal
+# Contohnya sebagai berikut
+sudo ./install-hugo.sh
+
+# Kamu juga bisa gunakan alat elevasi lain, seperti `run0`, cukup ganti saja `sudo` di atas menjadi `run0`
+# Contohnya sebagai berikut
+run0 ./install-hugo.sh
+
+# Tambahkan --user untuk menginstal Hugo di lingkungan pengguna
+# Cocok untuk yang gak mau pakai `sudo` atau sejenisnya, misalnya di komputer kantor
+# Contoh berikut adalah untuk menginstal Hugo versi terbaru di lingkungan pengguna
 ./install-hugo.sh --user
-```
 
-Di bawah ini kalau versinya ditentukan (cth. 0.171.0):
-
-```bash
+# Untuk menginstal Hugo 0.171.0 di lingkungan pengguna
 ./install-hugo.sh 0.171.0 --user
-```
 
-Atau, di bawah ini kalau mau menginstal Hugo 0.169.0 edisi Extended dengan fitur Deploy:
+# Untuk menginstal Hugo 0.169.0 di lingkungan pengguna
+./install-hugo.sh 0.169.0 --user
 
-```bash
+# Untuk menginstal Hugo Extended 0.169.0 di lingkungan pengguna
+./install-hugo.sh 0.169.0 --user --extended
+
+# Untuk menginstal Hugo Extended 0.169.0 dengan fitur Deploy di lingkungan pengguna
 ./install-hugo.sh 0.169.0 --user --extended --with-deploy
+
+# Untuk menginstal Hugo 0.169.0 dengan fitur Deploy di lingkungan pengguna
+./install-hugo.sh 0.169.0 --user --with-deploy
 ```
 
-Untuk panduan agar dapat menggunakan skripnya dengan lebih lanjut, seperti menentukan direktori instalasi kustom, instalasi tanpa *shell completions*, tanpa *manpages*, menghapus Hugo, dll, tinggal gunakan saja parameter `--help`. Contohnya sebagai berikut:
+Untuk panduan agar dapat menggunakan skripnya dengan lebih lanjut, seperti menentukan direktori instalasi kustom, instalasi tanpa *shell completions*, memasang *manpages*, menghapus Hugo, dll, tinggal gunakan saja parameter `--help`.
+
+Contohnya sebagai berikut:
 
 ```bash
 ./install-hugo.sh --help
@@ -745,19 +788,24 @@ Untuk panduan agar dapat menggunakan skripnya dengan lebih lanjut, seperti menen
 
 Untuk perilaku skrip, cara instalasi, direktori instalasi dan penggunaan parameter pada skrip penginstal Dart Sass ini memang kurang lebih sama seperti [cara instalasi Hugo di atas](#instalasi-hugo-dengan-skrip-shell), tapi ada perbedaan seperti perbedaan di nama-nama berkas, edisi karena Dart Sass tidak mempunyai edisi tertentu dan tidak adanya *shell completions* serta *manpages* yang terinstal, karena memang tidak tersedia.
 
-Kalau mau menginstalnya dengan cepat, kamu dapat eksekusi perintah berikut:
+Kalau mau menginstalnya dengan cepat, kamu dapat jalankan salah satu perintah berikut:
 
-```bash
+```bash {linenos=true}
 curl -fsSL https://scripts.farrelf.blog/install-dart-sass.sh | sh
 ```
 
-Kalau mau merasa lebih aman ketimbang cara di atas, maka kamu bisa unduh sendiri, beri izin eksekusi, lalu eksekusi skrip tersebut dengan cara berikut:
+Kalau mau merasa lebih aman ketimbang kedua cara di atas, maka kamu bisa unduh sendiri, beri izin eksekusi, lalu eksekusi skrip tersebut dengan cara berikut:
 
 ```bash {linenos=true}
+# Unduh skripnya dengan nama 'install-dart-sass.sh'
 curl -fsSL -o install-dart-sass.sh https://scripts.farrelf.blog/install-dart-sass.sh
 chmod +x ./install-dart-sass.sh
+
+# Instal Dart Sass versi terbaru dengan skrip yang diunduh
 ./install-dart-sass.sh
 ```
+
+Secara baku, Dart Sass akan diinstal di direktori `/usr/local/bin` dan akan menggunakan `sudo` untuk proses elevasinya, sama seperti Hugo. Jika proses elevasi gagal atau tidak tersedia, maka Dart Sass akan terinstal di direktori pengguna, seperti `$HOME/.local/bin`.
 
 Untuk panduan agar dapat menggunakan skripnya dengan lebih lanjut, silakan gunakan parameter `--help` (cth. `./install-dart-sass.sh --help`).
 
