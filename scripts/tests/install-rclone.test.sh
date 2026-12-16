@@ -542,6 +542,12 @@ if command -v python3 >/dev/null 2>&1; then
     "$FIX_ROOT/beta" "$FIX_BUILD"
   cat > "$FIX_BUILD/rclone-dummy" <<'EOF'
 #!/bin/sh
+# Mimic real rclone: it reads RCLONE_VERSION as its --version flag and
+# refuses to run while a non-boolean value is present in its environment.
+if [ -n "${RCLONE_VERSION:-}" ]; then
+  printf '%s\n' "CRITICAL: Invalid value when setting --version from environment variable RCLONE_VERSION=\"${RCLONE_VERSION}\"" >&2
+  exit 1
+fi
 case "${1:-}" in
   version)
     printf '%s\n' 'rclone v9.9.9' '- os/version: linux (64 bit)'
@@ -710,6 +716,19 @@ if [ "$FIXTURE_OK" -eq 1 ]; then
   t "beta fixture install exits 0" rc_is "$RC" 0
   t "beta install warns about missing checksum" has_text 'no checksum file' "$WORK/fix8.err"
   t "beta binary is installed" has_file "$WORK/home8/.local/bin/rclone"
+
+  # --- RCLONE_VERSION env must not break the installer's rclone calls ---
+  run_cmd "$WORK/env1.out" "$WORK/env1.err" \
+    env HOME="$WORK/home-env" RUNNER_ARCH= RCLONE_VERSION=9.9.9 sh "$PATCHED" \
+    --user --yes --no-man --completions bash
+  t "install with RCLONE_VERSION env exits 0" rc_is "$RC" 0
+  t "env-version fixture binary is installed" has_file "$WORK/home-env/.local/bin/rclone"
+  t "env-version completion still generates" has_file "$WORK/home-env/.local/share/bash-completion/completions/rclone"
+  run_cmd "$WORK/env2.out" "$WORK/env2.err" \
+    env HOME="$WORK/home-env" RUNNER_ARCH= RCLONE_VERSION=9.9.9 sh "$PATCHED" \
+    --user --yes --no-man --completions bash
+  t "already-installed probe works with RCLONE_VERSION env" rc_is "$RC" 0
+  t "already-installed probe reports the installed version" has_text 'already installed' "$WORK/env2.err"
 
   # --- scoped mandb: default off, --mandb runs mandb -c -p only ---
   FAKE_MANDB_DIR="$WORK/fake-mandb"

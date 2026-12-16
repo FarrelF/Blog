@@ -211,6 +211,10 @@ Notes:
   Privileges: sudo, then run0 on systemd with polkit, doas, or pfexec. CI
   only gets passwordless escalation; an interactive terminal may prompt
   once. Defaults fall back to $HOME/.local/bin; explicit paths do not.
+  RCLONE_VERSION is also read by rclone itself as its --version flag, so
+  the installer unsets it when running rclone for its own version and
+  completion checks; a value like 1.76.1 or latest would otherwise make
+  rclone refuse to start.
 
 Exit status: 0 on success, 1 on error.
 EOF
@@ -1867,6 +1871,8 @@ completion_target() {
   esac
 }
 
+# Rclone reads RCLONE_VERSION itself as its --version flag and rejects
+# values like "1.76.1", so every rclone invocation below unsets it first.
 # generate_completions -- write each requested completion under
 # $EXTRAS_COMP_TMP and record the shells that produced usable output.
 # rclone writes bash/fish/zsh completions to a file argument (or stdout
@@ -1877,13 +1883,13 @@ generate_completions() {
   for rclone_comp_shell in ${COMPLETIONS}; do
     rclone_comp_out="${EXTRAS_COMP_TMP}/${rclone_comp_shell}"
     if [ "${rclone_comp_shell}" = 'powershell' ]; then
-      if ! "${EXTRAS_BIN}" completion powershell >"${rclone_comp_out}" 2>"${rclone_comp_out}.log"; then
+      if ! (unset RCLONE_VERSION; exec "${EXTRAS_BIN}" completion powershell) >"${rclone_comp_out}" 2>"${rclone_comp_out}.log"; then
         warn "Rclone v${RESOLVED_VERSION} could not generate ${rclone_comp_shell} completions; skipping."
         rclone_comp_fail=1
         continue
       fi
     else
-      if ! "${EXTRAS_BIN}" completion "${rclone_comp_shell}" "${rclone_comp_out}" 2>"${rclone_comp_out}.log"; then
+      if ! (unset RCLONE_VERSION; exec "${EXTRAS_BIN}" completion "${rclone_comp_shell}" "${rclone_comp_out}") 2>"${rclone_comp_out}.log"; then
         warn "Rclone v${RESOLVED_VERSION} could not generate ${rclone_comp_shell} completions; skipping."
         rclone_comp_fail=1
         continue
@@ -2297,7 +2303,7 @@ smoke_test() {
   SMOKE_OUTPUT=''
   SMOKE_DETAIL=''
   rclone_rc=0
-  rclone_out="$("${rclone_bin}" version 2>&1)" || rclone_rc=$?
+  rclone_out="$( (unset RCLONE_VERSION; exec "${rclone_bin}" version) 2>&1)" || rclone_rc=$?
   if [ "${rclone_rc}" -eq 0 ] && printf '%s\n' "${rclone_out}" | grep -q '^rclone v'; then
     SMOKE_OUTPUT="$(printf '%s\n' "${rclone_out}" | head -n 1)"
     return 0
@@ -2620,7 +2626,7 @@ fi
 # ---------------------------------------------------------------------------
 
 if [ "${FORCE}" -ne 1 ] && [ -x "${RCLONE_BIN_PATH}" ]; then
-  rclone_current="$("${RCLONE_BIN_PATH}" version 2>/dev/null \
+  rclone_current="$( (unset RCLONE_VERSION; exec "${RCLONE_BIN_PATH}" version) 2>/dev/null \
     | sed -n 's/^rclone v\([0-9][0-9A-Za-z.-]*\).*/\1/p' | head -n 1 || true)"
   if [ -n "${rclone_current}" ]; then
     if [ "${rclone_current}" = "${RESOLVED_VERSION}" ]; then
