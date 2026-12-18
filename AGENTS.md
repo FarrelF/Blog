@@ -309,11 +309,13 @@ See `config/_default/module.toml` for default module configuration and `config/d
 9. Categories use Title Case in Indonesian -- e.g., `Web dan Blog`, not `web-dan-blog`
 10. Use an ISO 8601 date with the `+07:00` timezone offset (Asia/Jakarta, WIB) for new content
 11. Use camelCase for new front matter parameters, such as `readMore`, `imageHint`, and `descriptionSEO`; preserve existing key casing unless a migration is explicitly requested
-12. After bumping Hugo Modules, tidy up the `go.sum` using `hugo mod tidy` command. See **Tidying Modules**
-13. Use Conventional Commits for commit messages and write them in English
-14. Do not modify, revert, or commit unrelated user changes
-15. Do not push changes unless the user explicitly requests it
-16. Never print, commit, expose, or place credentials or tokens in source files, build output, or logs
+12. If needed to update the main theme or modified theme or both, bump the Hugo Modules using `hugo mod get -u` command. See **Update Modules**
+13. After bumping Hugo Modules, tidy up the `go.sum` using `hugo mod tidy` command. See **Tidying Modules**
+14. When writing a Git commit message, treat the staged changes (`git diff --staged`, plus `git status --short` if needed to list the files) as your sole source of truth; for new or non-text files, specify only the path and type. Do not infer context from chat messages, branch names, session plans or assumptions outside the diff; stop if the staging area is empty.
+15. Use Conventional Commits for commit messages and write them in English
+16. Do not modify, revert, or commit unrelated user changes
+17. Do not push changes unless the user explicitly requests it
+18. Never print, commit, expose, or place credentials or tokens in source files, build output, or logs
 
 ## Important Notes
 
