@@ -288,7 +288,7 @@ Perintah di atas akan menginstal Hugo versi terbaru. Contoh perintah-perintah la
 # Untuk menginstal Hugo Extended 0.169.0 dengan fitur Deploy di lingkungan pengguna
 ./install-hugo.ps1 0.169.0 -User -Extended -WithDeploy
 
-# Untuk menginstal Hug 0.169.0 dengan fitur Deploy di lingkungan pengguna
+# Untuk menginstal Hugo 0.169.0 dengan fitur Deploy di lingkungan pengguna
 ./install-hugo.ps1 0.169.0 -User -WithDeploy
 ```
 
@@ -314,7 +314,7 @@ irm https://scripts.farrelf.blog/install-dart-sass.ps1 | iex
 iex "& { $(irm https://scripts.farrelf.blog/install-dart-sass.ps1) }"
 ```
 
-Kalau mau merasa lebih aman ketimbang kedua cara di atas, maka kamu bisa unduh sendiri, beri izin eksekusi, lalu eksekusi skrip tersebut dengan cara berikut:
+Kalau mau merasa lebih aman ketimbang kedua cara di atas, maka kamu bisa unduh sendiri, lalu eksekusi skrip tersebut dengan cara berikut:
 
 ```powershell {linenos=true}
 # Unduh skripnya dengan nama 'install-dart-sass.ps1'
@@ -603,7 +603,7 @@ Tapi harusnya tidak masalah, karena saya yakin tidak ada kode yang membahayakan 
 Kedua skrip tersebut mendukung sistem operasi berikut:
 
 - Linux (seperti GNU/Linux), macOS, keluarga BSD, Solaris dan illumos
-- Android melalui Termux (khusus Hugo, lihat catatan di bawah; Dart Sass tersedia sebagai build Android resmi)
+- Android melalui Termux (khusus Hugo, lihat catatan di bawah, sedangkan Dart Sass tersedia sebagai build Android resmi)
 
 Persiapannya hanya membutuhkan:
 
@@ -747,7 +747,7 @@ Perintah di atas akan menginstal Hugo versi terbaru. Contoh perintah-perintah la
 # Contoh berikut adalah untuk menginstal Hugo terbaru dengan menggunakan run0
 ./install-hugo.sh --escalation-tool run0
 
-# Atau, kamu bisa mengawali perintah `sh` di atas dengan 'sudo' jika ingin menggunakan 'sudo' dari awal
+# Atau, kamu bisa mengawali perintah di atas dengan 'sudo'
 # Contohnya sebagai berikut
 sudo ./install-hugo.sh
 
