@@ -54,9 +54,10 @@ jobs:
           cache-after-prepare: true
           sync-time: true
           prepare: |
-            # p7zip provides the 7z binary the installers accept; the plain
-            # "unzip" package name is ambiguous on OpenBSD (unzip vs unzip-iconv).
-            pkg_add curl p7zip
+            # The plain "unzip" name is ambiguous on OpenBSD (unzip vs
+            # unzip-iconv), so pin the exact package the mirror ships, with
+            # the 7-Zip packages as fallbacks (the installer accepts 7z too).
+            pkg_add curl unzip-6.0p18 || pkg_add curl 7zip || pkg_add curl p7zip
           run: |
             sh scripts/tests/vm-trial.sh
 
