@@ -1,0 +1,204 @@
+name: Action Tests - Rclone
+
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - '.github/actions/setup-rclone/**'
+      - 'scripts/install-rclone.sh'
+      - 'scripts/install-rclone.ps1'
+      - '.github/workflows/action-tests-rclone.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  rclone-linux:
+    name: Rclone / Ubuntu / ${{ matrix.version }} / beta=${{ matrix.beta || 'false' }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { version: 'latest' }
+          - { version: '1.76.1' }
+          - { version: '1.63.0', downloader: 'curl' }
+          - { version: 'latest', beta: 'true' }
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Setup Rclone
+        id: rclone
+        uses: ./.github/actions/setup-rclone
+        with:
+          rclone-version: ${{ matrix.version }}
+          beta: ${{ matrix.beta || 'false' }}
+          verify-file: true
+          downloader: ${{ matrix.downloader || 'auto' }}
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Verify Rclone
+        shell: bash
+        run: |
+          set -euo pipefail
+          echo "output rclone-version: ${{ steps.rclone.outputs.rclone-version }}"
+          echo "output rclone-path:    ${{ steps.rclone.outputs.rclone-path }}"
+          test -x "${{ steps.rclone.outputs.rclone-path }}"
+          # Default install-dir on Linux is /usr/local/bin; GitHub-hosted
+          # Ubuntu runners can write there without elevation.
+          test "${{ steps.rclone.outputs.rclone-path }}" = '/usr/local/bin/rclone'
+          line="$(rclone version | head -n 1)"
+          printf '%s\n' "${line}"
+          case "${line}" in
+            *"v${{ steps.rclone.outputs.rclone-version }}"*) ;;
+            *)
+              echo "::error::rclone version reported '${line}', expected v${{ steps.rclone.outputs.rclone-version }}"
+              exit 1
+              ;;
+          esac
+
+  rclone-windows:
+    name: Rclone / Windows / ${{ matrix.version }} / beta=${{ matrix.beta || 'false' }}
+    runs-on: windows-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { version: 'latest' }
+          - { version: '1.76.1' }
+          - { version: 'latest', beta: 'true' }
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Setup Rclone
+        id: rclone
+        uses: ./.github/actions/setup-rclone
+        with:
+          rclone-version: ${{ matrix.version }}
+          beta: ${{ matrix.beta || 'false' }}
+          verify-file: true
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Verify Rclone
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $PSNativeCommandUseErrorActionPreference = $false
+          $rclonePath = '${{ steps.rclone.outputs.rclone-path }}'
+          $installedVersion = '${{ steps.rclone.outputs.rclone-version }}'
+          Write-Host "output rclone-version: $installedVersion"
+          Write-Host "output rclone-path:    $rclonePath"
+          if (-not (Test-Path -LiteralPath $rclonePath)) { throw "rclone-path does not exist: $rclonePath" }
+          # Default install-dir on Windows is C:\Program Files\Rclone (the
+          # GitHub-hosted runner is elevated, so the primary is writable).
+          if ($rclonePath -notlike '*\Program Files\Rclone\rclone.exe') { throw "unexpected install dir: $rclonePath" }
+          $line = (& rclone version 2>$null | Select-Object -First 1 | Out-String).Trim()
+          Write-Host $line
+          if (-not $line.Contains("v$installedVersion")) {
+            throw "rclone version reported '$line', expected v$installedVersion"
+          }
+          exit 0
+
+  rclone-macos-arm64:
+    name: Rclone / macOS ARM64
+    runs-on: macos-15
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Setup Rclone
+        id: rclone
+        uses: ./.github/actions/setup-rclone
+        with:
+          rclone-version: 'latest'
+          verify-file: true
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Verify Rclone
+        shell: bash
+        run: |
+          set -euo pipefail
+          echo "output rclone-version: ${{ steps.rclone.outputs.rclone-version }}"
+          echo "output rclone-path:    ${{ steps.rclone.outputs.rclone-path }}"
+          test -x "${{ steps.rclone.outputs.rclone-path }}"
+          # Default install-dir on macOS is /usr/local/bin when writable
+          # (otherwise ~/.local/bin), matching Linux.
+          case "${{ steps.rclone.outputs.rclone-path }}" in
+            /usr/local/bin/rclone | "${HOME}/.local/bin/rclone") ;;
+            *)
+              echo "::error::Unexpected install path: ${{ steps.rclone.outputs.rclone-path }}"
+              exit 1
+              ;;
+          esac
+          line="$(rclone version | head -n 1)"
+          printf '%s\n' "${line}"
+          case "${line}" in
+            *"v${{ steps.rclone.outputs.rclone-version }}"*) ;;
+            *)
+              echo "::error::rclone version reported '${line}', expected v${{ steps.rclone.outputs.rclone-version }}"
+              exit 1
+              ;;
+          esac
+
+  rclone-windows-powershell:
+    name: Rclone installer / Windows / PowerShell ${{ matrix.powershell }} / ${{ matrix.version }}
+    runs-on: windows-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { powershell: '7',   shell: 'pwsh',       version: '1.65.0' }
+          - { powershell: '5.1', shell: 'powershell', version: '1.65.0' }
+          - { powershell: '7',   shell: 'pwsh',       version: '1.76.1' }
+          - { powershell: '5.1', shell: 'powershell', version: '1.76.1' }
+          - { powershell: '7',   shell: 'pwsh',       version: 'latest' }
+          - { powershell: '5.1', shell: 'powershell', version: 'latest' }
+    defaults:
+      run:
+        shell: ${{ matrix.shell }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Install Rclone with scripts/install-rclone.ps1
+        id: install
+        env:
+          RCLONE_VERSION: ${{ matrix.version }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          $ErrorActionPreference = 'Continue'
+          ./scripts/install-rclone.ps1 -Yes
+          exit $LASTEXITCODE
+
+      - name: Verify Rclone
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $PSNativeCommandUseErrorActionPreference = $false
+          $rclonePath = '${{ steps.install.outputs.rclone-path }}'
+          $installedVersion = '${{ steps.install.outputs.rclone-version }}'
+          Write-Host "output rclone-version: $installedVersion"
+          Write-Host "output rclone-path:    $rclonePath"
+          if (-not (Test-Path -LiteralPath $rclonePath)) { throw "rclone-path does not exist: $rclonePath" }
+          # The runner is elevated, so the primary Program Files location is
+          # expected; a user-local fallback here would mean elevation planning
+          # regressed.
+          if ($rclonePath -notlike '*\Program Files\Rclone\rclone.exe') { throw "unexpected install dir: $rclonePath" }
+          $command = Get-Command rclone -ErrorAction SilentlyContinue
+          if (-not $command) { throw 'rclone is not on PATH after the install' }
+          if ($command.Source -ne $rclonePath) { throw "PATH resolves rclone to $($command.Source), expected $rclonePath" }
+          $line = (& rclone version 2>$null | Select-Object -First 1 | Out-String).Trim()
+          Write-Host $line
+          if (-not $line.Contains($installedVersion)) {
+            throw "rclone version reported '$line', expected $installedVersion"
+          }
+          exit 0

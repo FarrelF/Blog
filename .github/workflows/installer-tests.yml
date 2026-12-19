@@ -1,0 +1,281 @@
+name: Installer Tests
+
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - 'scripts/install-hugo.sh'
+      - 'scripts/install-dart-sass.sh'
+      - 'scripts/install-rclone.sh'
+      - 'scripts/install-hugo.ps1'
+      - 'scripts/install-dart-sass.ps1'
+      - 'scripts/install-rclone.ps1'
+      - 'scripts/tests/**'
+      - '.github/workflows/installer-tests.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  script-posix:
+    name: Installer scripts / POSIX syntax and machine-readable output
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Check syntax with dash and sh
+        shell: bash
+        run: |
+          set -euo pipefail
+          for script in scripts/install-hugo.sh scripts/install-dart-sass.sh scripts/install-rclone.sh; do
+            dash -n "${script}"
+            sh -n "${script}"
+            echo "${script}: dash -n and sh -n passed"
+          done
+
+      - name: Check --help and --dry-run output contracts
+        shell: bash
+        run: |
+          set -euo pipefail
+          sh scripts/install-hugo.sh --help >/dev/null
+          sh scripts/install-dart-sass.sh --help >/dev/null
+          sh scripts/install-rclone.sh --help >/dev/null
+
+          # --print-path must emit exactly one path on stdout; the dry-run
+          # details belong on stderr so command substitution stays safe.
+          hugo_path="$(sh scripts/install-hugo.sh --dry-run --version 0.170.1 --print-path 2>/dev/null)"
+          sass_path="$(sh scripts/install-dart-sass.sh --dry-run --version 1.108.2 --print-path 2>/dev/null)"
+          rclone_path="$(sh scripts/install-rclone.sh --dry-run --version 1.76.1 --print-path 2>/dev/null)"
+          case "${hugo_path}" in
+            /*) ;;
+            *) echo "::error::install-hugo.sh --print-path did not print an absolute path: ${hugo_path}"; exit 1 ;;
+          esac
+          case "${sass_path}" in
+            /*) ;;
+            *) echo "::error::install-dart-sass.sh --print-path did not print an absolute path: ${sass_path}"; exit 1 ;;
+          esac
+          case "${rclone_path}" in
+            /*) ;;
+            *) echo "::error::install-rclone.sh --print-path did not print an absolute path: ${rclone_path}"; exit 1 ;;
+          esac
+          case "${hugo_path}${sass_path}${rclone_path}" in
+            *'='*)
+              echo "::error::--print-path leaked dry-run detail: hugo='${hugo_path}' sass='${sass_path}' rclone='${rclone_path}'"
+              exit 1
+              ;;
+          esac
+
+          sh scripts/install-hugo.sh --dry-run --version 0.170.1 --print-env 2>/dev/null \
+            | grep -qx "HUGO_DIR=${hugo_path}"
+          sh scripts/install-dart-sass.sh --dry-run --version 1.108.2 --print-env 2>/dev/null \
+            | grep -qx "DART_SASS_DIR=${sass_path}"
+          sh scripts/install-rclone.sh --dry-run --version 1.76.1 --print-env 2>/dev/null \
+            | grep -qx "RCLONE_DIR=${rclone_path}"
+
+      - name: Check Hugo extras dry-run targets
+        shell: bash
+        run: |
+          set -euo pipefail
+          share=/tmp/hugo-share-plan
+          plan="$(sh scripts/install-hugo.sh --dry-run --version 0.170.1 \
+            --man --completions all --share-dir "${share}")"
+          for expected in \
+            "manpages=${share}/man/man1" \
+            "completion.bash=${share}/bash-completion/completions/hugo" \
+            "completion.zsh=${share}/zsh/site-functions/_hugo" \
+            "completion.fish=${share}/fish/vendor_completions.d/hugo.fish" \
+            "completion.powershell=${share}/powershell/completions/hugo.ps1"; do
+            grep -qxF "${expected}" <<<"${plan}" \
+              || { echo "::error::install-hugo.sh --dry-run did not report: ${expected}"; exit 1; }
+          done
+
+          # A user-local prefix uses the auto-loaded zsh and fish locations.
+          home=/tmp/hugo-user-home
+          plan="$(HOME="${home}" sh scripts/install-hugo.sh --dry-run --version 0.170.1 \
+            --completions zsh,fish --install-dir "${home}/.local/bin")"
+          for expected in \
+            "completion.zsh=${home}/.local/share/zsh/completions/_hugo" \
+            "completion.fish=${home}/.config/fish/completions/hugo.fish"; do
+            grep -qxF "${expected}" <<<"${plan}" \
+              || { echo "::error::install-hugo.sh user-local target missing: ${expected}"; exit 1; }
+          done
+
+      - name: Check default Hugo extras and opt-out
+        shell: bash
+        run: |
+          set -euo pipefail
+          share=/tmp/hugo-default-share-plan
+
+          # Manpages and completions are on by default. Bash is running this
+          # step, so auto-detection must find it even when fish or zsh are not
+          # installed on the runner.
+          plan="$(sh scripts/install-hugo.sh --dry-run --version 0.170.1 \
+            --install-dir /tmp/hugo-default-bin --share-dir "${share}")"
+          grep -qxF "manpages=${share}/man/man1" <<<"${plan}" \
+            || { echo "::error::default manpages missing from the plan"; exit 1; }
+          grep -qxF "completion.bash=${share}/bash-completion/completions/hugo" <<<"${plan}" \
+            || { echo "::error::default bash completion missing from the plan"; exit 1; }
+
+          plan="$(sh scripts/install-hugo.sh --dry-run --version 0.170.1 \
+            --install-dir /tmp/hugo-default-bin --share-dir "${share}" \
+            --no-man --no-completions)"
+          if grep -qE '^(manpages|completion\.)' <<<"${plan}"; then
+            echo "::error::--no-man/--no-completions still planned extras"
+            exit 1
+          fi
+
+          plan="$(sh scripts/install-hugo.sh --dry-run --version 0.170.1 \
+            --install-dir /tmp/hugo-default-bin --share-dir "${share}" \
+            --man --completions none)"
+          grep -qxF "manpages=${share}/man/man1" <<<"${plan}" \
+            || { echo "::error::--completions none disabled manpages too"; exit 1; }
+          if grep -q '^completion\.' <<<"${plan}"; then
+            echo "::error::--completions none still planned completions"
+            exit 1
+          fi
+
+      - name: Check Termux package-manager fallback contract
+        shell: bash
+        run: |
+          set -euo pipefail
+          stub="$(mktemp -d)"
+          trap 'rm -rf "${stub}"' EXIT
+          for manager in bun pnpm; do
+            printf '#!/bin/sh\nexit 1\n' > "${stub}/${manager}"
+            chmod +x "${stub}/${manager}"
+          done
+
+          # Keep the stub first and drop /usr/local/bin so a runner that
+          # happens to ship bun cannot mask the ordering check.
+          fallback() {
+            TERMUX_VERSION=1 PATH="${stub}:/usr/bin:/bin" \
+              sh scripts/install-dart-sass.sh --dry-run --version 1.69.0 \
+              --install-dir /tmp/sass-fallback
+          }
+
+          plan="$(fallback)"
+          grep -qx 'method=package-manager' <<<"${plan}" \
+            || { echo "::error::Termux fallback did not use a package manager"; exit 1; }
+          grep -qx 'manager=bun' <<<"${plan}" \
+            || { echo "::error::Termux fallback did not prefer bun"; exit 1; }
+          grep -qx 'command=bun add -g sass@1.69.0' <<<"${plan}" \
+            || { echo "::error::Termux fallback did not report the bun command"; exit 1; }
+
+          rm -f "${stub}/bun"
+          plan="$(fallback)"
+          grep -qx 'manager=pnpm' <<<"${plan}" \
+            || { echo "::error::Termux fallback did not continue with pnpm"; exit 1; }
+          grep -qx 'command=pnpm add -g sass@1.69.0' <<<"${plan}" \
+            || { echo "::error::Termux fallback did not report the pnpm command"; exit 1; }
+
+      - name: Install Dart Sass through a fake bun on Termux
+        shell: bash
+        run: |
+          set -euo pipefail
+          stub="$(mktemp -d)"
+          global="$(mktemp -d)"
+          target="$(mktemp -d)/bin"
+          trap 'rm -rf "${stub}" "${global}" "$(dirname "${target}")"' EXIT
+
+          cat > "${stub}/bun" <<'EOF'
+          #!/bin/sh
+          case "$1" in
+            add)
+              mkdir -p "${BUN_GLOBAL}"
+              printf '#!/bin/sh\nprintf "1.69.0\\n"\n' > "${BUN_GLOBAL}/sass"
+              chmod +x "${BUN_GLOBAL}/sass"
+              exit 0
+              ;;
+            pm)
+              printf '%s\n' "${BUN_GLOBAL}"
+              exit 0
+              ;;
+          esac
+          exec "$@"
+          EOF
+          chmod +x "${stub}/bun"
+
+          BUN_GLOBAL="${global}" TERMUX_VERSION=1 PATH="${stub}:/usr/bin:/bin" \
+            GITHUB_OUTPUT='' GITHUB_PATH='' \
+            sh scripts/install-dart-sass.sh --version 1.69.0 --install-dir "${target}"
+
+          test -x "${target}/sass"
+          test -L "${target}/dart-sass"
+          grep -qx 'manager=bun' "${target}/.dart-sass-package-manager"
+          grep -qx 'version=1.69.0' "${target}/.dart-sass-package-manager"
+          test "$("${target}/sass" --version)" = '1.69.0'
+
+          # Capture the output instead of piping it to "grep -q": grep exits on
+          # the first match, and pipefail would then turn the installer's
+          # SIGPIPE on its remaining notes into a test failure.
+          second_run="$(BUN_GLOBAL="${global}" TERMUX_VERSION=1 PATH="${stub}:/usr/bin:/bin" \
+            GITHUB_OUTPUT='' GITHUB_PATH='' \
+            sh scripts/install-dart-sass.sh --version 1.69.0 --install-dir "${target}" 2>&1)" || {
+            printf '%s\n' "${second_run}" >&2
+            echo "::error::the second install run failed"
+            exit 1
+          }
+          case "${second_run}" in
+            *'already installed'*) ;;
+            *)
+              printf '%s\n' "${second_run}" >&2
+              echo "::error::the second install run was not idempotent"
+              exit 1 ;;
+          esac
+
+  installer-integration:
+    name: Installer scripts / integration suites
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Install dash and shellcheck
+        shell: bash
+        run: |
+          set -euo pipefail
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends dash shellcheck
+
+      - name: Run the installer integration suites
+        shell: bash
+        run: sh scripts/tests/run-installer-tests.sh
+
+  installer-powershell:
+    name: Installer scripts / PowerShell ${{ matrix.powershell }}
+    runs-on: windows-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { powershell: '5.1', shell: 'powershell' }
+          - { powershell: '7', shell: 'pwsh' }
+    defaults:
+      run:
+        shell: ${{ matrix.shell }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Run the PowerShell installer suites
+        run: ./scripts/tests/run-installer-tests.ps1
+
+  hugo-no-gzip:
+    name: Hugo installer / no gzip
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Run the no-gzip regression check
+        shell: bash
+        run: sh scripts/tests/no-gzip.test.sh

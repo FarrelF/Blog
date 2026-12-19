@@ -1,0 +1,326 @@
+name: Action Tests - Dart Sass
+
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - '.github/actions/setup-dart-sass/**'
+      - 'scripts/install-dart-sass.sh'
+      - 'scripts/install-dart-sass.ps1'
+      - '.github/workflows/action-tests-dart-sass.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  dart-sass-linux:
+    name: Dart Sass / Ubuntu / ${{ matrix.version }} / ${{ matrix.downloader || 'auto' }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { version: 'latest' }
+          - { version: '1.63.0', downloader: 'curl' }
+          - { version: 'latest', downloader: '2c' }
+          - { version: '1.105.2', verify: 'false' }
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Setup Dart Sass
+        id: sass
+        uses: ./.github/actions/setup-dart-sass
+        with:
+          dart-sass-version: ${{ matrix.version }}
+          verify-file: ${{ matrix.verify || 'true' }}
+          downloader: ${{ matrix.downloader || 'auto' }}
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Verify Dart Sass
+        shell: bash
+        run: |
+          set -euo pipefail
+          echo "output dart-sass-version: ${{ steps.sass.outputs.dart-sass-version }}"
+          echo "output dart-sass-path:    ${{ steps.sass.outputs.dart-sass-path }}"
+          sass_path='${{ steps.sass.outputs.dart-sass-path }}'
+          install_dir="$(dirname "${sass_path}")"
+          test -x "${sass_path}"
+          # Default install-dir on Linux is /usr/local/bin; GitHub-hosted
+          # Ubuntu runners can write there without elevation. The payload is
+          # a private directory inside the install dir.
+          test "${sass_path}" = '/usr/local/bin/sass'
+          test -L "${sass_path}"
+          # The installer uses a relative link so the payload can move with the
+          # install directory; resolve it against the link's own directory.
+          link_target="$(readlink "${sass_path}")"
+          case "${link_target}" in
+            /*) payload_dir="$(dirname "${link_target}")" ;;
+            *) payload_dir="$(dirname "${sass_path}")/$(dirname "${link_target}")" ;;
+          esac
+          payload_dir="$(cd "${payload_dir}" && pwd)"
+          test "${payload_dir}" = '/usr/local/bin/.dart-sass'
+          test -f "${payload_dir}/sass"
+          test -f "${payload_dir}/src/sass.snapshot"
+          test -f "${payload_dir}/src/dart"
+          test -f "${payload_dir}/src/LICENSE"
+          test ! -e "${install_dir}/src"
+          test ! -e "${install_dir}/LICENSE"
+          test ! -e /usr/local/share/dart-sass
+          test ! -e /usr/local/share/licenses/dart-sass
+          sass --version
+
+  dart-sass-windows:
+    name: Dart Sass / Windows
+    runs-on: windows-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Setup Dart Sass
+        id: sass
+        uses: ./.github/actions/setup-dart-sass
+        with:
+          dart-sass-version: 'latest'
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Verify Dart Sass
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $PSNativeCommandUseErrorActionPreference = $false
+          $sassPath = '${{ steps.sass.outputs.dart-sass-path }}'
+          Write-Host "output dart-sass-version: ${{ steps.sass.outputs.dart-sass-version }}"
+          Write-Host "output dart-sass-path:    $sassPath"
+          if (-not (Test-Path -LiteralPath $sassPath)) { throw "dart-sass-path does not exist: $sassPath" }
+          # Default install-dir on Windows is C:\Program Files\Dart Sass (the
+          # GitHub-hosted runner is elevated, so the primary is writable).
+          # The archive is extracted directly into install-dir; a POSIX wrapper
+          # sits beside the upstream sass.bat.
+          if ($sassPath -notlike '*\Program Files\Dart Sass\sass.bat') { throw "unexpected install dir: $sassPath" }
+          $installDir = Split-Path -Parent $sassPath
+          foreach ($name in @('sass.bat', 'sass', 'src\dart.exe', 'src\sass.snapshot', 'src\LICENSE')) {
+            $path = Join-Path $installDir $name
+            if (-not (Test-Path -LiteralPath $path)) { throw "missing $path" }
+          }
+          foreach ($name in @('dart-sass', 'LICENSE')) {
+            $path = Join-Path $installDir $name
+            if (Test-Path -LiteralPath $path) { throw "unexpected $path" }
+          }
+          & sass --version
+          if ($LASTEXITCODE -ne 0) { throw "sass --version failed with exit code $LASTEXITCODE" }
+          exit 0
+
+  dart-sass-macos-arm64:
+    name: Dart Sass / macOS ARM64
+    runs-on: macos-15
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Setup Dart Sass
+        id: sass
+        uses: ./.github/actions/setup-dart-sass
+        with:
+          dart-sass-version: 'latest'
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Verify Dart Sass
+        shell: bash
+        run: |
+          set -euo pipefail
+          echo "output dart-sass-version: ${{ steps.sass.outputs.dart-sass-version }}"
+          echo "output dart-sass-path:    ${{ steps.sass.outputs.dart-sass-path }}"
+          sass_path='${{ steps.sass.outputs.dart-sass-path }}'
+          install_dir="$(dirname "${sass_path}")"
+          test -x "${sass_path}"
+          # Default install-dir on macOS is /usr/local/bin when writable
+          # (otherwise ~/.local/bin), matching Linux. The payload is a private
+          # directory inside the install dir.
+          if mkdir -p '/usr/local/bin' 2>/dev/null && ( : > "/usr/local/bin/.install-dir-test.$$" ) 2>/dev/null; then
+            rm -f "/usr/local/bin/.install-dir-test.$$"
+            test "${sass_path}" = '/usr/local/bin/sass'
+          else
+            test "${sass_path}" = "${HOME}/.local/bin/sass"
+          fi
+          test -L "${sass_path}"
+          # The installer uses a relative link so the payload can move with the
+          # install directory; resolve it against the link's own directory.
+          link_target="$(readlink "${sass_path}")"
+          case "${link_target}" in
+            /*) payload_dir="$(dirname "${link_target}")" ;;
+            *) payload_dir="$(dirname "${sass_path}")/$(dirname "${link_target}")" ;;
+          esac
+          payload_dir="$(cd "${payload_dir}" && pwd)"
+          case "${payload_dir}" in
+            /usr/local/bin/.dart-sass|"${HOME}/.local/bin/.dart-sass")
+              ;;
+            *)
+              echo "::error::Unexpected payload directory: ${payload_dir}"
+              exit 1 ;;
+          esac
+          test -f "${payload_dir}/sass"
+          test -f "${payload_dir}/src/sass.snapshot"
+          test -f "${payload_dir}/src/dart"
+          test -f "${payload_dir}/src/LICENSE"
+          test ! -e "${install_dir}/src"
+          test ! -e "${install_dir}/LICENSE"
+          test ! -e /usr/local/share/dart-sass
+          test ! -e /usr/local/share/licenses/dart-sass
+          test ! -e "${HOME}/.local/share/dart-sass"
+          test ! -e "${HOME}/.local/share/licenses/dart-sass"
+          sass --version
+
+  dart-sass-windows-arm64:
+    name: Dart Sass / Windows ARM64
+    runs-on: windows-11-arm
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Setup Dart Sass
+        id: sass
+        uses: ./.github/actions/setup-dart-sass
+        with:
+          dart-sass-version: 'latest'
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Verify Dart Sass
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $PSNativeCommandUseErrorActionPreference = $false
+          $sassPath = '${{ steps.sass.outputs.dart-sass-path }}'
+          Write-Host "output dart-sass-version: ${{ steps.sass.outputs.dart-sass-version }}"
+          Write-Host "output dart-sass-path:    $sassPath"
+          if (-not (Test-Path -LiteralPath $sassPath)) { throw "dart-sass-path does not exist: $sassPath" }
+          # Default install-dir on Windows is C:\Program Files\Dart Sass (the
+          # GitHub-hosted runner is elevated, so the primary is writable).
+          # The archive is extracted directly into install-dir; a POSIX wrapper
+          # sits beside the upstream sass.bat.
+          if ($sassPath -notlike '*\Program Files\Dart Sass\sass.bat') { throw "unexpected install dir: $sassPath" }
+          $installDir = Split-Path -Parent $sassPath
+          foreach ($name in @('sass.bat', 'sass', 'src\dart.exe', 'src\sass.snapshot', 'src\LICENSE')) {
+            $path = Join-Path $installDir $name
+            if (-not (Test-Path -LiteralPath $path)) { throw "missing $path" }
+          }
+          foreach ($name in @('dart-sass', 'LICENSE')) {
+            $path = Join-Path $installDir $name
+            if (Test-Path -LiteralPath $path) { throw "unexpected $path" }
+          }
+          & sass --version
+          if ($LASTEXITCODE -ne 0) { throw "sass --version failed with exit code $LASTEXITCODE" }
+          exit 0
+
+  dart-sass-musl:
+    name: Dart Sass / Alpine (musl)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Run the POSIX installer inside an Alpine container
+        shell: bash
+        env:
+          # `-e GITHUB_TOKEN` below forwards this value to the container
+          # without putting it on the docker command line; the script only
+          # uses it when the releases redirect fails and the API fallback runs.
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          docker run --rm \
+            -v "${PWD}/scripts/install-dart-sass.sh:/tmp/install-dart-sass.sh:ro" \
+            -e DART_SASS_VERSION=latest \
+            -e DART_SASS_LIBC=musl \
+            -e DART_SASS_INSTALL_DIR=/usr/local/bin \
+            -e GITHUB_TOKEN \
+            -e GITHUB_OUTPUT=/tmp/gh-output -e GITHUB_PATH=/tmp/gh-path \
+            alpine:3.22 sh -c '
+              apk add --no-cache curl tar >/dev/null &&
+              touch /tmp/gh-output /tmp/gh-path &&
+              sh /tmp/install-dart-sass.sh &&
+              test -L /usr/local/bin/sass &&
+              test -L /usr/local/bin/dart-sass &&
+              test -f /usr/local/bin/.dart-sass/sass &&
+              test -f /usr/local/bin/.dart-sass/src/sass.snapshot &&
+              test -f /usr/local/bin/.dart-sass/src/LICENSE &&
+              test ! -e /usr/local/bin/src &&
+              test ! -e /usr/local/bin/LICENSE &&
+              test ! -e /usr/local/share/dart-sass &&
+              test ! -e /usr/local/share/licenses/dart-sass &&
+              grep -q "^dart-sass-version=" /tmp/gh-output &&
+              grep -qx "dart-sass-path=/usr/local/bin/sass" /tmp/gh-output &&
+              /usr/local/bin/sass --version
+            '
+
+  dart-sass-windows-powershell:
+    name: Dart Sass installer / Windows / PowerShell ${{ matrix.powershell }} / ${{ matrix.version }}
+    runs-on: windows-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { powershell: '7',   shell: 'pwsh',       version: '1.63.0' }
+          - { powershell: '5.1', shell: 'powershell', version: '1.63.0' }
+          - { powershell: '7',   shell: 'pwsh',       version: '1.105.2' }
+          - { powershell: '5.1', shell: 'powershell', version: '1.105.2' }
+          - { powershell: '7',   shell: 'pwsh',       version: 'latest' }
+          - { powershell: '5.1', shell: 'powershell', version: 'latest' }
+    defaults:
+      run:
+        shell: ${{ matrix.shell }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Install Dart Sass with scripts/install-dart-sass.ps1
+        id: install
+        env:
+          DART_SASS_VERSION: ${{ matrix.version }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          $ErrorActionPreference = 'Continue'
+          ./scripts/install-dart-sass.ps1 -Yes
+          exit $LASTEXITCODE
+
+      - name: Verify Dart Sass
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $PSNativeCommandUseErrorActionPreference = $false
+          $sassPath = '${{ steps.install.outputs.dart-sass-path }}'
+          $installedVersion = '${{ steps.install.outputs.dart-sass-version }}'
+          Write-Host "output dart-sass-version: $installedVersion"
+          Write-Host "output dart-sass-path:    $sassPath"
+          if (-not (Test-Path -LiteralPath $sassPath)) { throw "dart-sass-path does not exist: $sassPath" }
+          # The runner is elevated, so the primary Program Files location is
+          # expected; a user-local fallback here would mean elevation planning
+          # regressed.
+          if ($sassPath -notlike '*\Program Files\Dart Sass\sass.bat') { throw "unexpected install dir: $sassPath" }
+          $installDir = Split-Path -Parent $sassPath
+          foreach ($name in @('sass.bat', 'sass', 'src\dart.exe', 'src\sass.snapshot', 'src\LICENSE')) {
+            $path = Join-Path $installDir $name
+            if (-not (Test-Path -LiteralPath $path)) { throw "missing $path" }
+          }
+          foreach ($name in @('dart-sass', 'LICENSE')) {
+            $path = Join-Path $installDir $name
+            if (Test-Path -LiteralPath $path) { throw "unexpected $path" }
+          }
+          $command = Get-Command sass -ErrorAction SilentlyContinue
+          if (-not $command) { throw 'sass is not on PATH after the install' }
+          if ($command.Source -ne $sassPath) { throw "PATH resolves sass to $($command.Source), expected $sassPath" }
+          $line = (& sass --version | Out-String).Trim()
+          Write-Host $line
+          if ($line -ne $installedVersion) { throw "sass --version reported '$line', expected $installedVersion" }
+          exit 0
