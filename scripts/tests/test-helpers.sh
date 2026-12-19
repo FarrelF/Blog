@@ -213,9 +213,19 @@ run_with_timeout() {
   rwt_elapsed=0
   while kill -0 "$rwt_pid" 2>/dev/null; do
     if [ "$rwt_elapsed" -ge "$rwt_secs" ]; then
+      # Kill the whole process group of the session leader when possible,
+      # then the leader itself; script(1) children ignoring SIGTERM must
+      # not survive. Reap bounded: never `wait` forever on a leader whose
+      # group was killed but which remains a zombie/stopped (NetBSD suite
+      # hung here after the group kill succeeded).
       kill -TERM -- "-$rwt_pid" 2>/dev/null || kill "$rwt_pid" 2>/dev/null || true
       sleep 1
       kill -KILL -- "-$rwt_pid" 2>/dev/null || kill -9 "$rwt_pid" 2>/dev/null || true
+      rwt_reap=0
+      while kill -0 "$rwt_pid" 2>/dev/null && [ "$rwt_reap" -lt 5 ]; do
+        sleep 1
+        rwt_reap=$((rwt_reap + 1))
+      done
       wait "$rwt_pid" 2>/dev/null
       return 124
     fi

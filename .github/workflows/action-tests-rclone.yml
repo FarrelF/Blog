@@ -287,7 +287,13 @@ jobs:
             /usr/sbin/pkg_add -u python313 || true
           run: |
             rc=0
+            # Watchdog: if the suite wedges (NetBSD PTY/input stalls seen in
+            # CI), fail within minutes with process/file diagnostics instead
+            # of hanging to the 90-minute job timeout with no logs.
+            ( sleep 600; echo '--- suite watchdog: dumping state ---'; ps aux 2>/dev/null || ps -ef 2>/dev/null || true; ls -la "$HOME/vm-suite-work" 2>/dev/null || true; for f in "$HOME/vm-suite-work"/*.out "$HOME/vm-suite-work"/*.err; do [ -f "$f" ] && { echo "== $f"; tail -n 30 "$f"; }; done || true; kill -9 $$ 2>/dev/null || true ) &
+            watchdog_pid=$!
             KEEP=1 sh scripts/tests/install-rclone.test.sh "$GITHUB_WORKSPACE/scripts/install-rclone.sh" "$HOME/vm-suite-work" || rc=$?
+            kill "$watchdog_pid" 2>/dev/null || true
             if [ "$rc" -ne 0 ]; then
               echo '--- suite failure diagnostics ---'
               ls "$HOME/vm-suite-work" || true
