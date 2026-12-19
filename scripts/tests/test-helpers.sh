@@ -30,33 +30,30 @@ t() {
 # line_matches REGEX FILE -- true when any line matches REGEX. A literal
 # containment hit wins first (many patterns are plain text, and NetBSD's
 # awk may not treat a dynamic ENVIRON string as a regex the same way);
-# otherwise fall back to awk ERE matching. CR is stripped first: files
-# captured under a pseudo-terminal (BSD script(1)) carry CR line endings,
-# which would otherwise defeat end-anchored patterns.
+# otherwise fall back to awk ERE matching. CR stripping lives inside awk
+# (sub(/\r$/,"")): NetBSD tr(1) does not interpret '\r' in its set and
+# deletes every literal 'r', corrupting words such as 'cancelled'.
 line_matches() {
   [ -f "$2" ] || return 1
   line_contains "$1" "$2" && return 0
   LM_PAT=$1 export LM_PAT
-  tr -d '\r' < "$2" \
-    | awk '$0 ~ ENVIRON["LM_PAT"] { found=1 } END { exit(found ? 0 : 1) }'
+  awk '{ sub(/\r$/, "") } $0 ~ ENVIRON["LM_PAT"] { found=1 } END { exit(found ? 0 : 1) }' "$2"
 }
 
 # line_contains NEEDLE FILE -- true when any line contains NEEDLE literally.
-# Implemented with tr+awk index() instead of a read loop: NetBSD sh read(1)
-# stops early on CR-terminated PTY captures, which dropped the prompt line.
+# awk index() over ENVIRON with CR stripped per record; no shell read loop
+# and no tr escape handling (see line_matches note).
 line_contains() {
   [ -f "$2" ] || return 1
   LC_NEEDLE=$1 export LC_NEEDLE
-  tr -d '\r' < "$2" \
-    | awk 'index($0, ENVIRON["LC_NEEDLE"]) { found=1 } END { exit(found ? 0 : 1) }'
+  awk '{ sub(/\r$/, "") } index($0, ENVIRON["LC_NEEDLE"]) { found=1 } END { exit(found ? 0 : 1) }' "$2"
 }
 
 # line_equals TEXT FILE -- true when any line equals TEXT exactly.
 line_equals() {
   [ -f "$2" ] || return 1
   LE_TEXT=$1 export LE_TEXT
-  tr -d '\r' < "$2" \
-    | awk '$0 == ENVIRON["LE_TEXT"] { found=1 } END { exit(found ? 0 : 1) }'
+  awk '{ sub(/\r$/, "") } $0 == ENVIRON["LE_TEXT"] { found=1 } END { exit(found ? 0 : 1) }' "$2"
 }
 
 # line_count_is REGEX FILE N -- true when exactly N lines match REGEX.
@@ -68,14 +65,12 @@ line_count_is() {
   case "$1" in
     *[!A-Za-z0-9_./:=-]*)
       LM_PAT=$1 LM_N=$3 export LM_PAT LM_N
-      tr -d '\r' < "$2" \
-        | awk '$0 ~ ENVIRON["LM_PAT"] { n++ } END { exit((n+0) == ENVIRON["LM_N"] ? 0 : 1) }'
+      awk '{ sub(/\r$/, "") } $0 ~ ENVIRON["LM_PAT"] { n++ } END { exit((n+0) == ENVIRON["LM_N"] ? 0 : 1) }' "$2"
       return $?
       ;;
   esac
   LC_NEEDLE=$1 LM_N=$3 export LC_NEEDLE LM_N
-  tr -d '\r' < "$2" \
-    | awk 'index($0, ENVIRON["LC_NEEDLE"]) { n++ } END { exit((n+0) == ENVIRON["LM_N"] ? 0 : 1) }'
+  awk '{ sub(/\r$/, "") } index($0, ENVIRON["LC_NEEDLE"]) { n++ } END { exit((n+0) == ENVIRON["LM_N"] ? 0 : 1) }' "$2"
 }
 
 # Case-insensitive literal containment, used for the shell-completion content
@@ -86,8 +81,8 @@ contains_text_i() {
   [ -f "$_cti_file" ] || return 1
   _cti_pat=$(printf '%s' "$_cti_needle" | tr '[:upper:]' '[:lower:]')
   LC_NEEDLE="$_cti_pat" LC_I=1 export LC_NEEDLE
-  tr '[:upper:]' '[:lower:]' < "$_cti_file" | tr -d '\r' \
-    | awk 'index($0, ENVIRON["LC_NEEDLE"]) { found=1 } END { exit(found ? 0 : 1) }'
+  tr '[:upper:]' '[:lower:]' < "$_cti_file" \
+    | awk '{ sub(/\r$/, "") } index($0, ENVIRON["LC_NEEDLE"]) { found=1 } END { exit(found ? 0 : 1) }'
 }
 
 has_text() { line_matches "$1" "$2"; }
