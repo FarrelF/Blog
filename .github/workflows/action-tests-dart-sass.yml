@@ -7,6 +7,7 @@ on:
       - '.github/actions/setup-dart-sass/**'
       - 'scripts/install-dart-sass.sh'
       - 'scripts/install-dart-sass.ps1'
+      - 'scripts/tests/install-dart-sass.test.sh'
       - '.github/workflows/action-tests-dart-sass.yml'
 
 permissions:
@@ -324,3 +325,82 @@ jobs:
           Write-Host $line
           if ($line -ne $installedVersion) { throw "sass --version reported '$line', expected $installedVersion" }
           exit 0
+
+  vm-freebsd:
+    name: Dart Sass / FreeBSD (VM refusal)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Refusal in FreeBSD
+        uses: vmactions/freebsd-vm@v1
+        with:
+          envs: 'GITHUB_TOKEN'
+          sync-time: true
+          run: |
+            out=$(sh scripts/install-dart-sass.sh --version latest --install-dir "$HOME/vm-refusal-bin" --yes 2>&1)
+            rc=$?
+            printf '%s\n' "$out"
+            test "$rc" -ne 0
+            case "$out" in
+              *"publishes no official binary for FreeBSD"*) ;;
+              *) echo "::error::unexpected refusal output above"; exit 1 ;;
+            esac
+  vm-solaris:
+    name: Dart Sass / Solaris (VM refusal)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Refusal in Solaris
+        uses: vmactions/solaris-vm@v1
+        with:
+          envs: 'GITHUB_TOKEN'
+          sync-time: true
+          run: |
+            out=$(sh scripts/install-dart-sass.sh --version latest --install-dir "$HOME/vm-refusal-bin" --yes 2>&1)
+            rc=$?
+            printf '%s\n' "$out"
+            test "$rc" -ne 0
+            case "$out" in
+              *"publishes no official binary for SunOS"*) ;;
+              *) echo "::error::unexpected refusal output above"; exit 1 ;;
+            esac
+  vm-ghostbsd:
+    name: Dart Sass / GhostBSD (VM refusal)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Refusal in GhostBSD
+        uses: vmactions/ghostbsd-vm@v1
+        with:
+          envs: 'GITHUB_TOKEN'
+          sync-time: true
+          run: |
+            out=$(sh scripts/install-dart-sass.sh --version latest --install-dir "$HOME/vm-refusal-bin" --yes 2>&1)
+            rc=$?
+            printf '%s\n' "$out"
+            test "$rc" -ne 0
+            case "$out" in
+              *"unsupported operating system: GhostBSD"*) ;;
+              *) echo "::error::unexpected refusal output above"; exit 1 ;;
+            esac

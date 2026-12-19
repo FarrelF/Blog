@@ -7,6 +7,7 @@ on:
       - '.github/actions/setup-hugo/**'
       - 'scripts/install-hugo.sh'
       - 'scripts/install-hugo.ps1'
+      - 'scripts/tests/install-hugo.test.sh'
       - '.github/workflows/action-tests-hugo.yml'
 
 permissions:
@@ -645,3 +646,190 @@ jobs:
           $reject = '${{ matrix.reject }}'
           if ($reject -and $line.Contains($reject)) { throw "Did not expect '$reject' in 'hugo version'; got: $line" }
           exit 0
+
+  vm-freebsd:
+    name: Hugo / FreeBSD (VM)
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    env:
+      GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Test in FreeBSD
+        uses: vmactions/freebsd-vm@v1
+        with:
+          envs: 'GITHUB_TOKEN'
+          cache-after-prepare: true
+          sync-time: true
+          prepare: |
+            pkg install -y curl unzip
+          run: |
+            sh scripts/tests/install-hugo.test.sh
+  vm-openbsd:
+    name: Hugo / OpenBSD (VM)
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    env:
+      GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Test in OpenBSD
+        uses: vmactions/openbsd-vm@v1
+        with:
+          envs: 'GITHUB_TOKEN'
+          cache-after-prepare: true
+          sync-time: true
+          prepare: |
+            pkg_add curl unzip-6.0p18 || pkg_add curl 7zip || pkg_add curl p7zip
+          run: |
+            sh scripts/tests/install-hugo.test.sh
+  vm-netbsd:
+    name: Hugo / NetBSD (VM)
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    env:
+      GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Test in NetBSD
+        uses: vmactions/netbsd-vm@v1
+        with:
+          envs: 'GITHUB_TOKEN'
+          cache-after-prepare: true
+          sync-time: true
+          prepare: |
+            /usr/sbin/pkg_add -u curl unzip
+          run: |
+            sh scripts/tests/install-hugo.test.sh
+  vm-dragonfly:
+    name: Hugo / DragonFly BSD (VM)
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    env:
+      GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Test in DragonFly BSD
+        uses: vmactions/dragonflybsd-vm@v1
+        with:
+          envs: 'GITHUB_TOKEN'
+          cache-after-prepare: true
+          sync-time: true
+          prepare: |
+            pkg install -y curl unzip
+          run: |
+            sh scripts/tests/install-hugo.test.sh
+  vm-solaris:
+    name: Hugo / Solaris (VM)
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    env:
+      GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Test in Solaris
+        uses: vmactions/solaris-vm@v1
+        with:
+          envs: 'GITHUB_TOKEN'
+          cache-after-prepare: true
+          sync-time: true
+          prepare: |
+            pkgutil -y -i curl unzip ggrep || pkg install -y curl unzip || true
+          run: |
+            mkdir -p /tmp/gnu-bin
+            ln -sf /opt/csw/bin/ggrep /tmp/gnu-bin/grep 2>/dev/null || true
+            PATH="/tmp/gnu-bin:$PATH" sh scripts/tests/install-hugo.test.sh
+  vm-omnios:
+    name: Hugo / OmniOS (VM)
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    env:
+      GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Test in OmniOS
+        uses: vmactions/omnios-vm@v1
+        with:
+          envs: 'GITHUB_TOKEN'
+          cache-after-prepare: true
+          sync-time: true
+          prepare: |
+            pkg install curl unzip python-311 || pkg install curl unzip python-313 || pkg install curl unzip || true
+          run: |
+            PATH="/usr/gnu/bin:$PATH" sh scripts/tests/install-hugo.test.sh
+  vm-ghostbsd:
+    name: Hugo / GhostBSD (VM refusal)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Refusal in GhostBSD
+        uses: vmactions/ghostbsd-vm@v1
+        with:
+          envs: 'GITHUB_TOKEN'
+          sync-time: true
+          run: |
+            out=$(sh scripts/install-hugo.sh --version 0.170.1 --install-dir "$HOME/vm-refusal-bin" --yes 2>&1)
+            rc=$?
+            printf '%s\n' "$out"
+            test "$rc" -ne 0
+            case "$out" in
+              *"unsupported operating system: GhostBSD"*) ;;
+              *) echo "::error::unexpected refusal output above"; exit 1 ;;
+            esac
+  vm-midnightbsd:
+    name: Hugo / MidnightBSD (VM refusal)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Refusal in MidnightBSD
+        uses: vmactions/midnightbsd-vm@v1
+        with:
+          envs: 'GITHUB_TOKEN'
+          sync-time: true
+          run: |
+            out=$(sh scripts/install-hugo.sh --version 0.170.1 --install-dir "$HOME/vm-refusal-bin" --yes 2>&1)
+            rc=$?
+            printf '%s\n' "$out"
+            test "$rc" -ne 0
+            case "$out" in
+              *"unsupported operating system: MidnightBSD"*) ;;
+              *) echo "::error::unexpected refusal output above"; exit 1 ;;
+            esac
