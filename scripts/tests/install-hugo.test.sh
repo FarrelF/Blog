@@ -1345,10 +1345,13 @@ done
 rm -f "$NOGZIP/gzip"
 
 SHARE4="$WORK/share-nogzip"
-# Use a fresh install dir: with $BIN already populated the installer takes
-# the already-installed path and never reaches the extras stage this case
-# exercises (NetBSD's /bin layout makes the symlink farm above incomplete).
+# Install once with extras disabled so the no-gzip run takes the
+# already-installed path: a fresh install needs gzip to extract the
+# tarball, which would mask the manpage-skip behavior under test.
 BIN_NOGZIP="$WORK/bin-nogzip"
+run_hugo "$WORK/i6-bootstrap.out" "$WORK/i6-bootstrap.err" --version 0.170.1 \
+  --install-dir "$BIN_NOGZIP" --share-dir "$WORK/bootstrap-share-nogzip" \
+  --no-man --no-completions
 PATH="$NOGZIP" /bin/sh "$HUGO_SCRIPT" --version 0.170.1 \
   --install-dir "$BIN_NOGZIP" --share-dir "$SHARE4" >"$WORK/i6.out" 2>"$WORK/i6.err"
 RH_RC=$?
@@ -1500,12 +1503,15 @@ if pty_supported; then
   t "a piped uninstall asks on the terminal and can be declined" \
     rc_is "$PIPE_PTY_RC" 0
   cat "$WORK/x1-pty.out" "$WORK/x1-pty.err" > "$WORK/x1-pty.both"
-    t "declined piped uninstall is reported" \
-      has_text 'uninstall cancelled' "$WORK/x1-pty.both"
-    t "declined piped uninstall is reported (stdout)" \
-      has_text 'uninstall cancelled' "$WORK/x1-pty.out"
-    t "declined piped uninstall is reported (stderr)" \
-      has_text 'uninstall cancelled' "$WORK/x1-pty.err"
+  # BSD script(1) may merge or split the terminal streams; accept the note
+  # on either stream or in the combined capture.
+  if has_text 'uninstall cancelled' "$WORK/x1-pty.both" \
+    || has_text 'uninstall cancelled' "$WORK/x1-pty.out" \
+    || has_text 'uninstall cancelled' "$WORK/x1-pty.err"; then
+    t "declined piped uninstall is reported" true
+  else
+    t "declined piped uninstall is reported" false
+  fi
   t "the declined piped uninstall keeps the binary" has_file "$UH_BIN/hugo"
 fi
 
