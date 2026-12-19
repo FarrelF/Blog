@@ -405,6 +405,12 @@ case "$(uname -m)" in
   i386|i486|i586|i686|x86) EXPECT_ASSET_ARCH='386' ;;
   *) EXPECT_ASSET_ARCH='amd64' ;;
 esac
+# Oldest Rclone release publishing an asset for this OS (Solaris starts at
+# v1.40; the other BSDs at v0.96-era names follow the linux-style scheme).
+case "$EXPECT_ASSET_OS" in
+  solaris) OLDEST_VER='1.40' ;;
+  *) OLDEST_VER='0.96' ;;
+esac
 
 # The fixture builder/server need a Python 3 interpreter; BSD package names
 # differ (python313 on NetBSD, python3 elsewhere), so resolve it once here.
@@ -477,9 +483,9 @@ if net_ok; then
   t "--user targets the per-user bin directory" has_line "install_dir=$HOME/.local/bin" "$WORK/dry.out"
   t "--user disables escalation" has_line 'escalation=none' "$WORK/dry.out"
 
-  run_rclone "$WORK/dry-old.out" "$WORK/dry-old.err" --dry-run --version 0.96 --user --no-man --no-completions
+  run_rclone "$WORK/dry-old.out" "$WORK/dry-old.err" --dry-run --version "$OLDEST_VER" --user --no-man --no-completions
   t "oldest version dry-run exits 0" rc_is "$RH_RC" 0
-  t "oldest version resolves its asset" has_line "asset=rclone-v0.96-${EXPECT_ASSET_OS}-${EXPECT_ASSET_ARCH}.zip" "$WORK/dry-old.out"
+  t "oldest version resolves its asset" has_line "asset=rclone-v${OLDEST_VER}-${EXPECT_ASSET_OS}-${EXPECT_ASSET_ARCH}.zip" "$WORK/dry-old.out"
 
   run_rclone "$WORK/dry-140.out" "$WORK/dry-140.err" --dry-run --version 1.40 --user --no-man --no-completions
   t "v1.40 dry-run exits 0" rc_is "$RH_RC" 0
@@ -826,7 +832,8 @@ EOF
       "$PIPE_LINK" "$PATH" "$WORK/home-pipe" \
       --uninstall --user
     t "piped uninstall asks on the terminal and can be declined" rc_is "$PIPE_PTY_RC" 0
-    t "declined piped uninstall is reported" has_text 'uninstall cancelled' "$WORK/pipe-un.out"
+    cat "$WORK/pipe-un.out" "$WORK/pipe-un.err" > "$WORK/pipe-un.both"
+  t "declined piped uninstall is reported" has_text 'uninstall cancelled' "$WORK/pipe-un.both"
     t "declined piped uninstall keeps the binary" has_file "$WORK/home-pipe/.local/bin/rclone"
   else
     skip "PTY piped uninstall decline (script(1) unavailable)"

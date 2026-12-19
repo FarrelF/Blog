@@ -675,7 +675,7 @@ jobs:
               ls "$HOME/vm-suite-work" || true
               for f in "$HOME/vm-suite-work"/*.err "$HOME/vm-suite-work"/*.out; do [ -f "$f" ] && { echo "== $f"; cat "$f"; }; done || true
             fi
-            exit "$rc
+            exit "$rc"
   vm-openbsd:
     name: Hugo / OpenBSD (VM)
     runs-on: ubuntu-latest
@@ -705,7 +705,7 @@ jobs:
               ls "$HOME/vm-suite-work" || true
               for f in "$HOME/vm-suite-work"/*.err "$HOME/vm-suite-work"/*.out; do [ -f "$f" ] && { echo "== $f"; cat "$f"; }; done || true
             fi
-            exit "$rc
+            exit "$rc"
   vm-netbsd:
     name: Hugo / NetBSD (VM)
     runs-on: ubuntu-latest
@@ -734,7 +734,7 @@ jobs:
               ls "$HOME/vm-suite-work" || true
               for f in "$HOME/vm-suite-work"/*.err "$HOME/vm-suite-work"/*.out; do [ -f "$f" ] && { echo "== $f"; cat "$f"; }; done || true
             fi
-            exit "$rc
+            exit "$rc"
   vm-dragonfly:
     name: Hugo / DragonFly BSD (VM)
     runs-on: ubuntu-latest
@@ -763,7 +763,7 @@ jobs:
               ls "$HOME/vm-suite-work" || true
               for f in "$HOME/vm-suite-work"/*.err "$HOME/vm-suite-work"/*.out; do [ -f "$f" ] && { echo "== $f"; cat "$f"; }; done || true
             fi
-            exit "$rc
+            exit "$rc"
   vm-solaris:
     name: Hugo / Solaris (VM)
     runs-on: ubuntu-latest
@@ -799,7 +799,7 @@ jobs:
               ls "$HOME/vm-suite-work" || true
               for f in "$HOME/vm-suite-work"/*.err "$HOME/vm-suite-work"/*.out; do [ -f "$f" ] && { echo "== $f"; cat "$f"; }; done || true
             fi
-            exit "$rc
+            exit "$rc"
   vm-omnios:
     name: Hugo / OmniOS (VM)
     runs-on: ubuntu-latest
@@ -828,7 +828,7 @@ jobs:
               ls "$HOME/vm-suite-work" || true
               for f in "$HOME/vm-suite-work"/*.err "$HOME/vm-suite-work"/*.out; do [ -f "$f" ] && { echo "== $f"; cat "$f"; }; done || true
             fi
-            exit "$rc
+            exit "$rc"
   vm-ghostbsd:
     name: Hugo / GhostBSD (VM)
     runs-on: ubuntu-latest
@@ -857,7 +857,7 @@ jobs:
               ls "$HOME/vm-suite-work" || true
               for f in "$HOME/vm-suite-work"/*.err "$HOME/vm-suite-work"/*.out; do [ -f "$f" ] && { echo "== $f"; cat "$f"; }; done || true
             fi
-            exit "$rc
+            exit "$rc"
 
   vm-midnightbsd:
     name: Hugo / MidnightBSD (VM refusal)

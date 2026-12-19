@@ -232,7 +232,7 @@ jobs:
               ls "$HOME/vm-suite-work" || true
               for f in "$HOME/vm-suite-work"/*.err "$HOME/vm-suite-work"/*.out; do [ -f "$f" ] && { echo "== $f"; cat "$f"; }; done || true
             fi
-            exit "$rc
+            exit "$rc"
   vm-openbsd:
     name: Rclone / OpenBSD (VM)
     runs-on: ubuntu-latest
@@ -263,7 +263,7 @@ jobs:
               ls "$HOME/vm-suite-work" || true
               for f in "$HOME/vm-suite-work"/*.err "$HOME/vm-suite-work"/*.out; do [ -f "$f" ] && { echo "== $f"; cat "$f"; }; done || true
             fi
-            exit "$rc
+            exit "$rc"
   vm-netbsd:
     name: Rclone / NetBSD (VM)
     runs-on: ubuntu-latest
@@ -293,7 +293,7 @@ jobs:
               ls "$HOME/vm-suite-work" || true
               for f in "$HOME/vm-suite-work"/*.err "$HOME/vm-suite-work"/*.out; do [ -f "$f" ] && { echo "== $f"; cat "$f"; }; done || true
             fi
-            exit "$rc
+            exit "$rc"
   vm-solaris:
     name: Rclone / Solaris (VM)
     runs-on: ubuntu-latest
@@ -330,7 +330,7 @@ jobs:
               ls "$HOME/vm-suite-work" || true
               for f in "$HOME/vm-suite-work"/*.err "$HOME/vm-suite-work"/*.out; do [ -f "$f" ] && { echo "== $f"; cat "$f"; }; done || true
             fi
-            exit "$rc
+            exit "$rc"
   vm-omnios:
     name: Rclone / OmniOS (VM)
     runs-on: ubuntu-latest
@@ -359,7 +359,7 @@ jobs:
               ls "$HOME/vm-suite-work" || true
               for f in "$HOME/vm-suite-work"/*.err "$HOME/vm-suite-work"/*.out; do [ -f "$f" ] && { echo "== $f"; cat "$f"; }; done || true
             fi
-            exit "$rc
+            exit "$rc"
   vm-dragonfly:
     name: Rclone / DragonFly BSD (VM refusal)
     runs-on: ubuntu-latest
@@ -414,7 +414,7 @@ jobs:
               ls "$HOME/vm-suite-work" || true
               for f in "$HOME/vm-suite-work"/*.err "$HOME/vm-suite-work"/*.out; do [ -f "$f" ] && { echo "== $f"; cat "$f"; }; done || true
             fi
-            exit "$rc
+            exit "$rc"
 
   vm-midnightbsd:
     name: Rclone / MidnightBSD (VM refusal)

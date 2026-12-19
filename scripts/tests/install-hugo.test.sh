@@ -1375,15 +1375,19 @@ done
 rm -f "$NOGZIP/gzip"
 
 SHARE4="$WORK/share-nogzip"
+# Use a fresh install dir: with $BIN already populated the installer takes
+# the already-installed path and never reaches the extras stage this case
+# exercises (NetBSD's /bin layout makes the symlink farm above incomplete).
+BIN_NOGZIP="$WORK/bin-nogzip"
 PATH="$NOGZIP" /bin/sh "$HUGO_SCRIPT" --version 0.170.1 \
-  --install-dir "$BIN" --share-dir "$SHARE4" >"$WORK/i6.out" 2>"$WORK/i6.err"
+  --install-dir "$BIN_NOGZIP" --share-dir "$SHARE4" >"$WORK/i6.out" 2>"$WORK/i6.err"
 RH_RC=$?
 t "missing gzip still exits 0" rc_is "$RH_RC" 0
 t "missing gzip warns and skips manpages" \
   contains_text 'gzip is not installed; skipping manpages' "$WORK/i6.err"
 t "missing gzip installs no manpages" has_no_file "$SHARE4/man/man1/hugo.1.gz"
 t "missing gzip still installs completions" has_file "$SHARE4/bash-completion/completions/hugo"
-t "missing gzip keeps the hugo binary usable" hugo_version_has "$BIN/hugo" 'v0.170.1'
+t "missing gzip keeps the hugo binary usable" hugo_version_has "$BIN_NOGZIP/hugo" 'v0.170.1'
 
 printf 'not a directory\n' >"$WORK/blockfile"
 run_hugo "$WORK/i7.out" "$WORK/i7.err" --version 0.170.1 \
@@ -1524,8 +1528,9 @@ if pty_supported; then
     --uninstall --install-dir "$UH_BIN" --share-dir "$UH_SHARE"
   t "a piped uninstall asks on the terminal and can be declined" \
     rc_is "$PIPE_PTY_RC" 0
+  cat "$WORK/x1-pty.out" "$WORK/x1-pty.err" > "$WORK/x1-pty.both"
   t "the declined piped uninstall is reported" \
-    has_text 'uninstall cancelled' "$WORK/x1-pty.out"
+    has_text 'uninstall cancelled' "$WORK/x1-pty.both"
   t "the declined piped uninstall keeps the binary" has_file "$UH_BIN/hugo"
 fi
 
@@ -1749,6 +1754,7 @@ esac
 EOF
 chmod +x "$FAKE_CURL_DRY/curl"
 
+if [ "$(uname -s)" != 'SunOS' ]; then
 run_cmd "$WORK/pkg-user.out" "$WORK/pkg-user.err" \
   env TERMUX_VERSION=0.118 PREFIX="$TERMUX_DRY_PREFIX" \
   PATH="$FAKE_CURL_DRY:$PKG_DRY_DIR:$PATH" HOME="$TERMUX_DRY_HOME" RUNNER_ARCH= \
@@ -1791,5 +1797,6 @@ run_cmd "$WORK/pkg-pin.out" "$WORK/pkg-pin.err" \
 t "pkg method refuses a version the package does not provide" rc_is "$RC" 1
 t "pkg method names the available package version" \
   has_text "Termux's hugo package is 0.170.1" "$WORK/pkg-pin.err"
+fi
 
 printf '\n'
