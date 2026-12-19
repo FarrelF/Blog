@@ -68,10 +68,38 @@ is_help_rc() { [ "$1" -eq 0 ] || [ "$1" -eq 64 ]; }
 has_file() { [ -s "$1" ]; }
 has_no_file() { [ ! -e "$1" ]; }
 has_lines() { [ "$(wc -l < "$1" | tr -d ' ')" -eq "$2" ]; }
-has_text() { grep -qE -- "$1" "$2" 2>/dev/null; }
-lacks_text() { ! grep -qE -- "$1" "$2" 2>/dev/null; }
-has_line() { grep -Fqx -- "$1" "$2" 2>/dev/null; }
-contains_text() { grep -qF -- "$1" "$2" 2>/dev/null; }
+# Line-based text helpers in pure shell: BSD/Solaris grep(1) lacks the GNU
+# -E/-F/-x flags these suites relied on, which made every regex assertion
+# fail on illumos even when the installer output was correct.
+line_matches() {
+  [ -f "$2" ] || return 1
+  sed -n "\:${1}:p" "$2" 2>/dev/null | grep -q .
+}
+line_contains() {
+  [ -f "$2" ] || return 1
+  while IFS= read -r _lc_line || [ -n "${_lc_line}" ]; do
+    case "${_lc_line}" in
+      *"$1"*) return 0 ;;
+    esac
+  done < "$2"
+  return 1
+}
+line_equals() {
+  [ -f "$2" ] || return 1
+  while IFS= read -r _le_line || [ -n "${_le_line}" ]; do
+    [ "${_le_line}" = "$1" ] && return 0
+  done < "$2"
+  return 1
+}
+line_count_is() {
+  [ -f "$2" ] || return 1
+  _lci_n=$(sed -n "\:${1}:p" "$2" 2>/dev/null | wc -l | tr -d ' ')
+  [ "${_lci_n:-0}" -eq "$3" ]
+}
+has_text() { line_matches "$1" "$2"; }
+lacks_text() { ! line_matches "$1" "$2"; }
+has_line() { line_equals "$1" "$2"; }
+contains_text() { line_contains "$1" "$2"; }
 file_is() { [ "$(cat "$1" 2>/dev/null)" = "$2" ]; }
 version_is() { [ "$("$1" --version 2>/dev/null | head -n 1)" = "$2" ]; }
 url_ok() { curl -fsIL --max-time 30 -o /dev/null "$1"; }

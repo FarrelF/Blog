@@ -67,15 +67,57 @@ rc_is() { [ "$1" -eq "$2" ]; }
 has_file() { [ -s "$1" ]; }
 has_no_file() { [ ! -e "$1" ]; }
 has_lines() { [ "$(wc -l < "$1" | tr -d ' ')" -eq "$2" ]; }
-has_text() { grep -qE -- "$1" "$2" 2>/dev/null; }
-lacks_text() { ! grep -qE -- "$1" "$2" 2>/dev/null; }
-has_line() { grep -Fqx -- "$1" "$2" 2>/dev/null; }
-contains_text() { grep -qF -- "$1" "$2" 2>/dev/null; }
-contains_text_i() { grep -qiF -- "$1" "$2" 2>/dev/null; }
+# Line-based text helpers in pure shell: BSD/Solaris grep(1) lacks the GNU
+# -E/-F/-x flags these suites relied on, which made every regex assertion
+# fail on illumos even when the installer output was correct.
+line_matches() {
+  # line_matches REGEX FILE -- true when any line matches REGEX (BRE via sed).
+  [ -f "$2" ] || return 1
+  sed -n "\:${1}:p" "$2" 2>/dev/null | grep -q .
+}
+line_contains() {
+  # line_contains NEEDLE FILE -- true when any line contains NEEDLE literally.
+  [ -f "$2" ] || return 1
+  while IFS= read -r _lc_line || [ -n "${_lc_line}" ]; do
+    case "${_lc_line}" in
+      *"$1"*) return 0 ;;
+    esac
+  done < "$2"
+  return 1
+}
+line_equals() {
+  # line_equals TEXT FILE -- true when any line equals TEXT exactly.
+  [ -f "$2" ] || return 1
+  while IFS= read -r _le_line || [ -n "${_le_line}" ]; do
+    [ "${_le_line}" = "$1" ] && return 0
+  done < "$2"
+  return 1
+}
+line_count_is() {
+  # line_count_is REGEX FILE N -- true when exactly N lines match REGEX.
+  [ -f "$2" ] || return 1
+  _lci_n=$(sed -n "\:${1}:p" "$2" 2>/dev/null | wc -l | tr -d ' ')
+  [ "${_lci_n:-0}" -eq "$3" ]
+}
+has_text() { line_matches "$1" "$2"; }
+lacks_text() { ! line_matches "$1" "$2"; }
+has_line() { line_equals "$1" "$2"; }
+contains_text() { line_contains "$1" "$2"; }
+contains_text_i() {
+  [ -f "$2" ] || return 1
+  _cti_pat=$(printf '%s' "$1" | tr '[:upper:]' '[:lower:]')
+  while IFS= read -r _cti_line || [ -n "${_cti_line}" ]; do
+    _cti_low=$(printf '%s' "${_cti_line}" | tr '[:upper:]' '[:lower:]')
+    case "${_cti_low}" in
+      *"$_cti_pat"*) return 0 ;;
+    esac
+  done < "$2"
+  return 1
+}
 file_is() { [ "$(cat "$1" 2>/dev/null)" = "$2" ]; }
-grep_count_is() { [ "$(grep -cE -- "$1" "$2" 2>/dev/null)" -eq "$3" ]; }
+grep_count_is() { line_count_is "$1" "$2" "$3"; }
 gzip_is_man() { gzip -dc "$1" 2>/dev/null | head -n 3 | grep -q '^\.TH'; }
-hugo_version_has() { "$1" version 2>&1 | grep -qF -- "$2"; }
+hugo_version_has() { "$1" version 2>&1 | grep -q -- "$2"; }
 hash_of() {
   if command -v sha256sum >/dev/null 2>&1; then
     sha256sum "$1" | cut -d' ' -f1
