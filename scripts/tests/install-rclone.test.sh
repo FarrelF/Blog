@@ -809,7 +809,7 @@ fi
     # BSD script(1) may route the prompt to either stream; the combined
     # capture plus the installer log cover both.
     cat "$WORK/pipe-un.both" "$WORK/home-pipe/.local/share/rclone/install.log" >> "$WORK/pipe-un.both" 2>/dev/null || true
-  t "declined piped uninstall is reported" has_text 'uninstall cancelled' "$WORK/pipe-un.both"
+  t "declined piped uninstall is reported" contains_text 'uninstall cancelled' "$WORK/pipe-un.both"
     t "declined piped uninstall keeps the binary" has_file "$WORK/home-pipe/.local/bin/rclone"
   else
     skip "PTY piped uninstall decline (script(1) unavailable)"

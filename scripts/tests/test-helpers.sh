@@ -27,11 +27,15 @@ t() {
   fi
 }
 
-# line_matches REGEX FILE -- true when any line matches REGEX (ERE via awk).
-# CR is stripped first: files captured under a pseudo-terminal (BSD script(1))
-# carry CR line endings, which would otherwise defeat end-anchored patterns.
+# line_matches REGEX FILE -- true when any line matches REGEX. A literal
+# containment hit wins first (many patterns are plain text, and NetBSD's
+# awk may not treat a dynamic ENVIRON string as a regex the same way);
+# otherwise fall back to awk ERE matching. CR is stripped first: files
+# captured under a pseudo-terminal (BSD script(1)) carry CR line endings,
+# which would otherwise defeat end-anchored patterns.
 line_matches() {
   [ -f "$2" ] || return 1
+  line_contains "$1" "$2" && return 0
   LM_PAT=$1 export LM_PAT
   tr -d '\r' < "$2" \
     | awk '$0 ~ ENVIRON["LM_PAT"] { found=1 } END { exit(found ? 0 : 1) }'
@@ -60,13 +64,27 @@ line_equals() {
 }
 
 # line_count_is REGEX FILE N -- true when exactly N lines match REGEX.
-# Exported explicitly: a leading VAR=val on the first pipeline stage would
-# land on tr(1), not on awk reading ENVIRON.
+# Literal containment counts first when the pattern has no regex operators;
+# otherwise awk ERE counting is used. Exported explicitly: a leading
+# VAR=val on the first pipeline stage would land on tr(1), not on awk.
 line_count_is() {
   [ -f "$2" ] || return 1
-  LM_PAT=$1 LM_N=$3 export LM_PAT LM_N
-  tr -d '\r' < "$2" \
-    | awk '$0 ~ ENVIRON["LM_PAT"] { n++ } END { exit((n+0) == ENVIRON["LM_N"] ? 0 : 1) }'
+  case "$1" in
+    *[!A-Za-z0-9_./:=-]*)
+      LM_PAT=$1 LM_N=$3 export LM_PAT LM_N
+      tr -d '\r' < "$2" \
+        | awk '$0 ~ ENVIRON["LM_PAT"] { n++ } END { exit((n+0) == ENVIRON["LM_N"] ? 0 : 1) }'
+      return $?
+      ;;
+  esac
+  _lci_n=0
+  while IFS= read -r _lci_line || [ -n "${_lci_line}" ]; do
+    _lci_line=${_lci_line%"$(printf '\r')"}
+    case "${_lci_line}" in
+      *"$1"*) _lci_n=$((_lci_n + 1)) ;;
+    esac
+  done < "$2"
+  [ "$_lci_n" -eq "$3" ]
 }
 
 # Case-insensitive literal containment, used for the shell-completion content

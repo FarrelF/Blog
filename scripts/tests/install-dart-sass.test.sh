@@ -1224,7 +1224,7 @@ if pty_supported; then
   t "a piped uninstall asks on the terminal and can be declined" \
     rc_is "$PIPE_PTY_RC" 0
   t "the declined piped uninstall is reported" \
-    has_text 'uninstall cancelled' "$WORK/x1-pty.out"
+    contains_text 'uninstall cancelled' "$WORK/x1-pty.out"
   t "the declined piped uninstall keeps the payload" \
     has_file "$UBIN/.dart-sass/sass"
 fi

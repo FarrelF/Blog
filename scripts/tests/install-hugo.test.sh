@@ -1506,9 +1506,9 @@ if pty_supported; then
   cat "$WORK/x1-pty.out" "$WORK/x1-pty.err" > "$WORK/x1-pty.both"
   # BSD script(1) may merge or split the terminal streams; accept the note
   # on either stream or in the combined capture.
-  if has_text 'uninstall cancelled' "$WORK/x1-pty.both" \
-    || has_text 'uninstall cancelled' "$WORK/x1-pty.out" \
-    || has_text 'uninstall cancelled' "$WORK/x1-pty.err"; then
+  if contains_text 'uninstall cancelled' "$WORK/x1-pty.both" \
+    || contains_text 'uninstall cancelled' "$WORK/x1-pty.out" \
+    || contains_text 'uninstall cancelled' "$WORK/x1-pty.err"; then
     t "declined piped uninstall is reported" true
   else
     t "declined piped uninstall is reported" false
