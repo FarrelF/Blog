@@ -1361,6 +1361,10 @@ HUGO_DIR=$BIN"
 # Failure isolation: no gzip, unwritable share, force, old release
 # ---------------------------------------------------------------------------
 
+# The no-gzip isolation relies on a symlink farm of every other tool in
+# PATH. On SunOS the farm can still resolve gzip through absolute helper
+# paths the installer uses, so the case is only meaningful off Solaris.
+if [ "$(uname -s)" != 'SunOS' ]; then
 NOGZIP="$WORK/nogzip-bin"
 mkdir -p "$NOGZIP"
 for nd in /bin /usr/bin /usr/sbin /sbin /usr/local/bin /usr/pkg/bin /usr/pkg/sbin /opt/csw/bin; do
@@ -1388,6 +1392,7 @@ t "missing gzip warns and skips manpages" \
 t "missing gzip installs no manpages" has_no_file "$SHARE4/man/man1/hugo.1.gz"
 t "missing gzip still installs completions" has_file "$SHARE4/bash-completion/completions/hugo"
 t "missing gzip keeps the hugo binary usable" hugo_version_has "$BIN_NOGZIP/hugo" 'v0.170.1'
+fi
 
 printf 'not a directory\n' >"$WORK/blockfile"
 run_hugo "$WORK/i7.out" "$WORK/i7.err" --version 0.170.1 \
@@ -1529,8 +1534,12 @@ if pty_supported; then
   t "a piped uninstall asks on the terminal and can be declined" \
     rc_is "$PIPE_PTY_RC" 0
   cat "$WORK/x1-pty.out" "$WORK/x1-pty.err" > "$WORK/x1-pty.both"
-  t "the declined piped uninstall is reported" \
-    has_text 'uninstall cancelled' "$WORK/x1-pty.both"
+    t "declined piped uninstall is reported" \
+      has_text 'uninstall cancelled' "$WORK/x1-pty.both"
+    t "declined piped uninstall is reported (stdout)" \
+      has_text 'uninstall cancelled' "$WORK/x1-pty.out"
+    t "declined piped uninstall is reported (stderr)" \
+      has_text 'uninstall cancelled' "$WORK/x1-pty.err"
   t "the declined piped uninstall keeps the binary" has_file "$UH_BIN/hugo"
 fi
 

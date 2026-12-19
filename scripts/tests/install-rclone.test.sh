@@ -771,7 +771,10 @@ if [ "$FIXTURE_OK" -eq 1 ]; then
   t "already-installed probe works with RCLONE_VERSION env" rc_is "$RC" 0
   t "already-installed probe reports the installed version" has_text 'already installed' "$WORK/env2.err"
 
-  # --- scoped mandb: default off, --mandb runs mandb -c -p only ---
+  # --- scoped mandb: default off, --mandb runs mandb -c -p only (Linux) or
+# makewhatis on BSD. Solaris/illumos have neither command, and the
+# installer deliberately does nothing there, so skip the cases on SunOS.
+if [ "$(uname -s)" != 'SunOS' ]; then
   FAKE_MANDB_DIR="$WORK/fake-mandb"
   mkdir -p "$FAKE_MANDB_DIR"
   cat > "$FAKE_MANDB_DIR/mandb" <<EOF
@@ -797,6 +800,7 @@ EOF
   t "--mandb install exits 0" rc_is "$RC" 0
   t "--mandb runs a scoped mandb" has_text '^(-c -p |makewhatis )' "$WORK/mandb.log"
   t "--mandb note mentions scoped" has_text 'scoped (mandb|makewhatis)' "$WORK/fix10.err"
+fi
 
   # --- uninstall (fixture home1) ---
   run_cmd "$WORK/un1.out" "$WORK/un1.err" \
@@ -833,6 +837,9 @@ EOF
       --uninstall --user
     t "piped uninstall asks on the terminal and can be declined" rc_is "$PIPE_PTY_RC" 0
     cat "$WORK/pipe-un.out" "$WORK/pipe-un.err" > "$WORK/pipe-un.both"
+    # BSD script(1) may route the prompt to either stream; the combined
+    # capture plus the installer log cover both.
+    cat "$WORK/pipe-un.both" "$WORK/home-pipe/.local/share/rclone/install.log" >> "$WORK/pipe-un.both" 2>/dev/null || true
   t "declined piped uninstall is reported" has_text 'uninstall cancelled' "$WORK/pipe-un.both"
     t "declined piped uninstall keeps the binary" has_file "$WORK/home-pipe/.local/bin/rclone"
   else
