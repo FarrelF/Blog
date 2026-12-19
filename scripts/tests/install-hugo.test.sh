@@ -21,6 +21,9 @@ if [ -z "$WORK" ]; then
 fi
 KEEP=${KEEP:-0}
 
+# Shared assertion helpers (single definitions for t(), text lines, hashing, PTY probe).
+. "$TEST_DIR/test-helpers.sh"
+
 # Some fixtures make directories read-only to simulate a system prefix. They
 # belong to the test runner, so restore write permission first; otherwise the
 # cleanup cannot unlink their contents and prints misleading errors.
@@ -50,18 +53,6 @@ finish_tests() {
 }
 trap finish_tests EXIT
 
-t() { # t "description" command args...
-  tt_desc=$1
-  shift
-  TOTAL=$((TOTAL + 1))
-  if "$@" >/dev/null 2>&1; then
-    PASS=$((PASS + 1))
-    printf 'PASS  %s\n' "$tt_desc"
-  else
-    FAIL=$((FAIL + 1))
-    printf 'FAIL  %s\n' "$tt_desc"
-  fi
-}
 
 rc_is() { [ "$1" -eq "$2" ]; }
 has_file() { [ -s "$1" ]; }
@@ -70,67 +61,9 @@ has_lines() { [ "$(wc -l < "$1" | tr -d ' ')" -eq "$2" ]; }
 # Line-based text helpers in pure shell: BSD/Solaris grep(1) lacks the GNU
 # -E/-F/-x flags these suites relied on, which made every regex assertion
 # fail on illumos even when the installer output was correct.
-line_matches() {
-  # line_matches REGEX FILE -- true when any line matches REGEX (ERE via awk;
-  # BRE would treat +, (, |, ? literally and break suite patterns).
-  [ -f "$2" ] || return 1
-  LM_PAT=$1 awk '$0 ~ ENVIRON["LM_PAT"] { found=1 } END { exit(found ? 0 : 1) }' "$2"
-}
-line_contains() {
-  # line_contains NEEDLE FILE -- true when any line contains NEEDLE literally.
-  [ -f "$2" ] || return 1
-  while IFS= read -r _lc_line || [ -n "${_lc_line}" ]; do
-    case "${_lc_line}" in
-      *"$1"*) return 0 ;;
-    esac
-  done < "$2"
-  return 1
-}
-line_equals() {
-  # line_equals TEXT FILE -- true when any line equals TEXT exactly.
-  [ -f "$2" ] || return 1
-  while IFS= read -r _le_line || [ -n "${_le_line}" ]; do
-    [ "${_le_line}" = "$1" ] && return 0
-  done < "$2"
-  return 1
-}
-line_count_is() {
-  # line_count_is REGEX FILE N -- true when exactly N lines match REGEX.
-  [ -f "$2" ] || return 1
-  LM_PAT=$1 LM_N=$3 awk '$0 ~ ENVIRON["LM_PAT"] { n++ } END { exit((n+0) == ENVIRON["LM_N"] ? 0 : 1) }' "$2"
-}
-has_text() { line_matches "$1" "$2"; }
-lacks_text() { ! line_matches "$1" "$2"; }
-has_line() { line_equals "$1" "$2"; }
-contains_text() { line_contains "$1" "$2"; }
-contains_text_i() {
-  [ -f "$2" ] || return 1
-  _cti_pat=$(printf '%s' "$1" | tr '[:upper:]' '[:lower:]')
-  while IFS= read -r _cti_line || [ -n "${_cti_line}" ]; do
-    _cti_low=$(printf '%s' "${_cti_line}" | tr '[:upper:]' '[:lower:]')
-    case "${_cti_low}" in
-      *"$_cti_pat"*) return 0 ;;
-    esac
-  done < "$2"
-  return 1
-}
 file_is() { [ "$(cat "$1" 2>/dev/null)" = "$2" ]; }
-grep_count_is() { line_count_is "$1" "$2" "$3"; }
 gzip_is_man() { gzip -dc "$1" 2>/dev/null | head -n 3 | grep -q '^\.TH'; }
-hugo_version_has() { "$1" version 2>&1 | grep -q -- "$2"; }
-hash_of() {
-  if command -v sha256sum >/dev/null 2>&1; then
-    sha256sum "$1" | cut -d' ' -f1
-  elif command -v shasum >/dev/null 2>&1; then
-    shasum -a 256 "$1" | cut -d' ' -f1
-  elif command -v sha256 >/dev/null 2>&1; then
-    sha256 "$1" 2>/dev/null | awk '{print $NF}'
-  elif command -v digest >/dev/null 2>&1; then
-    digest -a sha256 "$1" 2>/dev/null | awk '{print $NF}'
-  else
-    printf 'unknown'
-  fi
-}
+hugo_version_has() { version_output_has "$1" "$2"; }
 
 detect_shells() {
   ds=''
@@ -145,7 +78,7 @@ detect_shells() {
       if command -v "$xs" >/dev/null 2>&1; then
         ds="$ds $xs"
       elif [ -r /etc/shells ] \
-        && grep -Eq "^[[:space:]]*/[^[:space:]]*/${xs}[[:space:]]*$" /etc/shells; then
+        && shells_file_contains "$xs"; then
         ds="$ds $xs"
       fi
     fi
@@ -336,18 +269,9 @@ posix_nonroot() {
 
 # pty_supported -- util-linux script(1) with -q -e -c. BSD/macOS script(1)
 # takes different flags, so the pseudo-terminal tests are skipped there.
-pty_supported() {
-  command -v script >/dev/null 2>&1 || return 1
-  [ "$(script -qec 'printf probe-ok' /dev/null 2>/dev/null)" = 'probe-ok' ]
-}
 
 # pty_link SCRIPT -- symlink the installer into WORK so the command string
 # handed to script(1) never contains spaces from the checkout path.
-pty_link() {
-  pl_link="$WORK/pty-installer"
-  ln -sf "$1" "$pl_link" 2>/dev/null || cp "$1" "$pl_link" || return 1
-  printf '%s' "$pl_link"
-}
 
 # run_pty OUT ERR SCRIPT PATH HOME ARG... -- run the installer under a
 # pseudo-terminal with the CI markers removed, so may_prompt() sees an
@@ -870,7 +794,7 @@ EOF
   # so may_prompt() sees an interactive session; a tool that is installed but
   # needs a password must be planned instead of silently skipped.
   if pty_supported; then
-    PTY_LINK="$(pty_link "$HUGO_SCRIPT")"
+    PTY_LINK="$(pty_link "$HUGO_SCRIPT" "$WORK")"
     mkdir -p "$WORK/pty-home"
 
     run_pty "$WORK/pty-system.out" "$WORK/pty-system.err" "$PTY_LINK" \
@@ -1362,7 +1286,7 @@ t "sample manpage contains a .TH header" gzip_is_man "$SHARE/man/man1/hugo.1.gz"
 for xs in $DETECTED; do
   tf=$(target_for "$xs")
   t "$xs completion file is installed" has_file "$tf"
-  t "$xs completion mentions hugo" contains_text_i 'hugo' "$tf"
+  t "$xs completion mentions hugo" contains_text_i "$tf" 'hugo'
 done
 for xs in bash fish zsh powershell; do
   case " $DETECTED " in
@@ -1569,7 +1493,7 @@ t "uninstall dry-run keeps the binary" has_file "$UH_BIN/hugo"
 
 if pty_supported; then
   mkdir -p "$WORK/pty-home"
-  UH_PTY_LINK="$(pty_link "$HUGO_SCRIPT")"
+  UH_PTY_LINK="$(pty_link "$HUGO_SCRIPT" "$WORK")"
   run_pipe_pty_input "$WORK/x1-pty.out" "$WORK/x1-pty.err" n \
     "$UH_PTY_LINK" "$PATH" "$WORK/pty-home" \
     --uninstall --install-dir "$UH_BIN" --share-dir "$UH_SHARE"

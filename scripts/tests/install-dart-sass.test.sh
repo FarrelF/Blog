@@ -21,6 +21,9 @@ if [ -z "$WORK" ]; then
 fi
 KEEP=${KEEP:-0}
 
+# Shared assertion helpers (single definitions for t(), text lines, hashing, PTY probe).
+. "$TEST_DIR/test-helpers.sh"
+
 # Some fixtures make directories read-only to simulate a system prefix. They
 # belong to the test runner, so restore write permission first; otherwise the
 # cleanup cannot unlink their contents and prints misleading errors.
@@ -50,18 +53,6 @@ finish_tests() {
 }
 trap finish_tests EXIT
 
-t() { # t "description" command args...
-  tt_desc=$1
-  shift
-  TOTAL=$((TOTAL + 1))
-  if "$@" >/dev/null 2>&1; then
-    PASS=$((PASS + 1))
-    printf 'PASS  %s\n' "$tt_desc"
-  else
-    FAIL=$((FAIL + 1))
-    printf 'FAIL  %s\n' "$tt_desc"
-  fi
-}
 
 rc_is() { [ "$1" -eq "$2" ]; }
 is_help_rc() { [ "$1" -eq 0 ] || [ "$1" -eq 64 ]; }
@@ -71,50 +62,9 @@ has_lines() { [ "$(wc -l < "$1" | tr -d ' ')" -eq "$2" ]; }
 # Line-based text helpers in pure shell: BSD/Solaris grep(1) lacks the GNU
 # -E/-F/-x flags these suites relied on, which made every regex assertion
 # fail on illumos even when the installer output was correct.
-line_matches() {
-  [ -f "$2" ] || return 1
-  LM_PAT=$1 awk '$0 ~ ENVIRON["LM_PAT"] { found=1 } END { exit(found ? 0 : 1) }' "$2"
-}
-line_contains() {
-  [ -f "$2" ] || return 1
-  while IFS= read -r _lc_line || [ -n "${_lc_line}" ]; do
-    case "${_lc_line}" in
-      *"$1"*) return 0 ;;
-    esac
-  done < "$2"
-  return 1
-}
-line_equals() {
-  [ -f "$2" ] || return 1
-  while IFS= read -r _le_line || [ -n "${_le_line}" ]; do
-    [ "${_le_line}" = "$1" ] && return 0
-  done < "$2"
-  return 1
-}
-line_count_is() {
-  [ -f "$2" ] || return 1
-  LM_PAT=$1 LM_N=$3 awk '$0 ~ ENVIRON["LM_PAT"] { n++ } END { exit((n+0) == ENVIRON["LM_N"] ? 0 : 1) }' "$2"
-}
-has_text() { line_matches "$1" "$2"; }
-lacks_text() { ! line_matches "$1" "$2"; }
-has_line() { line_equals "$1" "$2"; }
-contains_text() { line_contains "$1" "$2"; }
 file_is() { [ "$(cat "$1" 2>/dev/null)" = "$2" ]; }
 version_is() { [ "$("$1" --version 2>/dev/null | head -n 1)" = "$2" ]; }
 url_ok() { curl -fsIL --max-time 30 -o /dev/null "$1"; }
-hash_of() {
-  if command -v sha256sum >/dev/null 2>&1; then
-    sha256sum "$1" | cut -d' ' -f1
-  elif command -v shasum >/dev/null 2>&1; then
-    shasum -a 256 "$1" | cut -d' ' -f1
-  elif command -v sha256 >/dev/null 2>&1; then
-    sha256 "$1" 2>/dev/null | awk '{print $NF}'
-  elif command -v digest >/dev/null 2>&1; then
-    digest -a sha256 "$1" 2>/dev/null | awk '{print $NF}'
-  else
-    printf 'unknown'
-  fi
-}
 
 run_sass() {
   rs_out=$1
@@ -305,18 +255,8 @@ posix_nonroot() {
 
 # pty_supported -- util-linux script(1) with -q -e -c. BSD/macOS script(1)
 # takes different flags, so the pseudo-terminal tests are skipped there.
-pty_supported() {
-  command -v script >/dev/null 2>&1 || return 1
-  [ "$(script -qec 'printf probe-ok' /dev/null 2>/dev/null)" = 'probe-ok' ]
-}
 
-# pty_link SCRIPT -- symlink the installer into WORK so the command string
-# handed to script(1) never contains spaces from the checkout path.
-pty_link() {
-  pl_link="$WORK/pty-installer"
-  ln -sf "$1" "$pl_link" 2>/dev/null || cp "$1" "$pl_link" || return 1
-  printf '%s' "$pl_link"
-}
+# pty_link now lives in test-helpers.sh (pty_link SCRIPT WORKDIR).
 
 # run_pty OUT ERR SCRIPT PATH HOME ARG... -- run the installer under a
 # pseudo-terminal with the CI markers removed, so may_prompt() sees an
@@ -844,7 +784,7 @@ EOF
   # so may_prompt() sees an interactive session; a tool that is installed but
   # needs a password must be planned instead of silently skipped.
   if pty_supported; then
-    PTY_LINK="$(pty_link "$SASS_SCRIPT")"
+    PTY_LINK="$(pty_link "$SASS_SCRIPT" "$WORK")"
     mkdir -p "$WORK/pty-home"
 
     run_pty "$WORK/pty-system.out" "$WORK/pty-system.err" "$PTY_LINK" \
@@ -1276,7 +1216,7 @@ t "uninstall dry-run keeps the payload" has_file "$UBIN/.dart-sass/sass"
 
 if pty_supported; then
   mkdir -p "$WORK/pty-home"
-  UB_PTY_LINK="$(pty_link "$SASS_SCRIPT")"
+  UB_PTY_LINK="$(pty_link "$SASS_SCRIPT" "$WORK")"
   run_pipe_pty_input "$WORK/x1-pty.out" "$WORK/x1-pty.err" n \
     "$UB_PTY_LINK" "$PATH" "$WORK/pty-home" \
     --uninstall --install-dir "$UBIN"

@@ -25,6 +25,9 @@ if [ -z "$WORK" ]; then
     || { printf 'error: could not create a temporary directory\n' >&2; exit 1; }
 fi
 KEEP=${KEEP:-0}
+
+# Shared assertion helpers (single definitions for t(), text lines, hashing, PTY probe).
+. "$TEST_DIR/test-helpers.sh"
 NO_NETWORK=${RCLONE_TEST_NO_NETWORK:-0}
 
 clean_work() {
@@ -57,18 +60,6 @@ finish_tests() {
 }
 trap finish_tests EXIT
 
-t() { # t "description" command args...
-  tt_desc=$1
-  shift
-  TOTAL=$((TOTAL + 1))
-  if "$@" >/dev/null 2>&1; then
-    PASS=$((PASS + 1))
-    printf 'PASS  %s\n' "$tt_desc"
-  else
-    FAIL=$((FAIL + 1))
-    printf 'FAIL  %s\n' "$tt_desc"
-  fi
-}
 
 skip() {
   printf 'SKIP  %s\n' "$1"
@@ -80,50 +71,9 @@ has_no_file() { [ ! -e "$1" ]; }
 # Line-based text helpers in pure shell: BSD/Solaris grep(1) lacks the GNU
 # -E/-F/-x flags these suites relied on, which made every regex assertion
 # fail on illumos even when the installer output was correct.
-line_matches() {
-  [ -f "$2" ] || return 1
-  LM_PAT=$1 awk '$0 ~ ENVIRON["LM_PAT"] { found=1 } END { exit(found ? 0 : 1) }' "$2"
-}
-line_contains() {
-  [ -f "$2" ] || return 1
-  while IFS= read -r _lc_line || [ -n "${_lc_line}" ]; do
-    case "${_lc_line}" in
-      *"$1"*) return 0 ;;
-    esac
-  done < "$2"
-  return 1
-}
-line_equals() {
-  [ -f "$2" ] || return 1
-  while IFS= read -r _le_line || [ -n "${_le_line}" ]; do
-    [ "${_le_line}" = "$1" ] && return 0
-  done < "$2"
-  return 1
-}
-line_count_is() {
-  [ -f "$2" ] || return 1
-  LM_PAT=$1 LM_N=$3 awk '$0 ~ ENVIRON["LM_PAT"] { n++ } END { exit((n+0) == ENVIRON["LM_N"] ? 0 : 1) }' "$2"
-}
-has_text() { line_matches "$1" "$2"; }
-lacks_text() { ! line_matches "$1" "$2"; }
-has_line() { line_equals "$1" "$2"; }
-contains_text() { line_contains "$1" "$2"; }
 file_is() { [ "$(cat "$1" 2>/dev/null)" = "$2" ]; }
 gzip_is_man() { gzip -dc "$1" 2>/dev/null | head -n 3 | grep -q '^\.TH'; }
-rclone_version_has() { "$1" version 2>&1 | grep -q -- "$2"; }
-hash_of() {
-  if command -v sha256sum >/dev/null 2>&1; then
-    sha256sum "$1" | cut -d' ' -f1
-  elif command -v shasum >/dev/null 2>&1; then
-    shasum -a 256 "$1" | cut -d' ' -f1
-  elif command -v sha256 >/dev/null 2>&1; then
-    sha256 "$1" 2>/dev/null | awk '{print $NF}'
-  elif command -v digest >/dev/null 2>&1; then
-    digest -a sha256 "$1" 2>/dev/null | awk '{print $NF}'
-  else
-    printf 'unknown'
-  fi
-}
+rclone_version_has() { version_output_has "$1" "$2"; }
 
 detect_shells() {
   ds=''
@@ -138,7 +88,7 @@ detect_shells() {
       if command -v "$xs" >/dev/null 2>&1; then
         ds="$ds $xs"
       elif [ -r /etc/shells ] \
-        && grep -Eq "^[[:space:]]*/[^[:space:]]*/${xs}[[:space:]]*$" /etc/shells; then
+        && shells_file_contains "$xs"; then
         ds="$ds $xs"
       fi
     fi
@@ -342,16 +292,7 @@ posix_nonroot() {
   [ "$(id -u 2>/dev/null || printf '1')" != '0' ]
 }
 
-pty_supported() {
-  command -v script >/dev/null 2>&1 || return 1
-  [ "$(script -qec 'printf probe-ok' /dev/null 2>/dev/null)" = 'probe-ok' ]
-}
 
-pty_link() {
-  pl_link="$WORK/pty-installer"
-  ln -sf "$1" "$pl_link" 2>/dev/null || cp "$1" "$pl_link" || return 1
-  printf '%s' "$pl_link"
-}
 
 run_pty() {
   rp_out=$1
@@ -858,7 +799,7 @@ fi
       env HOME="$WORK/home-pipe" RUNNER_ARCH= sh "$PATCHED" \
       --version 9.9.9 --user --yes --no-man --no-completions
     t "pipe-decline fixture install exits 0" rc_is "$RC" 0
-    PIPE_LINK="$(pty_link "$PATCHED")"
+    PIPE_LINK="$(pty_link "$PATCHED" "$WORK")"
     run_pipe_pty_input "$WORK/pipe-un.out" "$WORK/pipe-un.err" n \
       "$PIPE_LINK" "$PATH" "$WORK/home-pipe" \
       --uninstall --user
@@ -951,7 +892,7 @@ if [ "$FIXTURE_OK" -eq 1 ] && posix_nonroot; then
   if pty_supported; then
     FAKE_SUDO_FAIL="$WORK/fake-sudo-fail2"
     make_fake_sudo "$FAKE_SUDO_FAIL" fail
-    PIPE_LINK2="$(pty_link "$PATCHED_SYS")"
+    PIPE_LINK2="$(pty_link "$PATCHED_SYS" "$WORK")"
     run_pipe_pty "$WORK/sys6.out" "$WORK/sys6.err" \
       "$PIPE_LINK2" "$FAKE_SUDO_FAIL:$PATH" "$WORK/home-sys" \
       --dry-run --system --version 9.9.9 --install-dir "$SYSROOT/bin" \

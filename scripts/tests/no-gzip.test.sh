@@ -7,6 +7,9 @@
 set -u
 
 TEST_DIR=$(CDPATH='' cd -- "$(dirname "$0")" && pwd -P)
+
+# Shared assertion helpers (single definitions for t(), text lines, hashing, PTY probe).
+. "$TEST_DIR/test-helpers.sh"
 HUGO_SCRIPT=${1:-"$TEST_DIR/../install-hugo.sh"}
 case "$HUGO_SCRIPT" in
   /*) : ;;
@@ -24,17 +27,6 @@ trap cleanup EXIT
 
 TOTAL=0
 FAIL=0
-t() {
-  nt_desc=$1
-  shift
-  TOTAL=$((TOTAL + 1))
-  if "$@" >/dev/null 2>&1; then
-    printf 'PASS  %s\n' "$nt_desc"
-  else
-    FAIL=$((FAIL + 1))
-    printf 'FAIL  %s\n' "$nt_desc"
-  fi
-}
 
 printf 'Hugo no-gzip check\n'
 printf '  installer: %s\n\n' "$HUGO_SCRIPT"
@@ -72,12 +64,12 @@ PATH="$FARM" /bin/sh "$HUGO_SCRIPT" --version 0.170.1 --install-dir "$BIN" \
 RUN_RC=$?
 t "no-gzip extras run exits 0" [ "$RUN_RC" -eq 0 ]
 t "no-gzip run warns and skips manpages" \
-  grep -qF 'gzip is not installed; skipping manpages' "$WORK/run.err"
+  contains_text 'gzip is not installed; skipping manpages' "$WORK/run.err"
 t "no-gzip run installs no manpage" [ ! -e "$SHARE/man/man1/hugo.1.gz" ]
 t "no-gzip run still installs bash completions" \
   [ -s "$SHARE/bash-completion/completions/hugo" ]
 t "hugo binary still works" \
-  sh -c '"$1" version | grep -qF "v0.170.1"' sh "$BIN/hugo"
+  version_output_has "$BIN/hugo" 'v0.170.1'
 
 printf '\nHugo no-gzip check: %s checks, %s failed\n' "$TOTAL" "$FAIL"
 [ "$FAIL" -eq 0 ] || exit 1
