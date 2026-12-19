@@ -82,7 +82,7 @@ has_no_file() { [ ! -e "$1" ]; }
 # fail on illumos even when the installer output was correct.
 line_matches() {
   [ -f "$2" ] || return 1
-  sed -n "\:${1}:p" "$2" 2>/dev/null | grep -q .
+  LM_PAT=$1 awk '$0 ~ ENVIRON["LM_PAT"] { found=1 } END { exit(found ? 0 : 1) }' "$2"
 }
 line_contains() {
   [ -f "$2" ] || return 1
@@ -102,8 +102,7 @@ line_equals() {
 }
 line_count_is() {
   [ -f "$2" ] || return 1
-  _lci_n=$(sed -n "\:${1}:p" "$2" 2>/dev/null | wc -l | tr -d ' ')
-  [ "${_lci_n:-0}" -eq "$3" ]
+  LM_PAT=$1 LM_N=$3 awk '$0 ~ ENVIRON["LM_PAT"] { n++ } END { exit((n+0) == ENVIRON["LM_N"] ? 0 : 1) }' "$2"
 }
 has_text() { line_matches "$1" "$2"; }
 lacks_text() { ! line_matches "$1" "$2"; }

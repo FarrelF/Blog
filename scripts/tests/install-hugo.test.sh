@@ -71,9 +71,10 @@ has_lines() { [ "$(wc -l < "$1" | tr -d ' ')" -eq "$2" ]; }
 # -E/-F/-x flags these suites relied on, which made every regex assertion
 # fail on illumos even when the installer output was correct.
 line_matches() {
-  # line_matches REGEX FILE -- true when any line matches REGEX (BRE via sed).
+  # line_matches REGEX FILE -- true when any line matches REGEX (ERE via awk;
+  # BRE would treat +, (, |, ? literally and break suite patterns).
   [ -f "$2" ] || return 1
-  sed -n "\:${1}:p" "$2" 2>/dev/null | grep -q .
+  LM_PAT=$1 awk '$0 ~ ENVIRON["LM_PAT"] { found=1 } END { exit(found ? 0 : 1) }' "$2"
 }
 line_contains() {
   # line_contains NEEDLE FILE -- true when any line contains NEEDLE literally.
@@ -96,8 +97,7 @@ line_equals() {
 line_count_is() {
   # line_count_is REGEX FILE N -- true when exactly N lines match REGEX.
   [ -f "$2" ] || return 1
-  _lci_n=$(sed -n "\:${1}:p" "$2" 2>/dev/null | wc -l | tr -d ' ')
-  [ "${_lci_n:-0}" -eq "$3" ]
+  LM_PAT=$1 LM_N=$3 awk '$0 ~ ENVIRON["LM_PAT"] { n++ } END { exit((n+0) == ENVIRON["LM_N"] ? 0 : 1) }' "$2"
 }
 has_text() { line_matches "$1" "$2"; }
 lacks_text() { ! line_matches "$1" "$2"; }
