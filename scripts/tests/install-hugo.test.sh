@@ -1399,7 +1399,7 @@ t "--force reinstall keeps the requested version" hugo_version_has "$BIN/hugo" '
 # v0.103.0, Solaris at v0.120.0); Linux/macOS/Windows keep the ancient 0.16.
 case "$(uname -s)" in
   SunOS) OLD_VER='0.120.0' ;;
-  FreeBSD|OpenBSD|NetBSD|DragonFly|GhostBSD|MidnightBSD) OLD_VER='0.103.0' ;;
+  FreeBSD|OpenBSD|NetBSD|DragonFly|GhostBSD|MidnightBSD) OLD_VER='0.140.0' ;;
   *) OLD_VER='0.16' ;;
 esac
 BIN_OLD="$WORK/bin-$OLD_VER"

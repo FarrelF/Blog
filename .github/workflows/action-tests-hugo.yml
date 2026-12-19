@@ -755,10 +755,15 @@ jobs:
           cache-after-prepare: true
           sync-time: true
           prepare: |
-            pkgutil -y -i curl unzip ggrep bash || pkg install -y curl unzip bash || true
+            pkgutil -y -i curl || true
+            pkgutil -y -i unzip || true
+            pkgutil -y -i ggrep || true
+            pkgutil -y -i bash || true
           run: |
             mkdir -p /tmp/gnu-bin
-            ln -sf /opt/csw/bin/ggrep /tmp/gnu-bin/grep 2>/dev/null || true
+            [ -x /opt/csw/bin/ggrep ] && ln -sf /opt/csw/bin/ggrep /tmp/gnu-bin/grep || true
+            ls -l /tmp/gnu-bin/ || true
+            grep --version 2>&1 | head -n 1 || true
             PATH="/tmp/gnu-bin:$PATH" sh scripts/tests/install-hugo.test.sh
   vm-omnios:
     name: Hugo / OmniOS (VM)
@@ -801,7 +806,7 @@ jobs:
           sync-time: true
           run: |
             rc=0
-            out=$(            ) || rc=$?
+            out=$(sh scripts/install-hugo.sh --version 0.170.1 --install-dir "$HOME/vm-refusal-bin" --yes 2>&1) || rc=$?
             printf '%s\n' "$out"
             test "$rc" -ne 0
             case "$out" in
@@ -827,7 +832,7 @@ jobs:
           sync-time: true
           run: |
             rc=0
-            out=$(            ) || rc=$?
+            out=$(sh scripts/install-hugo.sh --version 0.170.1 --install-dir "$HOME/vm-refusal-bin" --yes 2>&1) || rc=$?
             printf '%s\n' "$out"
             test "$rc" -ne 0
             case "$out" in

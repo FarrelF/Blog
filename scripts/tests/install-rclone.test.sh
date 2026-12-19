@@ -402,6 +402,16 @@ case "$(uname -m)" in
   *) EXPECT_ASSET_ARCH='amd64' ;;
 esac
 
+# The fixture builder/server need a Python 3 interpreter; BSD package names
+# differ (python313 on NetBSD, python3 elsewhere), so resolve it once here.
+PYTHON_BIN=''
+for _py in python3 python3.13 python3.12 python3.11 python3.10; do
+  if command -v "$_py" >/dev/null 2>&1; then
+    PYTHON_BIN=$_py
+    break
+  fi
+done
+
 # ---------------------------------------------------------------------------
 # Help and argument validation (no network)
 # ---------------------------------------------------------------------------
@@ -554,7 +564,7 @@ fi
 # ---------------------------------------------------------------------------
 
 FIXTURE_OK=0
-if command -v python3 >/dev/null 2>&1; then
+if [ -n "$PYTHON_BIN" ]; then
   FIX_ROOT="$WORK/fixture-root"
   FIX_BUILD="$WORK/fixture-build"
   mkdir -p "$FIX_ROOT/v9.9.9" "$FIX_ROOT/rclone/rclone/releases/download/v9.9.9" \
@@ -594,7 +604,7 @@ esac
 EOF
   printf '%s\n' '.TH RCLONE 1' '.SH NAME' 'rclone - dummy fixture manpage' > "$FIX_BUILD/rclone.1"
   FIX_ASSET="rclone-v9.9.9-${EXPECT_ASSET_OS}-${EXPECT_ASSET_ARCH}.zip"
-  if python3 - "$FIX_BUILD" "$WORK/$FIX_ASSET" <<'PYEOF'
+  if "$PYTHON_BIN" - "$FIX_BUILD" "$WORK/$FIX_ASSET" <<'PYEOF'
 import pathlib, sys, zipfile
 build = pathlib.Path(sys.argv[1])
 zip_path = sys.argv[2]
@@ -635,8 +645,8 @@ fi
 
 PORT=''
 if [ "$FIXTURE_OK" -eq 1 ]; then
-  PORT=$(python3 -c 'import socket; s = socket.socket(); s.bind(("127.0.0.1", 0)); print(s.getsockname()[1]); s.close()')
-  python3 -m http.server "$PORT" --bind 127.0.0.1 --directory "$FIX_ROOT" \
+  PORT=$("$PYTHON_BIN" -c 'import socket; s = socket.socket(); s.bind(("127.0.0.1", 0)); print(s.getsockname()[1]); s.close()')
+  "$PYTHON_BIN" -m http.server "$PORT" --bind 127.0.0.1 --directory "$FIX_ROOT" \
     >"$WORK/http.log" 2>&1 &
   SERVER_PID=$!
   fix_try=0
@@ -760,6 +770,12 @@ printf '%s\n' "\$*" >> "$WORK/mandb.log"
 exit 0
 EOF
   chmod +x "$FAKE_MANDB_DIR/mandb"
+  cat > "$FAKE_MANDB_DIR/makewhatis" <<EOF
+#!/bin/sh
+printf 'makewhatis %s\n' "\$*" >> "$WORK/mandb.log"
+exit 0
+EOF
+  chmod +x "$FAKE_MANDB_DIR/makewhatis"
   run_cmd "$WORK/fix9.out" "$WORK/fix9.err" \
     env HOME="$WORK/home9" RUNNER_ARCH= PATH="$FAKE_MANDB_DIR:$PATH" \
     sh "$PATCHED" --version 9.9.9 --user --yes --no-completions
@@ -769,8 +785,8 @@ EOF
     env HOME="$WORK/home10" RUNNER_ARCH= PATH="$FAKE_MANDB_DIR:$PATH" \
     sh "$PATCHED" --version 9.9.9 --user --yes --no-completions --mandb
   t "--mandb install exits 0" rc_is "$RC" 0
-  t "--mandb runs a scoped mandb" has_text '^-c -p ' "$WORK/mandb.log"
-  t "--mandb note mentions scoped" has_text 'scoped mandb' "$WORK/fix10.err"
+  t "--mandb runs a scoped mandb" has_text '^(-c -p |makewhatis )' "$WORK/mandb.log"
+  t "--mandb note mentions scoped" has_text 'scoped (mandb|makewhatis)' "$WORK/fix10.err"
 
   # --- uninstall (fixture home1) ---
   run_cmd "$WORK/un1.out" "$WORK/un1.err" \

@@ -345,7 +345,7 @@ jobs:
           sync-time: true
           run: |
             rc=0
-            out=$(            ) || rc=$?
+            out=$(sh scripts/install-dart-sass.sh --version latest --install-dir "$HOME/vm-refusal-bin" --yes 2>&1) || rc=$?
             printf '%s\n' "$out"
             test "$rc" -ne 0
             case "$out" in
@@ -371,7 +371,7 @@ jobs:
           sync-time: true
           run: |
             rc=0
-            out=$(            ) || rc=$?
+            out=$(sh scripts/install-dart-sass.sh --version latest --install-dir "$HOME/vm-refusal-bin" --yes 2>&1) || rc=$?
             printf '%s\n' "$out"
             test "$rc" -ne 0
             case "$out" in
@@ -397,7 +397,7 @@ jobs:
           sync-time: true
           run: |
             rc=0
-            out=$(            ) || rc=$?
+            out=$(sh scripts/install-dart-sass.sh --version latest --install-dir "$HOME/vm-refusal-bin" --yes 2>&1) || rc=$?
             printf '%s\n' "$out"
             test "$rc" -ne 0
             case "$out" in
