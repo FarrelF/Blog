@@ -725,7 +725,7 @@ jobs:
           cache-after-prepare: true
           sync-time: true
           prepare: |
-            /usr/sbin/pkg_add -u curl unzip bash timeout
+            /usr/sbin/pkg_add -u curl unzip bash
           run: |
             rc=0
             KEEP=1 sh scripts/tests/install-hugo.test.sh "$GITHUB_WORKSPACE/scripts/install-hugo.sh" "$HOME/vm-suite-work" || rc=$?

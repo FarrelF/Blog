@@ -180,9 +180,10 @@ pty_link() {
 }
 
 # run_with_timeout SECONDS CMD... -- run CMD and fail if it overruns. Uses
-# timeout(1) or gtimeout(1) when present. BSD script(1) can lose the race
-# between PTY setup and typed input, so a hung prompt read must fail its
-# case instead of stalling the whole suite.
+# timeout(1) or gtimeout(1) when present; NetBSD ships neither in its default
+# package set, so fall back to a monitored background job killed with kill(1).
+# BSD script(1) can lose the race between PTY setup and typed input, so a
+# hung prompt read must fail its case instead of stalling the suite.
 run_with_timeout() {
   rwt_secs=$1
   shift
@@ -193,5 +194,19 @@ run_with_timeout() {
     gtimeout "$rwt_secs" "$@"
     return $?
   fi
-  "$@"
+  "$@" &
+  rwt_pid=$!
+  rwt_elapsed=0
+  while kill -0 "$rwt_pid" 2>/dev/null; do
+    if [ "$rwt_elapsed" -ge "$rwt_secs" ]; then
+      kill "$rwt_pid" 2>/dev/null || true
+      sleep 1
+      kill -9 "$rwt_pid" 2>/dev/null || true
+      wait "$rwt_pid" 2>/dev/null
+      return 124
+    fi
+    sleep 1
+    rwt_elapsed=$((rwt_elapsed + 1))
+  done
+  wait "$rwt_pid"
 }
