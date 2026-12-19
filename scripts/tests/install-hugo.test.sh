@@ -1503,15 +1503,25 @@ if pty_supported; then
     --uninstall --install-dir "$UH_BIN" --share-dir "$UH_SHARE"
   t "a piped uninstall asks on the terminal and can be declined" \
     rc_is "$PIPE_PTY_RC" 0
+  # BSD script(1) may return before its final output is flushed to the
+  # capture files; give it a brief moment, then accept the note on either
+  # stream or in the combined capture.
+  sleep 2
   cat "$WORK/x1-pty.out" "$WORK/x1-pty.err" > "$WORK/x1-pty.both"
-  # BSD script(1) may merge or split the terminal streams; accept the note
-  # on either stream or in the combined capture.
   if contains_text 'uninstall cancelled' "$WORK/x1-pty.both" \
     || contains_text 'uninstall cancelled' "$WORK/x1-pty.out" \
     || contains_text 'uninstall cancelled' "$WORK/x1-pty.err"; then
     t "declined piped uninstall is reported" true
   else
-    t "declined piped uninstall is reported" false
+    sleep 3
+    cat "$WORK/x1-pty.out" "$WORK/x1-pty.err" > "$WORK/x1-pty.both"
+    if contains_text 'uninstall cancelled' "$WORK/x1-pty.both" \
+      || contains_text 'uninstall cancelled' "$WORK/x1-pty.out" \
+      || contains_text 'uninstall cancelled' "$WORK/x1-pty.err"; then
+      t "declined piped uninstall is reported" true
+    else
+      t "declined piped uninstall is reported" false
+    fi
   fi
   t "the declined piped uninstall keeps the binary" has_file "$UH_BIN/hugo"
 fi

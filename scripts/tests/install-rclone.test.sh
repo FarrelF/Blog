@@ -807,9 +807,17 @@ fi
     t "piped uninstall asks on the terminal and can be declined" rc_is "$PIPE_PTY_RC" 0
     cat "$WORK/pipe-un.out" "$WORK/pipe-un.err" > "$WORK/pipe-un.both"
     # BSD script(1) may route the prompt to either stream; the combined
-    # capture plus the installer log cover both.
+    # capture plus the installer log cover both. It may also return before
+    # flushing its final output, so retry once after a brief wait.
     cat "$WORK/pipe-un.both" "$WORK/home-pipe/.local/share/rclone/install.log" >> "$WORK/pipe-un.both" 2>/dev/null || true
-  t "declined piped uninstall is reported" contains_text 'uninstall cancelled' "$WORK/pipe-un.both"
+    if contains_text 'uninstall cancelled' "$WORK/pipe-un.both"; then
+      t "declined piped uninstall is reported" true
+    else
+      sleep 3
+      cat "$WORK/pipe-un.out" "$WORK/pipe-un.err" > "$WORK/pipe-un.both"
+      cat "$WORK/home-pipe/.local/share/rclone/install.log" >> "$WORK/pipe-un.both" 2>/dev/null || true
+      t "declined piped uninstall is reported" contains_text 'uninstall cancelled' "$WORK/pipe-un.both"
+    fi
     t "declined piped uninstall keeps the binary" has_file "$WORK/home-pipe/.local/bin/rclone"
   else
     skip "PTY piped uninstall decline (script(1) unavailable)"

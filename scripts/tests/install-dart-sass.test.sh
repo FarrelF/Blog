@@ -1223,8 +1223,14 @@ if pty_supported; then
     --uninstall --install-dir "$UBIN"
   t "a piped uninstall asks on the terminal and can be declined" \
     rc_is "$PIPE_PTY_RC" 0
-  t "the declined piped uninstall is reported" \
-    contains_text 'uninstall cancelled' "$WORK/x1-pty.out"
+  # BSD script(1) may return before flushing its final output; retry once.
+  if contains_text 'uninstall cancelled' "$WORK/x1-pty.out"; then
+    t "the declined piped uninstall is reported" true
+  else
+    sleep 3
+    t "the declined piped uninstall is reported" \
+      contains_text 'uninstall cancelled' "$WORK/x1-pty.out"
+  fi
   t "the declined piped uninstall keeps the payload" \
     has_file "$UBIN/.dart-sass/sass"
 fi
