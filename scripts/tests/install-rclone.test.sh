@@ -382,6 +382,26 @@ printf '  system : %s %s\n' "$(uname -s)" "$(uname -m)"
 printf '  sh     : %s\n' "$(readlink -f /bin/sh 2>/dev/null || printf /bin/sh)"
 printf '  shells : %s\n\n' "${DETECTED:-none}"
 
+# Expected asset OS/arch tokens for the host, so dry-run and fixture
+# assertions follow the real host instead of assuming Linux.
+case "$(uname -s)" in
+  Linux) EXPECT_ASSET_OS='linux' ;;
+  Darwin) EXPECT_ASSET_OS='osx' ;;
+  FreeBSD) EXPECT_ASSET_OS='freebsd' ;;
+  OpenBSD) EXPECT_ASSET_OS='openbsd' ;;
+  NetBSD) EXPECT_ASSET_OS='netbsd' ;;
+  DragonFly) EXPECT_ASSET_OS='dragonfly' ;;
+  SunOS) EXPECT_ASSET_OS='solaris' ;;
+  MINGW*|MSYS*|CYGWIN*) EXPECT_ASSET_OS='windows' ;;
+  *) EXPECT_ASSET_OS='linux' ;;
+esac
+case "$(uname -m)" in
+  x86_64|amd64) EXPECT_ASSET_ARCH='amd64' ;;
+  aarch64|arm64) EXPECT_ASSET_ARCH='arm64' ;;
+  i386|i486|i586|i686|x86) EXPECT_ASSET_ARCH='386' ;;
+  *) EXPECT_ASSET_ARCH='amd64' ;;
+esac
+
 # ---------------------------------------------------------------------------
 # Help and argument validation (no network)
 # ---------------------------------------------------------------------------
@@ -438,18 +458,18 @@ if net_ok; then
   run_rclone "$WORK/dry.out" "$WORK/dry.err" --dry-run --version 1.76.1 --user --no-man --no-completions
   t "pinned dry-run exits 0" rc_is "$RH_RC" 0
   t "pinned dry-run reports the version" has_line 'version=1.76.1' "$WORK/dry.out"
-  t "pinned dry-run reports the asset" has_line 'asset=rclone-v1.76.1-linux-amd64.zip' "$WORK/dry.out"
-  t "pinned dry-run reports the GitHub URL" has_text 'github.com/rclone/rclone/releases/download/v1.76.1/rclone-v1.76.1-linux-amd64.zip' "$WORK/dry.out"
+  t "pinned dry-run reports the asset" has_line "asset=rclone-v1.76.1-${EXPECT_ASSET_OS}-${EXPECT_ASSET_ARCH}.zip" "$WORK/dry.out"
+  t "pinned dry-run reports the GitHub URL" has_text "github.com/rclone/rclone/releases/download/v1.76.1/rclone-v1.76.1-${EXPECT_ASSET_OS}-${EXPECT_ASSET_ARCH}.zip" "$WORK/dry.out"
   t "--user targets the per-user bin directory" has_line "install_dir=$HOME/.local/bin" "$WORK/dry.out"
   t "--user disables escalation" has_line 'escalation=none' "$WORK/dry.out"
 
   run_rclone "$WORK/dry-old.out" "$WORK/dry-old.err" --dry-run --version 0.96 --user --no-man --no-completions
   t "oldest version dry-run exits 0" rc_is "$RH_RC" 0
-  t "oldest version resolves its asset" has_line 'asset=rclone-v0.96-linux-amd64.zip' "$WORK/dry-old.out"
+  t "oldest version resolves its asset" has_line "asset=rclone-v0.96-${EXPECT_ASSET_OS}-${EXPECT_ASSET_ARCH}.zip" "$WORK/dry-old.out"
 
   run_rclone "$WORK/dry-140.out" "$WORK/dry-140.err" --dry-run --version 1.40 --user --no-man --no-completions
   t "v1.40 dry-run exits 0" rc_is "$RH_RC" 0
-  t "v1.40 resolves its asset" has_line 'asset=rclone-v1.40-linux-amd64.zip' "$WORK/dry-140.out"
+  t "v1.40 resolves its asset" has_line "asset=rclone-v1.40-${EXPECT_ASSET_OS}-${EXPECT_ASSET_ARCH}.zip" "$WORK/dry-140.out"
 
   run_rclone "$WORK/dry-latest.out" "$WORK/dry-latest.err" --dry-run --user --no-man --no-completions
   t "latest dry-run exits 0" rc_is "$RH_RC" 0
@@ -457,7 +477,7 @@ if net_ok; then
 
   run_rclone "$WORK/dry-beta.out" "$WORK/dry-beta.err" --dry-run --beta --user --no-man --no-completions
   t "beta dry-run exits 0" rc_is "$RH_RC" 0
-  t "beta dry-run reports the rolling asset" has_line 'asset=rclone-beta-latest-linux-amd64.zip' "$WORK/dry-beta.out"
+  t "beta dry-run reports the rolling asset" has_line "asset=rclone-beta-latest-${EXPECT_ASSET_OS}-${EXPECT_ASSET_ARCH}.zip" "$WORK/dry-beta.out"
   t "beta dry-run reports a beta version" has_text '^version=.*-beta\.' "$WORK/dry-beta.out"
 
   run_rclone "$WORK/printenv.out" "$WORK/printenv.err" --print-env --dry-run --version 1.76.1 --user --no-man --no-completions
@@ -573,7 +593,8 @@ case "${1:-}" in
 esac
 EOF
   printf '%s\n' '.TH RCLONE 1' '.SH NAME' 'rclone - dummy fixture manpage' > "$FIX_BUILD/rclone.1"
-  if python3 - "$FIX_BUILD" "$WORK/rclone-v9.9.9-linux-amd64.zip" <<'PYEOF'
+  FIX_ASSET="rclone-v9.9.9-${EXPECT_ASSET_OS}-${EXPECT_ASSET_ARCH}.zip"
+  if python3 - "$FIX_BUILD" "$WORK/$FIX_ASSET" <<'PYEOF'
 import pathlib, sys, zipfile
 build = pathlib.Path(sys.argv[1])
 zip_path = sys.argv[2]
@@ -587,24 +608,24 @@ with zipfile.ZipFile(zip_path, "w", zipfile.ZIP_DEFLATED) as z:
     z.writestr("rclone-v9.9.9-linux-amd64/README.txt", "dummy fixture\n")
 PYEOF
   then
-    FIX_ZIP_HASH="$(hash_of "$WORK/rclone-v9.9.9-linux-amd64.zip")"
-    cp "$WORK/rclone-v9.9.9-linux-amd64.zip" "$FIX_ROOT/v9.9.9/rclone-v9.9.9-linux-amd64.zip"
-    cp "$WORK/rclone-v9.9.9-linux-amd64.zip" "$FIX_ROOT/rclone/rclone/releases/download/v9.9.9/rclone-v9.9.9-linux-amd64.zip"
-    cp "$WORK/rclone-v9.9.9-linux-amd64.zip" "$FIX_ROOT/v9.9.8/rclone-v9.9.8-linux-amd64.zip"
-    cp "$WORK/rclone-v9.9.9-linux-amd64.zip" "$FIX_ROOT/rclone/rclone/releases/download/v9.9.8/rclone-v9.9.8-linux-amd64.zip"
-    cp "$WORK/rclone-v9.9.9-linux-amd64.zip" "$FIX_ROOT/beta/rclone-beta-latest-linux-amd64.zip"
+    FIX_ZIP_HASH="$(hash_of "$WORK/$FIX_ASSET")"
+    cp "$WORK/$FIX_ASSET" "$FIX_ROOT/v9.9.9/$FIX_ASSET"
+    cp "$WORK/$FIX_ASSET" "$FIX_ROOT/rclone/rclone/releases/download/v9.9.9/$FIX_ASSET"
+    cp "$WORK/$FIX_ASSET" "$FIX_ROOT/v9.9.8/rclone-v9.9.8-${EXPECT_ASSET_OS}-${EXPECT_ASSET_ARCH}.zip"
+    cp "$WORK/$FIX_ASSET" "$FIX_ROOT/rclone/rclone/releases/download/v9.9.8/rclone-v9.9.8-${EXPECT_ASSET_OS}-${EXPECT_ASSET_ARCH}.zip"
+    cp "$WORK/$FIX_ASSET" "$FIX_ROOT/beta/rclone-beta-latest-${EXPECT_ASSET_OS}-${EXPECT_ASSET_ARCH}.zip"
     printf '%s\n' 'rclone v9.9.9-beta.1.abc1234' > "$FIX_ROOT/beta/version.txt"
     for d in "$FIX_ROOT/v9.9.9" "$FIX_ROOT/rclone/rclone/releases/download/v9.9.9"; do
       {
         printf '%s\n' '-----BEGIN PGP SIGNED MESSAGE-----' 'Hash: SHA256' ''
-        printf '%s  %s\n' "$FIX_ZIP_HASH" 'rclone-v9.9.9-linux-amd64.zip'
+        printf '%s  %s\n' "$FIX_ZIP_HASH" "$FIX_ASSET"
         printf '%s\n' '-----BEGIN PGP SIGNATURE-----' '' 'dummy-signature' '-----END PGP SIGNATURE-----'
       } > "$d/SHA256SUMS"
     done
     for d in "$FIX_ROOT/v9.9.8" "$FIX_ROOT/rclone/rclone/releases/download/v9.9.8"; do
       {
         printf '%s\n' '-----BEGIN PGP SIGNED MESSAGE-----' 'Hash: SHA256' ''
-        printf '%s  %s\n' '0000000000000000000000000000000000000000000000000000000000000000' 'rclone-v9.9.8-linux-amd64.zip'
+        printf '%s  %s\n' '0000000000000000000000000000000000000000000000000000000000000000' "rclone-v9.9.8-${EXPECT_ASSET_OS}-${EXPECT_ASSET_ARCH}.zip"
         printf '%s\n' '-----BEGIN PGP SIGNATURE-----' '' 'dummy-signature' '-----END PGP SIGNATURE-----'
       } > "$d/SHA256SUMS"
     done
@@ -626,7 +647,7 @@ if [ "$FIXTURE_OK" -eq 1 ]; then
     fix_try=$((fix_try + 1))
     sleep 0.2 2>/dev/null || sleep 1
   done
-  if ! curl -fsS -o /dev/null "http://127.0.0.1:${PORT}/v9.9.9/rclone-v9.9.9-linux-amd64.zip" 2>/dev/null; then
+  if ! curl -fsS -o /dev/null "http://127.0.0.1:${PORT}/v9.9.9/$FIX_ASSET" 2>/dev/null; then
     FIXTURE_OK=0
     printf 'fixture server did not come up; log follows\n' >&2
     cat "$WORK/http.log" >&2 2>/dev/null || true

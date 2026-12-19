@@ -344,8 +344,8 @@ jobs:
           envs: 'GITHUB_TOKEN'
           sync-time: true
           run: |
-            out=$(sh scripts/install-dart-sass.sh --version latest --install-dir "$HOME/vm-refusal-bin" --yes 2>&1)
-            rc=$?
+            rc=0
+            out=$(            ) || rc=$?
             printf '%s\n' "$out"
             test "$rc" -ne 0
             case "$out" in
@@ -370,8 +370,8 @@ jobs:
           envs: 'GITHUB_TOKEN'
           sync-time: true
           run: |
-            out=$(sh scripts/install-dart-sass.sh --version latest --install-dir "$HOME/vm-refusal-bin" --yes 2>&1)
-            rc=$?
+            rc=0
+            out=$(            ) || rc=$?
             printf '%s\n' "$out"
             test "$rc" -ne 0
             case "$out" in
@@ -396,8 +396,8 @@ jobs:
           envs: 'GITHUB_TOKEN'
           sync-time: true
           run: |
-            out=$(sh scripts/install-dart-sass.sh --version latest --install-dir "$HOME/vm-refusal-bin" --yes 2>&1)
-            rc=$?
+            rc=0
+            out=$(            ) || rc=$?
             printf '%s\n' "$out"
             test "$rc" -ne 0
             case "$out" in

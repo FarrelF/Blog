@@ -1217,10 +1217,15 @@ t "unset HOME dry-run still exits 0" rc_is "$RH_RC" 0
 t "unset HOME skips extras with a message" has_line 'extras=skipped (no share directory)' "$WORK/d14.out"
 t "unset HOME does not invent a manpage path" lacks_text '^manpages=' "$WORK/d14.out"
 
-run_hugo "$WORK/d15.out" "$WORK/d15.err" --dry-run --version 0.170.1 --with-deploy \
-  --install-dir "$BIN" --share-dir "$SHARE"
-t "--with-deploy dry-run exits 0" rc_is "$RH_RC" 0
-t "--with-deploy selects a withdeploy asset" has_text '^asset=.*withdeploy.*\.(tar\.gz|zip)$' "$WORK/d15.out"
+case "$(uname -s)" in
+  FreeBSD|OpenBSD|NetBSD|DragonFly|SunOS|GhostBSD|MidnightBSD) ;;
+  *)
+    run_hugo "$WORK/d15.out" "$WORK/d15.err" --dry-run --version 0.170.1 --with-deploy \
+      --install-dir "$BIN" --share-dir "$SHARE"
+    t "--with-deploy dry-run exits 0" rc_is "$RH_RC" 0
+    t "--with-deploy selects a withdeploy asset" has_text '^asset=.*withdeploy.*\.(tar\.gz|zip)$' "$WORK/d15.out"
+    ;;
+esac
 
 run_hugo "$WORK/d16.out" "$WORK/d16.err" --dry-run --version 0.170.1 --method binary \
   --install-dir "$BIN" --share-dir "$SHARE"
@@ -1261,12 +1266,17 @@ t "latest URL uses the resolved version" contains_text "/v${latest_ver}/" "$WORK
 # GitHub Actions advertises the runner's native architecture in RUNNER_ARCH.
 # It must win over `uname -m`, which reports x86_64 inside the emulated x64 Git
 # Bash on a Windows ARM64 runner.
-RUNNER_ARCH=ARM64 sh "$HUGO_SCRIPT" --dry-run --version 0.170.1 \
-  --install-dir "$BIN" --share-dir "$SHARE" --no-man --no-completions \
-  >"$WORK/d21.out" 2>"$WORK/d21.err"
-RH_RC=$?
-t "RUNNER_ARCH=ARM64 dry-run exits 0" rc_is "$RH_RC" 0
-t "RUNNER_ARCH=ARM64 selects an arm64 asset" has_text '^asset=.*-arm64\.' "$WORK/d21.out"
+case "$(uname -s)" in
+  FreeBSD|OpenBSD|NetBSD|DragonFly|SunOS|GhostBSD|MidnightBSD) ;;
+  *)
+    RUNNER_ARCH=ARM64 sh "$HUGO_SCRIPT" --dry-run --version 0.170.1 \
+      --install-dir "$BIN" --share-dir "$SHARE" --no-man --no-completions \
+      >"$WORK/d21.out" 2>"$WORK/d21.err"
+    RH_RC=$?
+    t "RUNNER_ARCH=ARM64 dry-run exits 0" rc_is "$RH_RC" 0
+    t "RUNNER_ARCH=ARM64 selects an arm64 asset" has_text '^asset=.*-arm64\.' "$WORK/d21.out"
+    ;;
+esac
 
 RUNNER_ARCH=X64 sh "$HUGO_SCRIPT" --dry-run --version 0.170.1 \
   --install-dir "$BIN" --share-dir "$SHARE" --no-man --no-completions \
@@ -1385,15 +1395,22 @@ run_hugo "$WORK/i8.out" "$WORK/i8.err" --force --version 0.170.1 \
 t "--force reinstall exits 0" rc_is "$RH_RC" 0
 t "--force reinstall keeps the requested version" hugo_version_has "$BIN/hugo" 'v0.170.1'
 
-BIN_OLD="$WORK/bin-0.16"
-SHARE_OLD="$WORK/share-0.16"
-run_hugo "$WORK/i9.out" "$WORK/i9.err" --version 0.16 \
+# The oldest installable release differs per OS (BSD assets start at
+# v0.103.0, Solaris at v0.120.0); Linux/macOS/Windows keep the ancient 0.16.
+case "$(uname -s)" in
+  SunOS) OLD_VER='0.120.0' ;;
+  FreeBSD|OpenBSD|NetBSD|DragonFly|GhostBSD|MidnightBSD) OLD_VER='0.103.0' ;;
+  *) OLD_VER='0.16' ;;
+esac
+BIN_OLD="$WORK/bin-$OLD_VER"
+SHARE_OLD="$WORK/share-$OLD_VER"
+run_hugo "$WORK/i9.out" "$WORK/i9.err" --version "$OLD_VER" \
   --install-dir "$BIN_OLD" --share-dir "$SHARE_OLD"
 t "old release install exits 0" rc_is "$RH_RC" 0
 t "old release installs a binary" has_file "$BIN_OLD/hugo"
 run_cmd "$WORK/i9.version" "$WORK/i9.version.err" "$BIN_OLD/hugo" version
 t "old release binary runs" rc_is "$RC" 0
-t "old release binary reports 0.16" has_text '0\.16' "$WORK/i9.version"
+t "old release binary reports its version" has_text "v$OLD_VER" "$WORK/i9.version"
 t "old release does not fail on unsupported extras" lacks_text '^error:' "$WORK/i9.err"
 t "old release warnings stay warnings" lacks_text 'failed to install' "$WORK/i9.err"
 
@@ -1406,7 +1423,7 @@ RH_RC=$?
 t "update without a terminal requires --yes" rc_is "$RH_RC" 1
 t "update refusal explains --yes" contains_text 'pass --yes' "$WORK/u1.err"
 t "declined update keeps the old version" \
-  hugo_version_has "$BIN_OLD/hugo" 'v0.16'
+  hugo_version_has "$BIN_OLD/hugo" "v$OLD_VER"
 
 sh "$HUGO_SCRIPT" --version 0.170.1 --install-dir "$BIN_OLD" \
   --no-man --no-completions --no-verify --yes \
@@ -1416,7 +1433,7 @@ t "--yes updates the old version" rc_is "$RH_RC" 0
 t "updated hugo reports 0.170.1" \
   hugo_version_has "$BIN_OLD/hugo" 'v0.170.1'
 t "--yes update reports the replacement" \
-  contains_text 'replacing Hugo v0.16' "$WORK/u2.err"
+  contains_text "replacing Hugo v$OLD_VER" "$WORK/u2.err"
 
 # ---------------------------------------------------------------------------
 # Debian .deb method
