@@ -1925,13 +1925,33 @@ write_github_output() {
   printf '%s=%s\n' "$1" "$2" >> "${GITHUB_OUTPUT}"
 }
 
+# path_contains ENTRY -- true when ENTRY is an exact colon-separated
+# component of PATH. Pure shell: BSD/Solaris grep(1) has no -F/-x.
+path_contains() {
+  _pc_rest=${PATH:-}
+  while [ -n "${_pc_rest}" ]; do
+    case "${_pc_rest}" in
+      *:*)
+        _pc_cur=${_pc_rest%%:*}
+        _pc_rest=${_pc_rest#*:}
+        ;;
+      *)
+        _pc_cur=${_pc_rest}
+        _pc_rest=
+        ;;
+    esac
+    [ "${_pc_cur}" = "$1" ] && return 0
+  done
+  return 1
+}
+
 write_github_path() {
   [ -n "${GITHUB_PATH:-}" ] || return 0
   ds_path_entry="$1"
   if [ "${OS_NAME}" = 'windows' ]; then
     ds_path_entry="$(cygpath -w "${ds_path_entry}")"
   fi
-  if ! printf '%s' "${PATH:-}" | tr ':' '\n' | grep -Fqx "$1"; then
+  if ! path_contains "$1"; then
     printf '%s\n' "${ds_path_entry}" >> "${GITHUB_PATH}"
   fi
 }
@@ -1964,7 +1984,7 @@ layout_ok() {
 # finish -- print outputs/env and exit successfully
 finish() {
   if [ "${PRINT_ENV}" -eq 0 ] && [ "${PRINT_PATH}" -eq 0 ]; then
-    if ! printf '%s' "${PATH:-}" | tr ':' '\n' | grep -Fqx "${INSTALL_DIR}"; then
+    if ! path_contains "${INSTALL_DIR}"; then
       note "${INSTALL_DIR} is not on PATH; add it to your shell profile:"
       if [ "${OS_NAME}" = 'windows' ]; then
         note "  setx PATH \"%PATH%;$(cygpath -w "${INSTALL_DIR}" 2>/dev/null || printf '%s' "${INSTALL_DIR}")\""
@@ -2094,6 +2114,9 @@ cleanup() {
     cat >/dev/null 2>&1 || true
   fi
   if [ -n "${WORK_DIR:-}" ] && [ -d "${WORK_DIR}" ]; then
+    # The main flow cd's into WORK_DIR; some rm(1) implementations (Solaris)
+    # refuse to remove an ancestor of the current directory.
+    cd / >/dev/null 2>&1 || true
     rm -rf "${WORK_DIR}"
   fi
   if [ -n "${PROMPT_FD:-}" ]; then

@@ -243,6 +243,19 @@ normalize_completions() {
     | sed 's/ *$//'
 }
 
+# shells_file_contains SHELL -- true when /etc/shells lists a path whose
+# basename is SHELL. Pure shell: BSD/Solaris grep(1) has no -E.
+shells_file_contains() {
+  while IFS= read -r _sfc_line || [ -n "${_sfc_line}" ]; do
+    _sfc_trim=$(printf '%s' "${_sfc_line}" | tr -d ' \t')
+    case "${_sfc_trim}" in
+      \#*) continue ;;
+      */"$1") return 0 ;;
+    esac
+  done < /etc/shells
+  return 1
+}
+
 # completion_shell_available SHELL -- true when SHELL is installed. command -v
 # covers the normal case. /etc/shells also catches login shells that are not on
 # PATH, and PowerShell answers to "powershell", "powershell.exe", or "pwsh".
@@ -256,7 +269,7 @@ completion_shell_available() {
     bash | fish | zsh)
       command -v "$1" >/dev/null 2>&1 && return 0
       [ -r /etc/shells ] \
-        && grep -Eq "^[[:space:]]*/[^[:space:]]*/${1}[[:space:]]*$" /etc/shells
+        && shells_file_contains "$1"
       ;;
     *)
       return 1
@@ -2035,7 +2048,7 @@ default_install_dir() {
 
 # detect_kind FILE -- gzip | zip | pkg | raw
 read_magic() {
-  dd if="$1" bs=1 count=4 2>/dev/null | od -An -tx1 | tr -d ' \n'
+  dd if="$1" bs=1 count=4 2>/dev/null | od -An -tx1 | tr -d ' \t\r\n' | tr '[:upper:]' '[:lower:]'
 }
 detect_kind() {
   case "$(read_magic "$1")" in
@@ -2626,13 +2639,33 @@ write_github_output() {
 }
 
 # write_github_path DIR -- append DIR to GITHUB_PATH in the native format
+# path_contains ENTRY -- true when ENTRY is an exact colon-separated
+# component of PATH. Pure shell: BSD/Solaris grep(1) has no -F/-x.
+path_contains() {
+  _pc_rest=${PATH:-}
+  while [ -n "${_pc_rest}" ]; do
+    case "${_pc_rest}" in
+      *:*)
+        _pc_cur=${_pc_rest%%:*}
+        _pc_rest=${_pc_rest#*:}
+        ;;
+      *)
+        _pc_cur=${_pc_rest}
+        _pc_rest=
+        ;;
+    esac
+    [ "${_pc_cur}" = "$1" ] && return 0
+  done
+  return 1
+}
+
 write_github_path() {
   [ -n "${GITHUB_PATH:-}" ] || return 0
   hugo_path_entry="$1"
   if [ "${GO_OS}" = 'windows' ]; then
     hugo_path_entry="$(cygpath -w "${hugo_path_entry}")"
   fi
-  if ! printf '%s' "${PATH:-}" | tr ':' '\n' | grep -Fqx "${1}"; then
+  if ! path_contains "${1}"; then
     printf '%s\n' "${hugo_path_entry}" >> "${GITHUB_PATH}"
   fi
 }
@@ -2641,7 +2674,7 @@ write_github_path() {
 finish() {
   [ "${EXTRAS_DONE}" -eq 1 ] || install_extras || true
   if [ "${PRINT_ENV}" -eq 0 ] && [ "${PRINT_PATH}" -eq 0 ]; then
-    if ! printf '%s' "${PATH:-}" | tr ':' '\n' | grep -Fqx "${INSTALL_DIR}"; then
+    if ! path_contains "${INSTALL_DIR}"; then
       note "${INSTALL_DIR} is not on PATH; add it to your shell profile:"
       if [ "${GO_OS}" = 'windows' ]; then
         note "  setx PATH \"%PATH%;$(cygpath -w "${INSTALL_DIR}" 2>/dev/null || printf '%s' "${INSTALL_DIR}")\""
@@ -2703,6 +2736,9 @@ cleanup() {
     exec 3<&-
   fi
   if [ -n "${WORK_DIR:-}" ] && [ -d "${WORK_DIR}" ]; then
+    # The main flow cd's into WORK_DIR; some rm(1) implementations (Solaris)
+    # refuse to remove an ancestor of the current directory.
+    cd / >/dev/null 2>&1 || true
     rm -rf "${WORK_DIR}"
   fi
   if [ -n "${EXTRAS_TMP:-}" ] && [ -d "${EXTRAS_TMP}" ]; then

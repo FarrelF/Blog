@@ -54,7 +54,9 @@ jobs:
           cache-after-prepare: true
           sync-time: true
           prepare: |
-            pkg_add curl unzip
+            # p7zip provides the 7z binary the installers accept; the plain
+            # "unzip" package name is ambiguous on OpenBSD (unzip vs unzip-iconv).
+            pkg_add curl p7zip
           run: |
             sh scripts/tests/vm-trial.sh
 

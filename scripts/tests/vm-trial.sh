@@ -88,6 +88,7 @@ if [ "$HUGO_SUPPORTED" -eq 1 ]; then
     bad "hugo --print-path printed '$hugo_path', expected '$hugo_bin'"
   fi
 
+  hugo_ok=0
   if sh "$HUGO_SCRIPT" --version "$HUGO_VER" --install-dir "$hugo_bin" \
       --share-dir "$hugo_share" --yes >"$WORK/hugo-install.log" 2>&1; then
     ok 'hugo pinned install exits 0'
@@ -99,6 +100,7 @@ if [ "$HUGO_SUPPORTED" -eq 1 ]; then
   if [ -x "$hugo_bin/hugo" ]; then
     hugo_line=$("$hugo_bin/hugo" version 2>/dev/null | head -n 1)
     if contains "$hugo_line" "$HUGO_VER"; then
+      hugo_ok=1
       ok "hugo version runs and reports $HUGO_VER"
     else
       bad "hugo version printed '$hugo_line'"
@@ -115,7 +117,9 @@ if [ "$HUGO_SUPPORTED" -eq 1 ]; then
     note 'hugo manpage skipped (gzip not available in guest)'
   fi
 
-  if sh "$HUGO_SCRIPT" --uninstall --yes --install-dir "$hugo_bin" \
+  if [ "$hugo_ok" -ne 1 ]; then
+    note 'hugo uninstall assert skipped (install already failed)'
+  elif sh "$HUGO_SCRIPT" --uninstall --yes --install-dir "$hugo_bin" \
       --share-dir "$hugo_share" >"$WORK/hugo-uninstall.log" 2>&1 \
       && [ ! -e "$hugo_bin/hugo" ]; then
     ok 'hugo uninstall removes the binary'
@@ -138,14 +142,22 @@ if [ "$RCLONE_SUPPORTED" -eq 1 ]; then
   else
     bad "rclone --print-path printed '$rclone_path', expected '$rclone_bin'"
   fi
-  if sh "$RCLONE_SCRIPT" --dry-run --version "$RCLONE_VER" \
-      --install-dir "$rclone_bin" --print-env 2>/dev/null \
-      | grep -qx "RCLONE_DIR=$rclone_bin"; then
+  sh "$RCLONE_SCRIPT" --dry-run --version "$RCLONE_VER" \
+      --install-dir "$rclone_bin" --print-env >"$WORK/rclone-print-env.txt" 2>/dev/null
+  rclone_env_ok=0
+  while IFS= read -r _env_line || [ -n "${_env_line}" ]; do
+    if [ "${_env_line}" = "RCLONE_DIR=$rclone_bin" ]; then
+      rclone_env_ok=1
+    fi
+  done < "$WORK/rclone-print-env.txt"
+  if [ "$rclone_env_ok" -eq 1 ]; then
     ok 'rclone --print-env reports the same dir'
   else
     bad 'rclone --print-env RCLONE_DIR mismatch'
+    sed 's/^/    /' "$WORK/rclone-print-env.txt"
   fi
 
+  rclone_ok=0
   if sh "$RCLONE_SCRIPT" --version "$RCLONE_VER" --install-dir "$rclone_bin" \
       --share-dir "$rclone_share" --yes >"$WORK/rclone-install.log" 2>&1; then
     ok 'rclone pinned install exits 0'
@@ -157,6 +169,7 @@ if [ "$RCLONE_SUPPORTED" -eq 1 ]; then
   if [ -x "$rclone_bin/rclone" ]; then
     rclone_line=$(unset RCLONE_VERSION; "$rclone_bin/rclone" version 2>/dev/null | head -n 1)
     if contains "$rclone_line" "$RCLONE_VER"; then
+      rclone_ok=1
       ok "rclone version runs and reports $RCLONE_VER"
     else
       bad "rclone version printed '$rclone_line'"
@@ -171,7 +184,9 @@ if [ "$RCLONE_SUPPORTED" -eq 1 ]; then
     note 'rclone PowerShell completion not auto-detected in this guest (informational)'
   fi
 
-  if sh "$RCLONE_SCRIPT" --uninstall --yes --install-dir "$rclone_bin" \
+  if [ "$rclone_ok" -ne 1 ]; then
+    note 'rclone uninstall assert skipped (install already failed)'
+  elif sh "$RCLONE_SCRIPT" --uninstall --yes --install-dir "$rclone_bin" \
       --share-dir "$rclone_share" >"$WORK/rclone-uninstall.log" 2>&1 \
       && [ ! -e "$rclone_bin/rclone" ]; then
     ok 'rclone uninstall removes the binary'
