@@ -42,25 +42,21 @@ line_matches() {
 }
 
 # line_contains NEEDLE FILE -- true when any line contains NEEDLE literally.
+# Implemented with tr+awk index() instead of a read loop: NetBSD sh read(1)
+# stops early on CR-terminated PTY captures, which dropped the prompt line.
 line_contains() {
   [ -f "$2" ] || return 1
-  while IFS= read -r _lc_line || [ -n "${_lc_line}" ]; do
-    _lc_line=${_lc_line%"$(printf '\r')"}
-    case "${_lc_line}" in
-      *"$1"*) return 0 ;;
-    esac
-  done < "$2"
-  return 1
+  LC_NEEDLE=$1 export LC_NEEDLE
+  tr -d '\r' < "$2" \
+    | awk 'index($0, ENVIRON["LC_NEEDLE"]) { found=1 } END { exit(found ? 0 : 1) }'
 }
 
 # line_equals TEXT FILE -- true when any line equals TEXT exactly.
 line_equals() {
   [ -f "$2" ] || return 1
-  while IFS= read -r _le_line || [ -n "${_le_line}" ]; do
-    _le_line=${_le_line%"$(printf '\r')"}
-    [ "${_le_line}" = "$1" ] && return 0
-  done < "$2"
-  return 1
+  LE_TEXT=$1 export LE_TEXT
+  tr -d '\r' < "$2" \
+    | awk '$0 == ENVIRON["LE_TEXT"] { found=1 } END { exit(found ? 0 : 1) }'
 }
 
 # line_count_is REGEX FILE N -- true when exactly N lines match REGEX.
@@ -77,14 +73,9 @@ line_count_is() {
       return $?
       ;;
   esac
-  _lci_n=0
-  while IFS= read -r _lci_line || [ -n "${_lci_line}" ]; do
-    _lci_line=${_lci_line%"$(printf '\r')"}
-    case "${_lci_line}" in
-      *"$1"*) _lci_n=$((_lci_n + 1)) ;;
-    esac
-  done < "$2"
-  [ "$_lci_n" -eq "$3" ]
+  LC_NEEDLE=$1 LM_N=$3 export LC_NEEDLE LM_N
+  tr -d '\r' < "$2" \
+    | awk 'index($0, ENVIRON["LC_NEEDLE"]) { n++ } END { exit((n+0) == ENVIRON["LM_N"] ? 0 : 1) }'
 }
 
 # Case-insensitive literal containment, used for the shell-completion content
@@ -94,13 +85,9 @@ contains_text_i() {
   _cti_needle=$2
   [ -f "$_cti_file" ] || return 1
   _cti_pat=$(printf '%s' "$_cti_needle" | tr '[:upper:]' '[:lower:]')
-  while IFS= read -r _cti_line || [ -n "${_cti_line}" ]; do
-    _cti_low=$(printf '%s' "${_cti_line}" | tr '[:upper:]' '[:lower:]')
-    case "${_cti_low}" in
-      *"$_cti_pat"*) return 0 ;;
-    esac
-  done < "$_cti_file"
-  return 1
+  LC_NEEDLE="$_cti_pat" LC_I=1 export LC_NEEDLE
+  tr '[:upper:]' '[:lower:]' < "$_cti_file" | tr -d '\r' \
+    | awk 'index($0, ENVIRON["LC_NEEDLE"]) { found=1 } END { exit(found ? 0 : 1) }'
 }
 
 has_text() { line_matches "$1" "$2"; }
