@@ -146,6 +146,8 @@ jobs:
       - name: Checking out the Rclone installer
         uses: actions/checkout@v7
         with:
+          fetch-depth: 1
+          persist-credentials: false
           sparse-checkout: |
             .github/actions/setup-rclone
             scripts
@@ -182,6 +184,8 @@ jobs:
       - name: Checking out the Rclone installer
         uses: actions/checkout@v7
         with:
+          fetch-depth: 1
+          persist-credentials: false
           sparse-checkout: |
             .github/actions/setup-rclone
             scripts
