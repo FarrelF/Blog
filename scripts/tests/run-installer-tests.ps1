@@ -4,10 +4,10 @@
   Run the PowerShell installer integration suites.
 
 .DESCRIPTION
-  Runs install-hugo.tests.ps1 and install-dart-sass.tests.ps1 with the same
-  PowerShell edition that started this script. Both suites use a loopback
-  fixture server, so no GitHub access, administrator rights, Pester, or Python
-  is required.
+  Runs install-hugo.tests.ps1, install-dart-sass.tests.ps1, and
+  install-rclone.tests.ps1 with the same PowerShell edition that started
+  this script. Both suites use a loopback fixture server, so no GitHub
+  access, administrator rights, Pester, or Python is required.
 
   From the repository root:
 
@@ -39,7 +39,8 @@ if ([string]::IsNullOrEmpty($powerShell) -or -not (Test-Path -LiteralPath $power
 
 $suites = @(
   'install-hugo.tests.ps1',
-  'install-dart-sass.tests.ps1'
+  'install-dart-sass.tests.ps1',
+  'install-rclone.tests.ps1'
 )
 
 $failed = @()

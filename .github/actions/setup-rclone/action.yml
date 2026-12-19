@@ -1,5 +1,5 @@
 name: 'Setup Rclone'
-description: 'Download and install any official Rclone release (v0.96 through the latest, plus the rolling beta channel) on Linux, macOS, FreeBSD, OpenBSD, NetBSD, and Solaris/illumos through scripts/install-rclone.sh, verified against the official SHA256SUMS file when published, falling back from GitHub through the configured GitHub proxy to downloads.rclone.org. Windows, Termux/Android, DragonFly BSD, AIX, and Plan 9 are not supported.'
+description: 'Download and install any official Rclone release (v0.96 through the latest, plus the rolling beta channel) on Linux, macOS, FreeBSD, OpenBSD, NetBSD, and Solaris/illumos through scripts/install-rclone.sh, and on Windows through scripts/install-rclone.ps1 under PowerShell, verified against the official SHA256SUMS file when published, falling back from GitHub through the configured GitHub proxy to downloads.rclone.org. Termux/Android, DragonFly BSD, AIX, and Plan 9 are not supported.'
 inputs:
   rclone-version:
     description: 'Rclone version to install, with or without the "v" prefix (e.g. "1.76.1" or "v1.76.1"). Any official release from v0.96 to the latest stable is supported. "latest" resolves the newest stable release. Ignored (rejected) when beta is true.'
@@ -14,15 +14,15 @@ inputs:
     required: false
     default: 'true'
   install-dir:
-    description: 'Directory that receives the "rclone" binary. Defaults to "/usr/local/bin" when it is writable or reachable through root, passwordless sudo/run0/doas (run0 only on systemd hosts with polkit), or pfexec (otherwise "~/.local/bin" in non-interactive runs). On Solaris/illumos it is "/usr/local/bin" or "/opt/local/bin", only when the prefix already exists. An explicit directory never falls back silently.'
+    description: 'Directory that receives the "rclone" binary. Defaults to "/usr/local/bin" when it is writable or reachable through root, passwordless sudo/run0/doas (run0 only on systemd hosts with polkit), or pfexec (otherwise "~/.local/bin" in non-interactive runs). On Windows it defaults to the resolved system Rclone directory when writable (otherwise "%LOCALAPPDATA%\Programs\Rclone"). On Solaris/illumos it is "/usr/local/bin" or "/opt/local/bin", only when the prefix already exists. An explicit directory never falls back silently.'
     required: false
     default: ''
   manpages:
-    description: 'Install the bundled rclone manpage (true/false). The standalone script enables the manpage by default, but this action defaults to false so CI stays lean. Default: false.'
+    description: 'Install the bundled rclone manpage (true/false). The standalone POSIX script enables the manpage by default, but this action defaults to false so CI stays lean. On Windows runners the PowerShell installer installs no manpage (Windows has no manpages), so this input is a no-op there. Default: false.'
     required: false
     default: 'false'
   mandb:
-    description: 'After installing manpages, rebuild only that directory''s index with a scoped mandb (Linux) or makewhatis (BSD) run (true/false). Off by default: a bare mandb reindexes every manpage on the system. Default: false.'
+    description: 'After installing manpages, rebuild only that directory''s index with a scoped mandb (Linux) or makewhatis (BSD) run (true/false). Off by default: a bare mandb reindexes every manpage on the system. No-op on Windows runners. Default: false.'
     required: false
     default: 'false'
   completions:
@@ -34,7 +34,7 @@ inputs:
     required: false
     default: ''
   downloader:
-    description: 'Downloader to use for Rclone (auto, curl, wget, aria2/2c or axel). "auto" prefers aria2c, then curl, then wget.'
+    description: 'Downloader to use for Rclone (auto, curl, wget, aria2/2c or axel). "auto" prefers aria2c, then curl, then wget. On Windows the PowerShell installer defaults to its native HttpClient downloader instead.'
     required: false
     default: 'auto'
   downloader-args:
@@ -48,18 +48,34 @@ inputs:
 outputs:
   rclone-version:
     description: 'The Rclone version that was actually installed (without the "v" prefix; the full beta string when beta is true)'
-    value: ${{ steps.install-rclone.outputs.rclone-version }}
+    value: ${{ steps.install-rclone.outputs.rclone-version || steps.install-rclone-windows.outputs.rclone-version }}
   rclone-path:
     description: 'Path to the installed Rclone binary'
-    value: ${{ steps.install-rclone.outputs.rclone-path }}
+    value: ${{ steps.install-rclone.outputs.rclone-path || steps.install-rclone-windows.outputs.rclone-path }}
 runs:
   using: 'composite'
   steps:
-    - name: Fail on Windows runners
+    - name: Install Rclone (Windows, PowerShell)
+      id: install-rclone-windows
       if: runner.os == 'Windows'
       shell: pwsh
+      env:
+        RCLONE_VERSION: ${{ inputs.rclone-version }}
+        RCLONE_BETA: ${{ inputs.beta }}
+        RCLONE_VERIFY: ${{ inputs.verify-file }}
+        RCLONE_INSTALL_DIR: ${{ inputs.install-dir }}
+        RCLONE_MANPAGES: ${{ inputs.manpages }}
+        RCLONE_MANDB: ${{ inputs.mandb }}
+        RCLONE_COMPLETIONS: ${{ inputs.completions }}
+        RCLONE_SHARE_DIR: ${{ inputs.share-dir }}
+        GITHUB_TOKEN: ${{ inputs.github-token }}
+        DOWNLOADER: ${{ inputs.downloader }}
+        DOWNLOADER_ARGS: ${{ inputs.downloader-args }}
       run: |
-        throw 'setup-rclone does not support Windows runners. install-rclone.sh supports Linux, macOS, FreeBSD, OpenBSD, NetBSD, and Solaris/illumos only; on Windows use the official Rclone Windows zip from https://rclone.org/download/.'
+        $ErrorActionPreference = 'Continue'
+        $script = Join-Path $env:GITHUB_ACTION_PATH '../../../scripts/install-rclone.ps1'
+        & $script -Yes
+        exit $LASTEXITCODE
 
     - name: Install Rclone
       id: install-rclone

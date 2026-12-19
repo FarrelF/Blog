@@ -192,7 +192,7 @@ exit `$installerExit
   # Keep the suites from touching the real persistent PATH by default. The
   # install/uninstall PATH test snapshots and restores the User PATH explicitly.
   $overrides = @{}
-  foreach ($name in @('HUGO_NO_PATH', 'DART_SASS_NO_PATH')) {
+  foreach ($name in @('HUGO_NO_PATH', 'DART_SASS_NO_PATH', 'RCLONE_NO_PATH')) {
     if ([string]::IsNullOrEmpty([Environment]::GetEnvironmentVariable($name))) {
       $overrides[$name] = '1'
     }
@@ -221,7 +221,11 @@ exit `$installerExit
       -NoNewWindow -Wait -PassThru
   } finally {
     foreach ($key in $saved.Keys) {
-      [Environment]::SetEnvironmentVariable($key, $saved[$key])
+      if ($null -eq $saved[$key]) {
+        Remove-Item -Path ('Env:' + $key) -ErrorAction SilentlyContinue
+      } else {
+        [Environment]::SetEnvironmentVariable($key, $saved[$key])
+      }
     }
     Remove-Item -LiteralPath $inFile -Force -ErrorAction SilentlyContinue
     if ($InMemory -and (Test-Path -LiteralPath $wrapperPath)) {
@@ -373,6 +377,91 @@ $helpCode
 }
 "@
   [IO.File]::WriteAllText($sourcePath, $code, [Text.ASCIIEncoding]::new())
+  try {
+    $output = & $csc /nologo /target:exe "/out:$Path" $sourcePath 2>&1 | Out-String
+    if ($LASTEXITCODE -ne 0) {
+      throw "csc failed: $output"
+    }
+  } finally {
+    Remove-Item -LiteralPath $sourcePath -Force -ErrorAction SilentlyContinue
+  }
+  if (-not (Test-Path -LiteralPath $Path)) {
+    throw "csc did not produce $Path"
+  }
+}
+
+function New-FakeRcloneExe {
+  param(
+    [string]$Path,
+    [string]$Version,
+    [switch]$LegacyCompletion,
+    [switch]$FailVersion
+  )
+
+  $csc = Join-Path $env:WINDIR 'Microsoft.NET\Framework64\v4.0.30319\csc.exe'
+  if (-not (Test-Path -LiteralPath $csc)) {
+    $csc = Join-Path $env:WINDIR 'Microsoft.NET\Framework\v4.0.30319\csc.exe'
+  }
+  if (-not (Test-Path -LiteralPath $csc)) {
+    throw 'csc.exe was not found; the fake Rclone binary cannot be compiled.'
+  }
+
+  # Like real rclone, any invocation fails when RCLONE_VERSION leaks into
+  # the environment (rclone reads it as its --version flag). The installer
+  # must scrub it from every child it spawns, so a passing install proves
+  # the scrub. LegacyCompletion mimics releases before v1.64.0: there is
+  # no PowerShell completion, help is printed to stdout, exit code is 0,
+  # and no output file is created even when one is named.
+  $versionBody = 'Console.WriteLine("rclone v' + $Version + ' windows/amd64"); return 0;'
+  if ($FailVersion) {
+    $versionBody = 'Console.Error.WriteLine("simulated failure"); return 1;'
+  }
+  $completionBody = @'
+string shell = args[1];
+        if (args.Length > 2 && args[2] != "-")
+        {
+            File.WriteAllText(args[2], "# rclone " + shell + " completion - caf\u00e9\n", new UTF8Encoding(false));
+        }
+        else
+        {
+            Console.WriteLine("# rclone " + shell + " completion");
+        }
+        return 0;
+'@
+  if ($LegacyCompletion) {
+    $completionBody = 'Console.WriteLine("Generate the autocompletion script for rclone."); return 0;'
+  }
+
+  $sourcePath = "$Path.cs"
+  $code = @"
+using System;
+using System.IO;
+using System.Text;
+
+class Program
+{
+    static int Main(string[] args)
+    {
+        string leaked = Environment.GetEnvironmentVariable("RCLONE_VERSION");
+        if (leaked != null)
+        {
+            Console.Error.WriteLine("CRITICAL: Invalid value when setting --version from environment variable RCLONE_VERSION=\"" + leaked + "\"");
+            return 1;
+        }
+        if (args.Length > 0 && args[0] == "version")
+        {
+            $versionBody
+        }
+        if (args.Length > 1 && args[0] == "completion")
+        {
+            $completionBody
+        }
+        Console.WriteLine("rclone v$Version windows/amd64");
+        return 0;
+    }
+}
+"@
+  [IO.File]::WriteAllText($sourcePath, $code, [Text.UTF8Encoding]::new($false))
   try {
     $output = & $csc /nologo /target:exe "/out:$Path" $sourcePath 2>&1 | Out-String
     if ($LASTEXITCODE -ne 0) {

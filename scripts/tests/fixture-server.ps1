@@ -11,6 +11,8 @@
     /releases/latest                             302 to the latest tag
     /releases/tag/<tag>                          200 (release page stub)
     /releases/download/<tag>/<asset>             file under assets/<tag>/
+    /v<tag>/<asset>                              downloads.rclone.org mirror
+    /version.txt, /rclone-beta-latest-*.zip      files under beta/
     /api/repos/<owner>/<repo>/releases/latest    200 JSON tag_name
     /api/repos/<owner>/<repo>/releases/tags/<tag> JSON under api/<tag>.json
     /flaky-zip/<status>/<times>/<path>           fail the first <times> .zip
@@ -223,6 +225,40 @@ while ($true) {
     }
 
     if ($path -match '^/releases/download/(?<tag>[^/]+)/(?<asset>[^/]+)$') {
+      $file = Join-Path (Join-Path (Join-Path $Root 'assets') $Matches['tag']) $Matches['asset']
+      if (Test-Path -LiteralPath $file) {
+        Send-File $stream $file (Get-ContentType $file) $headOnly
+      } else {
+        Send-Text $stream 404 'Not Found' 'not found' -HeadOnly $headOnly
+      }
+      continue
+    }
+
+    # Rclone beta channel fixtures: /version.txt and the rolling beta zip
+    # live under beta/ in the fixture root.
+    if ($path -eq '/version.txt') {
+      $file = Join-Path $Root 'beta\version.txt'
+      if (Test-Path -LiteralPath $file) {
+        Send-File $stream $file 'text/plain; charset=utf-8' $headOnly
+      } else {
+        Send-Text $stream 404 'Not Found' 'not found' -HeadOnly $headOnly
+      }
+      continue
+    }
+
+    if ($path -match '^/(?<asset>rclone-beta-latest-[^/]+\.zip)$') {
+      $file = Join-Path $Root ('beta\' + $Matches['asset'])
+      if (Test-Path -LiteralPath $file) {
+        Send-File $stream $file (Get-ContentType $file) $headOnly
+      } else {
+        Send-Text $stream 404 'Not Found' 'not found' -HeadOnly $headOnly
+      }
+      continue
+    }
+
+    # downloads.rclone.org mirror fixtures: /v<tag>/<asset> maps to the
+    # same assets/<tag>/<asset> tree as the GitHub download route.
+    if ($path -match '^/(?<tag>v[^/]+)/(?<asset>[^/]+)$') {
       $file = Join-Path (Join-Path (Join-Path $Root 'assets') $Matches['tag']) $Matches['asset']
       if (Test-Path -LiteralPath $file) {
         Send-File $stream $file (Get-ContentType $file) $headOnly
