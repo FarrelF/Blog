@@ -283,7 +283,7 @@ jobs:
           cache-after-prepare: true
           sync-time: true
           prepare: |
-            /usr/sbin/pkg_add -u curl unzip bash
+            /usr/sbin/pkg_add -u curl unzip bash timeout
             /usr/sbin/pkg_add -u python313 || true
           run: |
             rc=0

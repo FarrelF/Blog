@@ -273,8 +273,8 @@ run_pty() {
   for rp_arg in "$@"; do
     rp_cmd="$rp_cmd '$rp_arg'"
   done
-  env -u CI -u GITHUB_ACTIONS -u GITLAB_CI -u NETLIFY -u CF_PAGES \
-    -u BUILD_ID -u TRAVIS -u CIRCLECI \
+  run_with_timeout 60 env -u CI -u GITHUB_ACTIONS -u GITLAB_CI \
+    -u NETLIFY -u CF_PAGES -u BUILD_ID -u TRAVIS -u CIRCLECI \
     script -qec "$rp_cmd" /dev/null >"$rp_out" 2>"$rp_err"
   PTY_RC=$?
 }
@@ -292,8 +292,8 @@ run_pipe_pty() {
   for rpp_arg in "$@"; do
     rpp_cmd="$rpp_cmd '$rpp_arg'"
   done
-  env -u CI -u GITHUB_ACTIONS -u GITLAB_CI -u NETLIFY -u CF_PAGES \
-    -u BUILD_ID -u TRAVIS -u CIRCLECI \
+  run_with_timeout 60 env -u CI -u GITHUB_ACTIONS -u GITLAB_CI \
+    -u NETLIFY -u CF_PAGES -u BUILD_ID -u TRAVIS -u CIRCLECI \
     script -qec "$rpp_cmd" /dev/null >"$rpp_out" 2>"$rpp_err"
   PIPE_PTY_RC=$?
 }
@@ -313,8 +313,9 @@ run_pipe_pty_input() {
   for rppi_arg in "$@"; do
     rppi_cmd="$rppi_cmd '$rppi_arg'"
   done
-  printf '%s\n' "$rppi_input" | env -u CI -u GITHUB_ACTIONS -u GITLAB_CI \
-    -u NETLIFY -u CF_PAGES -u BUILD_ID -u TRAVIS -u CIRCLECI \
+  printf '%s\n' "$rppi_input" | run_with_timeout 60 env -u CI \
+    -u GITHUB_ACTIONS -u GITLAB_CI -u NETLIFY -u CF_PAGES -u BUILD_ID \
+    -u TRAVIS -u CIRCLECI \
     script -qec "$rppi_cmd" /dev/null >"$rppi_out" 2>"$rppi_err"
   PIPE_PTY_RC=$?
 }

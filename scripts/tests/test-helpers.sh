@@ -28,15 +28,20 @@ t() {
 }
 
 # line_matches REGEX FILE -- true when any line matches REGEX (ERE via awk).
+# CR is stripped first: files captured under a pseudo-terminal (BSD script(1))
+# carry CR line endings, which would otherwise defeat end-anchored patterns.
 line_matches() {
   [ -f "$2" ] || return 1
-  LM_PAT=$1 awk '$0 ~ ENVIRON["LM_PAT"] { found=1 } END { exit(found ? 0 : 1) }' "$2"
+  LM_PAT=$1 export LM_PAT
+  tr -d '\r' < "$2" \
+    | awk '$0 ~ ENVIRON["LM_PAT"] { found=1 } END { exit(found ? 0 : 1) }'
 }
 
 # line_contains NEEDLE FILE -- true when any line contains NEEDLE literally.
 line_contains() {
   [ -f "$2" ] || return 1
   while IFS= read -r _lc_line || [ -n "${_lc_line}" ]; do
+    _lc_line=${_lc_line%"$(printf '\r')"}
     case "${_lc_line}" in
       *"$1"*) return 0 ;;
     esac
@@ -48,15 +53,20 @@ line_contains() {
 line_equals() {
   [ -f "$2" ] || return 1
   while IFS= read -r _le_line || [ -n "${_le_line}" ]; do
+    _le_line=${_le_line%"$(printf '\r')"}
     [ "${_le_line}" = "$1" ] && return 0
   done < "$2"
   return 1
 }
 
 # line_count_is REGEX FILE N -- true when exactly N lines match REGEX.
+# Exported explicitly: a leading VAR=val on the first pipeline stage would
+# land on tr(1), not on awk reading ENVIRON.
 line_count_is() {
   [ -f "$2" ] || return 1
-  LM_PAT=$1 LM_N=$3 awk '$0 ~ ENVIRON["LM_PAT"] { n++ } END { exit((n+0) == ENVIRON["LM_N"] ? 0 : 1) }' "$2"
+  LM_PAT=$1 LM_N=$3 export LM_PAT LM_N
+  tr -d '\r' < "$2" \
+    | awk '$0 ~ ENVIRON["LM_PAT"] { n++ } END { exit((n+0) == ENVIRON["LM_N"] ? 0 : 1) }'
 }
 
 # Case-insensitive literal containment, used for the shell-completion content
@@ -80,6 +90,16 @@ lacks_text() { ! line_matches "$1" "$2"; }
 has_line() { line_equals "$1" "$2"; }
 contains_text() { line_contains "$1" "$2"; }
 grep_count_is() { line_count_is "$1" "$2" "$3"; }
+
+# count_files DIR PATTERN -- count regular files directly in DIR matching
+# PATTERN (a shell glob). Pure shell: illumos/BSD find(1) lacks -maxdepth.
+count_files() {
+  cf_n=0
+  for cf_f in "$1"/$2; do
+    [ -f "$cf_f" ] && cf_n=$((cf_n + 1))
+  done
+  printf '%s' "$cf_n"
+}
 
 # shells_file_contains SHELL -- true when /etc/shells lists a path whose
 # basename is SHELL. Pure shell: BSD/Solaris grep(1) has no -E.
@@ -157,4 +177,21 @@ pty_link() {
   pl_link="$pl_workdir/pty-installer"
   ln -sf "$pl_script" "$pl_link" 2>/dev/null || cp "$pl_script" "$pl_link" || return 1
   printf '%s' "$pl_link"
+}
+
+# run_with_timeout SECONDS CMD... -- run CMD and fail if it overruns. Uses
+# timeout(1) or gtimeout(1) when present. BSD script(1) can lose the race
+# between PTY setup and typed input, so a hung prompt read must fail its
+# case instead of stalling the whole suite.
+run_with_timeout() {
+  rwt_secs=$1
+  shift
+  if command -v timeout >/dev/null 2>&1; then
+    timeout "$rwt_secs" "$@"
+    return $?
+  elif command -v gtimeout >/dev/null 2>&1; then
+    gtimeout "$rwt_secs" "$@"
+    return $?
+  fi
+  "$@"
 }

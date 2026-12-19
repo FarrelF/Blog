@@ -288,8 +288,8 @@ run_pty() {
   for rp_arg in "$@"; do
     rp_cmd="$rp_cmd '$rp_arg'"
   done
-  env -u CI -u GITHUB_ACTIONS -u GITLAB_CI -u NETLIFY -u CF_PAGES \
-    -u BUILD_ID -u TRAVIS -u CIRCLECI \
+  run_with_timeout 60 env -u CI -u GITHUB_ACTIONS -u GITLAB_CI \
+    -u NETLIFY -u CF_PAGES -u BUILD_ID -u TRAVIS -u CIRCLECI \
     script -qec "$rp_cmd" /dev/null >"$rp_out" 2>"$rp_err"
   PTY_RC=$?
 }
@@ -307,8 +307,8 @@ run_pipe_pty() {
   for rpp_arg in "$@"; do
     rpp_cmd="$rpp_cmd '$rpp_arg'"
   done
-  env -u CI -u GITHUB_ACTIONS -u GITLAB_CI -u NETLIFY -u CF_PAGES \
-    -u BUILD_ID -u TRAVIS -u CIRCLECI \
+  run_with_timeout 60 env -u CI -u GITHUB_ACTIONS -u GITLAB_CI \
+    -u NETLIFY -u CF_PAGES -u BUILD_ID -u TRAVIS -u CIRCLECI \
     script -qec "$rpp_cmd" /dev/null >"$rpp_out" 2>"$rpp_err"
   PIPE_PTY_RC=$?
 }
@@ -328,8 +328,9 @@ run_pipe_pty_input() {
   for rppi_arg in "$@"; do
     rppi_cmd="$rppi_cmd '$rppi_arg'"
   done
-  printf '%s\n' "$rppi_input" | env -u CI -u GITHUB_ACTIONS -u GITLAB_CI \
-    -u NETLIFY -u CF_PAGES -u BUILD_ID -u TRAVIS -u CIRCLECI \
+  printf '%s\n' "$rppi_input" | run_with_timeout 60 env -u CI \
+    -u GITHUB_ACTIONS -u GITLAB_CI -u NETLIFY -u CF_PAGES -u BUILD_ID \
+    -u TRAVIS -u CIRCLECI \
     script -qec "$rppi_cmd" /dev/null >"$rppi_out" 2>"$rppi_err"
   PIPE_PTY_RC=$?
 }
@@ -1269,8 +1270,8 @@ t "install reports bash completions" contains_text 'installed bash completions' 
 
 "$BIN/hugo" gen man --dir "$WORK/refman" >/dev/null 2>&1
 REF_RC=$?
-REF_COUNT=$(find "$WORK/refman" -maxdepth 1 -type f -name '*.1' 2>/dev/null | wc -l | tr -d ' ')
-INST_COUNT=$(find "$SHARE/man/man1" -maxdepth 1 -type f -name '*.1.gz' 2>/dev/null | wc -l | tr -d ' ')
+REF_COUNT=$(count_files "$WORK/refman" '*.1')
+INST_COUNT=$(count_files "$SHARE/man/man1" '*.1.gz')
 t "reference manpage generation succeeds" rc_is "$REF_RC" 0
 t "manpage count is non-zero (${INST_COUNT})" [ "$INST_COUNT" -gt 0 ]
 t "manpage count matches the generated set (${REF_COUNT})" [ "$INST_COUNT" -eq "$REF_COUNT" ]
