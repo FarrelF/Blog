@@ -81,6 +81,10 @@ hash_of() {
     sha256sum "$1" | cut -d' ' -f1
   elif command -v shasum >/dev/null 2>&1; then
     shasum -a 256 "$1" | cut -d' ' -f1
+  elif command -v sha256 >/dev/null 2>&1; then
+    sha256 "$1" 2>/dev/null | awk '{print $NF}'
+  elif command -v digest >/dev/null 2>&1; then
+    digest -a sha256 "$1" 2>/dev/null | awk '{print $NF}'
   else
     printf 'unknown'
   fi
@@ -292,7 +296,7 @@ posix_nonroot() {
 # takes different flags, so the pseudo-terminal tests are skipped there.
 pty_supported() {
   command -v script >/dev/null 2>&1 || return 1
-  script -qec 'true' /dev/null >/dev/null 2>&1
+  [ "$(script -qec 'printf probe-ok' /dev/null 2>/dev/null)" = 'probe-ok' ]
 }
 
 # pty_link SCRIPT -- symlink the installer into WORK so the command string
@@ -1359,7 +1363,7 @@ HUGO_DIR=$BIN"
 
 NOGZIP="$WORK/nogzip-bin"
 mkdir -p "$NOGZIP"
-for nd in /bin /usr/bin /usr/sbin /sbin /usr/local/bin; do
+for nd in /bin /usr/bin /usr/sbin /sbin /usr/local/bin /usr/pkg/bin /usr/pkg/sbin /opt/csw/bin; do
   [ -d "$nd" ] || continue
   for nf in "$nd"/*; do
     nb=${nf##*/}

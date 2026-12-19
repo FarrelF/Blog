@@ -401,6 +401,6 @@ jobs:
             printf '%s\n' "$out"
             test "$rc" -ne 0
             case "$out" in
-              *"unsupported operating system: GhostBSD"*) ;;
+              *"publishes no official binary for FreeBSD"*) ;;
               *) echo "::error::unexpected refusal output above"; exit 1 ;;
             esac

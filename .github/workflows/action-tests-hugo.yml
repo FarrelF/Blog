@@ -668,7 +668,14 @@ jobs:
           prepare: |
             pkg install -y curl unzip bash
           run: |
-            sh scripts/tests/install-hugo.test.sh
+            rc=0
+            KEEP=1 sh scripts/tests/install-hugo.test.sh "$GITHUB_WORKSPACE/scripts/install-hugo.sh" "$HOME/vm-suite-work" || rc=$?
+            if [ "$rc" -ne 0 ]; then
+              echo '--- suite failure diagnostics ---'
+              ls "$HOME/vm-suite-work" || true
+              for f in "$HOME/vm-suite-work"/*.err "$HOME/vm-suite-work"/*.out; do [ -f "$f" ] && { echo "== $f"; cat "$f"; }; done || true
+            fi
+            exit "$rc
   vm-openbsd:
     name: Hugo / OpenBSD (VM)
     runs-on: ubuntu-latest
@@ -691,7 +698,14 @@ jobs:
             pkg_add curl unzip-6.0p18 || pkg_add curl 7zip || pkg_add curl p7zip
             pkg_add bash
           run: |
-            sh scripts/tests/install-hugo.test.sh
+            rc=0
+            KEEP=1 sh scripts/tests/install-hugo.test.sh "$GITHUB_WORKSPACE/scripts/install-hugo.sh" "$HOME/vm-suite-work" || rc=$?
+            if [ "$rc" -ne 0 ]; then
+              echo '--- suite failure diagnostics ---'
+              ls "$HOME/vm-suite-work" || true
+              for f in "$HOME/vm-suite-work"/*.err "$HOME/vm-suite-work"/*.out; do [ -f "$f" ] && { echo "== $f"; cat "$f"; }; done || true
+            fi
+            exit "$rc
   vm-netbsd:
     name: Hugo / NetBSD (VM)
     runs-on: ubuntu-latest
@@ -713,7 +727,14 @@ jobs:
           prepare: |
             /usr/sbin/pkg_add -u curl unzip bash
           run: |
-            sh scripts/tests/install-hugo.test.sh
+            rc=0
+            KEEP=1 sh scripts/tests/install-hugo.test.sh "$GITHUB_WORKSPACE/scripts/install-hugo.sh" "$HOME/vm-suite-work" || rc=$?
+            if [ "$rc" -ne 0 ]; then
+              echo '--- suite failure diagnostics ---'
+              ls "$HOME/vm-suite-work" || true
+              for f in "$HOME/vm-suite-work"/*.err "$HOME/vm-suite-work"/*.out; do [ -f "$f" ] && { echo "== $f"; cat "$f"; }; done || true
+            fi
+            exit "$rc
   vm-dragonfly:
     name: Hugo / DragonFly BSD (VM)
     runs-on: ubuntu-latest
@@ -735,7 +756,14 @@ jobs:
           prepare: |
             pkg install -y curl unzip bash
           run: |
-            sh scripts/tests/install-hugo.test.sh
+            rc=0
+            KEEP=1 sh scripts/tests/install-hugo.test.sh "$GITHUB_WORKSPACE/scripts/install-hugo.sh" "$HOME/vm-suite-work" || rc=$?
+            if [ "$rc" -ne 0 ]; then
+              echo '--- suite failure diagnostics ---'
+              ls "$HOME/vm-suite-work" || true
+              for f in "$HOME/vm-suite-work"/*.err "$HOME/vm-suite-work"/*.out; do [ -f "$f" ] && { echo "== $f"; cat "$f"; }; done || true
+            fi
+            exit "$rc
   vm-solaris:
     name: Hugo / Solaris (VM)
     runs-on: ubuntu-latest
@@ -764,7 +792,14 @@ jobs:
             [ -x /opt/csw/bin/ggrep ] && ln -sf /opt/csw/bin/ggrep /tmp/gnu-bin/grep || true
             ls -l /tmp/gnu-bin/ || true
             grep --version 2>&1 | head -n 1 || true
-            PATH="/tmp/gnu-bin:$PATH" sh scripts/tests/install-hugo.test.sh
+            rc=0
+            PATH="/tmp/gnu-bin:$PATH" KEEP=1 sh scripts/tests/install-hugo.test.sh "$GITHUB_WORKSPACE/scripts/install-hugo.sh" "$HOME/vm-suite-work" || rc=$?
+            if [ "$rc" -ne 0 ]; then
+              echo '--- suite failure diagnostics ---'
+              ls "$HOME/vm-suite-work" || true
+              for f in "$HOME/vm-suite-work"/*.err "$HOME/vm-suite-work"/*.out; do [ -f "$f" ] && { echo "== $f"; cat "$f"; }; done || true
+            fi
+            exit "$rc
   vm-omnios:
     name: Hugo / OmniOS (VM)
     runs-on: ubuntu-latest
@@ -786,11 +821,18 @@ jobs:
           prepare: |
             pkg install curl unzip python-311 || pkg install curl unzip python-313 || pkg install curl unzip || true
           run: |
-            PATH="/usr/gnu/bin:$PATH" sh scripts/tests/install-hugo.test.sh
+            rc=0
+            PATH="/usr/gnu/bin:$PATH" KEEP=1 sh scripts/tests/install-hugo.test.sh "$GITHUB_WORKSPACE/scripts/install-hugo.sh" "$HOME/vm-suite-work" || rc=$?
+            if [ "$rc" -ne 0 ]; then
+              echo '--- suite failure diagnostics ---'
+              ls "$HOME/vm-suite-work" || true
+              for f in "$HOME/vm-suite-work"/*.err "$HOME/vm-suite-work"/*.out; do [ -f "$f" ] && { echo "== $f"; cat "$f"; }; done || true
+            fi
+            exit "$rc
   vm-ghostbsd:
-    name: Hugo / GhostBSD (VM refusal)
+    name: Hugo / GhostBSD (VM)
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 90
     env:
       GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
     steps:
@@ -799,20 +841,24 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: Refusal in GhostBSD
+      - name: Test in GhostBSD
         uses: vmactions/ghostbsd-vm@v1
         with:
           envs: 'GITHUB_TOKEN'
+          cache-after-prepare: true
           sync-time: true
+          prepare: |
+            pkg install -y curl unzip bash
           run: |
             rc=0
-            out=$(sh scripts/install-hugo.sh --version 0.170.1 --install-dir "$HOME/vm-refusal-bin" --yes 2>&1) || rc=$?
-            printf '%s\n' "$out"
-            test "$rc" -ne 0
-            case "$out" in
-              *"unsupported operating system: GhostBSD"*) ;;
-              *) echo "::error::unexpected refusal output above"; exit 1 ;;
-            esac
+            KEEP=1 sh scripts/tests/install-hugo.test.sh "$GITHUB_WORKSPACE/scripts/install-hugo.sh" "$HOME/vm-suite-work" || rc=$?
+            if [ "$rc" -ne 0 ]; then
+              echo '--- suite failure diagnostics ---'
+              ls "$HOME/vm-suite-work" || true
+              for f in "$HOME/vm-suite-work"/*.err "$HOME/vm-suite-work"/*.out; do [ -f "$f" ] && { echo "== $f"; cat "$f"; }; done || true
+            fi
+            exit "$rc
+
   vm-midnightbsd:
     name: Hugo / MidnightBSD (VM refusal)
     runs-on: ubuntu-latest
