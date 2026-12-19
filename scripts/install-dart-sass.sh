@@ -802,13 +802,16 @@ is_ci_env() {
 
 # prompt_fd -- confirmation answers come from the terminal. A piped script
 # reads its source from stdin, so it asks on the controlling terminal instead;
-# redirected stdin (</dev/null or a file) still means non-interactive.
+# redirected stdin (</dev/null or a file) still means non-interactive. The
+# -t 2 fallback covers hosts without /dev/stdin or /dev/fd (for example
+# NetBSD without fdescfs), where the pipe test cannot run but stderr is
+# still a terminal that can carry the prompt.
 PROMPT_FD=''
 if ! is_ci_env; then
   if [ -t 0 ]; then
     exec 3<&0
     PROMPT_FD=3
-  elif [ -p /dev/stdin ] 2>/dev/null || [ -p /dev/fd/0 ] 2>/dev/null; then
+  elif [ -p /dev/stdin ] 2>/dev/null || [ -p /dev/fd/0 ] 2>/dev/null || [ -t 2 ]; then
     if (exec 3</dev/tty && [ -t 3 ]) 2>/dev/null; then
       exec 3</dev/tty
       PROMPT_FD=3
