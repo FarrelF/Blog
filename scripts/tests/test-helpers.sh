@@ -182,11 +182,11 @@ pty_link() {
 # run_with_timeout SECONDS CMD... -- run CMD and fail if it overruns. Uses
 # timeout(1) or gtimeout(1) when present; NetBSD ships neither in its default
 # package set, so fall back to a monitored background job killed with kill(1).
-# The fallback runs the command in its own session via nohup so that killing
-# the group leader also stops `script` children that ignore SIGTERM; a plain
-# kill of the wrapper shell left script(1) alive holding the PTY in the
-# NetBSD VM. BSD script(1) can lose the race between PTY setup and typed
-# input, so a hung prompt read must fail its case instead of stalling.
+# The fallback runs the command in a new process group (via perl setsid when
+# available, else plain background) and kills that group, because a plain
+# kill of the wrapper shell left script(1) children alive holding the PTY
+# in the NetBSD VM. BSD script(1) can lose the race between PTY setup and
+# typed input, so a hung prompt read must fail instead of stalling.
 run_with_timeout() {
   rwt_secs=$1
   shift
@@ -197,7 +197,12 @@ run_with_timeout() {
     gtimeout "$rwt_secs" "$@"
     return $?
   fi
-  if command -v setsid >/dev/null 2>&1; then
+  if command -v perl >/dev/null 2>&1; then
+    # perl setsid()+exec with the command in @ARGV: the child leads its own
+    # session/process group, so kill -- -$pid reaches script(1) grandchildren
+    # that ignore SIGTERM. Arguments after -- arrive verbatim in @ARGV.
+    perl -e 'use POSIX qw(setsid); setsid(); exec @ARGV or exit 127' -- "$@" &
+  elif command -v setsid >/dev/null 2>&1; then
     setsid "$@" &
   elif command -v nohup >/dev/null 2>&1; then
     nohup "$@" >/dev/null 2>&1 &
@@ -208,9 +213,6 @@ run_with_timeout() {
   rwt_elapsed=0
   while kill -0 "$rwt_pid" 2>/dev/null; do
     if [ "$rwt_elapsed" -ge "$rwt_secs" ]; then
-      # Kill the whole process group of the session leader when possible,
-      # then the leader itself; script(1) children ignoring SIGTERM must
-      # not survive and hold the PTY (NetBSD Rclone suite hang).
       kill -TERM -- "-$rwt_pid" 2>/dev/null || kill "$rwt_pid" 2>/dev/null || true
       sleep 1
       kill -KILL -- "-$rwt_pid" 2>/dev/null || kill -9 "$rwt_pid" 2>/dev/null || true
