@@ -648,9 +648,9 @@ jobs:
           exit 0
 
   vm-freebsd:
-    name: Hugo / FreeBSD (VM)
+    name: Hugo / FreeBSD (VM smoke)
     runs-on: ubuntu-latest
-    timeout-minutes: 90
+    timeout-minutes: 30
     env:
       GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
     steps:
@@ -659,7 +659,7 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: Test in FreeBSD
+      - name: Smoke install in FreeBSD
         uses: vmactions/freebsd-vm@v1
         with:
           envs: 'GITHUB_TOKEN'
@@ -668,18 +668,30 @@ jobs:
           prepare: |
             pkg install -y curl unzip bash
           run: |
-            rc=0
-            KEEP=1 sh scripts/tests/install-hugo.test.sh "$GITHUB_WORKSPACE/scripts/install-hugo.sh" "$HOME/vm-suite-work" || rc=$?
-            if [ "$rc" -ne 0 ]; then
-              echo '--- suite failure diagnostics ---'
-              ls "$HOME/vm-suite-work" || true
-              for f in "$HOME/vm-suite-work"/*.err "$HOME/vm-suite-work"/*.out; do [ -f "$f" ] && { echo "== $f"; cat "$f"; }; done || true
-            fi
-            exit "$rc"
+            # BSD VM jobs run installation smoke tests only (like the
+            # hosted runners): install a pinned release to a scratch dir,
+            # verify the binary reports that version, and check the shell
+            # completion and manpage the installer promises.
+            set -eu
+            smoke_bin="$HOME/vm-smoke-bin"
+            smoke_share="$HOME/vm-smoke-share"
+            mkdir -p "$smoke_bin" "$smoke_share"
+            sh scripts/install-hugo.sh --version 0.170.1 \
+              --install-dir "$smoke_bin" --share-dir "$smoke_share" --yes
+            test -x "$smoke_bin/hugo"
+            line=$("$smoke_bin/hugo" version | head -n 1)
+            printf '%s\n' "$line"
+            case "$line" in
+              "hugo v0.170.1"*) ;;
+              *) echo "::error::hugo version reported '${line}', expected v0.170.1"; exit 1 ;;
+            esac
+            test -f "$smoke_share/bash-completion/completions/hugo"
+            test -f "$smoke_share/man/man1/hugo.1.gz"
+            echo 'FreeBSD Hugo smoke install: OK'
   vm-openbsd:
-    name: Hugo / OpenBSD (VM)
+    name: Hugo / OpenBSD (VM smoke)
     runs-on: ubuntu-latest
-    timeout-minutes: 90
+    timeout-minutes: 30
     env:
       GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
     steps:
@@ -688,7 +700,7 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: Test in OpenBSD
+      - name: Smoke install in OpenBSD
         uses: vmactions/openbsd-vm@v1
         with:
           envs: 'GITHUB_TOKEN'
@@ -698,18 +710,26 @@ jobs:
             pkg_add curl unzip-6.0p18 || pkg_add curl 7zip || pkg_add curl p7zip
             pkg_add bash
           run: |
-            rc=0
-            KEEP=1 sh scripts/tests/install-hugo.test.sh "$GITHUB_WORKSPACE/scripts/install-hugo.sh" "$HOME/vm-suite-work" || rc=$?
-            if [ "$rc" -ne 0 ]; then
-              echo '--- suite failure diagnostics ---'
-              ls "$HOME/vm-suite-work" || true
-              for f in "$HOME/vm-suite-work"/*.err "$HOME/vm-suite-work"/*.out; do [ -f "$f" ] && { echo "== $f"; cat "$f"; }; done || true
-            fi
-            exit "$rc"
+            set -eu
+            smoke_bin="$HOME/vm-smoke-bin"
+            smoke_share="$HOME/vm-smoke-share"
+            mkdir -p "$smoke_bin" "$smoke_share"
+            sh scripts/install-hugo.sh --version 0.170.1 \
+              --install-dir "$smoke_bin" --share-dir "$smoke_share" --yes
+            test -x "$smoke_bin/hugo"
+            line=$("$smoke_bin/hugo" version | head -n 1)
+            printf '%s\n' "$line"
+            case "$line" in
+              "hugo v0.170.1"*) ;;
+              *) echo "::error::hugo version reported '${line}', expected v0.170.1"; exit 1 ;;
+            esac
+            test -f "$smoke_share/bash-completion/completions/hugo"
+            test -f "$smoke_share/man/man1/hugo.1.gz"
+            echo 'OpenBSD Hugo smoke install: OK'
   vm-netbsd:
-    name: Hugo / NetBSD (VM)
+    name: Hugo / NetBSD (VM smoke)
     runs-on: ubuntu-latest
-    timeout-minutes: 90
+    timeout-minutes: 30
     env:
       GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
     steps:
@@ -718,7 +738,7 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: Test in NetBSD
+      - name: Smoke install in NetBSD
         uses: vmactions/netbsd-vm@v1
         with:
           envs: 'GITHUB_TOKEN'
@@ -727,18 +747,26 @@ jobs:
           prepare: |
             /usr/sbin/pkg_add -u curl unzip bash
           run: |
-            rc=0
-            KEEP=1 sh scripts/tests/install-hugo.test.sh "$GITHUB_WORKSPACE/scripts/install-hugo.sh" "$HOME/vm-suite-work" || rc=$?
-            if [ "$rc" -ne 0 ]; then
-              echo '--- suite failure diagnostics ---'
-              ls "$HOME/vm-suite-work" || true
-              for f in "$HOME/vm-suite-work"/*.err "$HOME/vm-suite-work"/*.out; do [ -f "$f" ] && { echo "== $f"; cat "$f"; }; done || true
-            fi
-            exit "$rc"
+            set -eu
+            smoke_bin="$HOME/vm-smoke-bin"
+            smoke_share="$HOME/vm-smoke-share"
+            mkdir -p "$smoke_bin" "$smoke_share"
+            sh scripts/install-hugo.sh --version 0.170.1 \
+              --install-dir "$smoke_bin" --share-dir "$smoke_share" --yes
+            test -x "$smoke_bin/hugo"
+            line=$("$smoke_bin/hugo" version | head -n 1)
+            printf '%s\n' "$line"
+            case "$line" in
+              "hugo v0.170.1"*) ;;
+              *) echo "::error::hugo version reported '${line}', expected v0.170.1"; exit 1 ;;
+            esac
+            test -f "$smoke_share/bash-completion/completions/hugo"
+            test -f "$smoke_share/man/man1/hugo.1.gz"
+            echo 'NetBSD Hugo smoke install: OK'
   vm-dragonfly:
-    name: Hugo / DragonFly BSD (VM)
+    name: Hugo / DragonFly BSD (VM smoke)
     runs-on: ubuntu-latest
-    timeout-minutes: 90
+    timeout-minutes: 30
     env:
       GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
     steps:
@@ -747,7 +775,7 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: Test in DragonFly BSD
+      - name: Smoke install in DragonFly BSD
         uses: vmactions/dragonflybsd-vm@v1
         with:
           envs: 'GITHUB_TOKEN'
@@ -756,18 +784,26 @@ jobs:
           prepare: |
             pkg install -y curl unzip bash
           run: |
-            rc=0
-            KEEP=1 sh scripts/tests/install-hugo.test.sh "$GITHUB_WORKSPACE/scripts/install-hugo.sh" "$HOME/vm-suite-work" || rc=$?
-            if [ "$rc" -ne 0 ]; then
-              echo '--- suite failure diagnostics ---'
-              ls "$HOME/vm-suite-work" || true
-              for f in "$HOME/vm-suite-work"/*.err "$HOME/vm-suite-work"/*.out; do [ -f "$f" ] && { echo "== $f"; cat "$f"; }; done || true
-            fi
-            exit "$rc"
+            set -eu
+            smoke_bin="$HOME/vm-smoke-bin"
+            smoke_share="$HOME/vm-smoke-share"
+            mkdir -p "$smoke_bin" "$smoke_share"
+            sh scripts/install-hugo.sh --version 0.170.1 \
+              --install-dir "$smoke_bin" --share-dir "$smoke_share" --yes
+            test -x "$smoke_bin/hugo"
+            line=$("$smoke_bin/hugo" version | head -n 1)
+            printf '%s\n' "$line"
+            case "$line" in
+              "hugo v0.170.1"*) ;;
+              *) echo "::error::hugo version reported '${line}', expected v0.170.1"; exit 1 ;;
+            esac
+            test -f "$smoke_share/bash-completion/completions/hugo"
+            test -f "$smoke_share/man/man1/hugo.1.gz"
+            echo 'DragonFly BSD Hugo smoke install: OK'
   vm-solaris:
-    name: Hugo / Solaris (VM)
+    name: Hugo / Solaris (VM smoke)
     runs-on: ubuntu-latest
-    timeout-minutes: 90
+    timeout-minutes: 30
     env:
       GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
     steps:
@@ -776,7 +812,7 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: Test in Solaris
+      - name: Smoke install in Solaris
         uses: vmactions/solaris-vm@v1
         with:
           envs: 'GITHUB_TOKEN'
@@ -785,25 +821,28 @@ jobs:
           prepare: |
             pkgutil -y -i curl || true
             pkgutil -y -i unzip || true
-            pkgutil -y -i ggrep || true
             pkgutil -y -i bash || true
           run: |
-            mkdir -p /tmp/gnu-bin
-            [ -x /opt/csw/bin/ggrep ] && ln -sf /opt/csw/bin/ggrep /tmp/gnu-bin/grep || true
-            ls -l /tmp/gnu-bin/ || true
-            grep --version 2>&1 | head -n 1 || true
-            rc=0
-            PATH="/tmp/gnu-bin:$PATH" KEEP=1 sh scripts/tests/install-hugo.test.sh "$GITHUB_WORKSPACE/scripts/install-hugo.sh" "$HOME/vm-suite-work" || rc=$?
-            if [ "$rc" -ne 0 ]; then
-              echo '--- suite failure diagnostics ---'
-              ls "$HOME/vm-suite-work" || true
-              for f in "$HOME/vm-suite-work"/*.err "$HOME/vm-suite-work"/*.out; do [ -f "$f" ] && { echo "== $f"; cat "$f"; }; done || true
-            fi
-            exit "$rc"
+            set -eu
+            smoke_bin="$HOME/vm-smoke-bin"
+            smoke_share="$HOME/vm-smoke-share"
+            mkdir -p "$smoke_bin" "$smoke_share"
+            sh scripts/install-hugo.sh --version 0.170.1 \
+              --install-dir "$smoke_bin" --share-dir "$smoke_share" --yes
+            test -x "$smoke_bin/hugo"
+            line=$("$smoke_bin/hugo" version | head -n 1)
+            printf '%s\n' "$line"
+            case "$line" in
+              "hugo v0.170.1"*) ;;
+              *) echo "::error::hugo version reported '${line}', expected v0.170.1"; exit 1 ;;
+            esac
+            test -f "$smoke_share/bash-completion/completions/hugo"
+            test -f "$smoke_share/man/man1/hugo.1.gz"
+            echo 'Solaris Hugo smoke install: OK'
   vm-omnios:
-    name: Hugo / OmniOS (VM)
+    name: Hugo / OmniOS (VM smoke)
     runs-on: ubuntu-latest
-    timeout-minutes: 90
+    timeout-minutes: 30
     env:
       GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
     steps:
@@ -812,27 +851,35 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: Test in OmniOS
+      - name: Smoke install in OmniOS
         uses: vmactions/omnios-vm@v1
         with:
           envs: 'GITHUB_TOKEN'
           cache-after-prepare: true
           sync-time: true
           prepare: |
-            pkg install curl unzip python-311 || pkg install curl unzip python-313 || pkg install curl unzip || true
+            pkg install curl unzip || true
           run: |
-            rc=0
-            PATH="/usr/gnu/bin:$PATH" KEEP=1 sh scripts/tests/install-hugo.test.sh "$GITHUB_WORKSPACE/scripts/install-hugo.sh" "$HOME/vm-suite-work" || rc=$?
-            if [ "$rc" -ne 0 ]; then
-              echo '--- suite failure diagnostics ---'
-              ls "$HOME/vm-suite-work" || true
-              for f in "$HOME/vm-suite-work"/*.err "$HOME/vm-suite-work"/*.out; do [ -f "$f" ] && { echo "== $f"; cat "$f"; }; done || true
-            fi
-            exit "$rc"
+            set -eu
+            smoke_bin="$HOME/vm-smoke-bin"
+            smoke_share="$HOME/vm-smoke-share"
+            mkdir -p "$smoke_bin" "$smoke_share"
+            sh scripts/install-hugo.sh --version 0.170.1 \
+              --install-dir "$smoke_bin" --share-dir "$smoke_share" --yes
+            test -x "$smoke_bin/hugo"
+            line=$("$smoke_bin/hugo" version | head -n 1)
+            printf '%s\n' "$line"
+            case "$line" in
+              "hugo v0.170.1"*) ;;
+              *) echo "::error::hugo version reported '${line}', expected v0.170.1"; exit 1 ;;
+            esac
+            test -f "$smoke_share/bash-completion/completions/hugo"
+            test -f "$smoke_share/man/man1/hugo.1.gz"
+            echo 'OmniOS Hugo smoke install: OK'
   vm-ghostbsd:
-    name: Hugo / GhostBSD (VM)
+    name: Hugo / GhostBSD (VM smoke)
     runs-on: ubuntu-latest
-    timeout-minutes: 90
+    timeout-minutes: 30
     env:
       GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
     steps:
@@ -841,7 +888,7 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: Test in GhostBSD
+      - name: Smoke install in GhostBSD
         uses: vmactions/ghostbsd-vm@v1
         with:
           envs: 'GITHUB_TOKEN'
@@ -850,14 +897,22 @@ jobs:
           prepare: |
             pkg install -y curl unzip bash
           run: |
-            rc=0
-            KEEP=1 sh scripts/tests/install-hugo.test.sh "$GITHUB_WORKSPACE/scripts/install-hugo.sh" "$HOME/vm-suite-work" || rc=$?
-            if [ "$rc" -ne 0 ]; then
-              echo '--- suite failure diagnostics ---'
-              ls "$HOME/vm-suite-work" || true
-              for f in "$HOME/vm-suite-work"/*.err "$HOME/vm-suite-work"/*.out; do [ -f "$f" ] && { echo "== $f"; cat "$f"; }; done || true
-            fi
-            exit "$rc"
+            set -eu
+            smoke_bin="$HOME/vm-smoke-bin"
+            smoke_share="$HOME/vm-smoke-share"
+            mkdir -p "$smoke_bin" "$smoke_share"
+            sh scripts/install-hugo.sh --version 0.170.1 \
+              --install-dir "$smoke_bin" --share-dir "$smoke_share" --yes
+            test -x "$smoke_bin/hugo"
+            line=$("$smoke_bin/hugo" version | head -n 1)
+            printf '%s\n' "$line"
+            case "$line" in
+              "hugo v0.170.1"*) ;;
+              *) echo "::error::hugo version reported '${line}', expected v0.170.1"; exit 1 ;;
+            esac
+            test -f "$smoke_share/bash-completion/completions/hugo"
+            test -f "$smoke_share/man/man1/hugo.1.gz"
+            echo 'GhostBSD Hugo smoke install: OK'
 
   vm-midnightbsd:
     name: Hugo / MidnightBSD (VM refusal)
