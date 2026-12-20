@@ -26,10 +26,6 @@ param(
   [switch]$PrintPath,
   [switch]$NoPath,
 
-  [switch]$Man,
-  [switch]$NoMan,
-  [switch]$Mandb,
-  [switch]$NoMandb,
   [string]$Completions = '',
   [switch]$NoCompletions,
   [string]$ShareDir = '',
@@ -105,7 +101,6 @@ $script:InstallDirExplicit = $false
 $script:ShareDirExplicit = $false
 $script:VersionExplicit = $false
 $script:EscalationToolArg = 'auto'
-$script:ManNoOpNoted = $false
 $script:CompletionsArg = 'auto'
 $script:CompletionsSet = $false
 $script:CompletionsOff = $false
@@ -185,11 +180,6 @@ Options:
                          directory, for PATH. Same rules as -PrintEnv.
   -NoPath                Do not add the install directory to PATH; print a
                          manual snippet instead. Env: $env:RCLONE_NO_PATH.
-  -Man/-NoMan            Accepted for POSIX parity but a no-op on Windows:
-                         Windows has no manpages, so no manpage is installed.
-  -Mandb/-NoMandb        Accepted for POSIX parity but a no-op on Windows
-                         for the same reason. Env: $env:RCLONE_MANPAGES,
-                         $env:RCLONE_MANDB.
   -Completions SHELLS    bash, fish, zsh, powershell, all, none, or auto.
                          Default: auto (the supported shells installed here;
                          powershell is always available).
@@ -225,7 +215,7 @@ Options:
 Environment:
   RCLONE_ESCALATE (auto|never|always), RCLONE_ESCALATION_TOOL (auto|uac),
   RCLONE_VERSION, RCLONE_INSTALL_DIR, RCLONE_METHOD, RCLONE_BETA,
-  RCLONE_VERIFY, RCLONE_FORCE, RCLONE_YES, RCLONE_MANPAGES, RCLONE_MANDB,
+  RCLONE_VERIFY, RCLONE_FORCE, RCLONE_YES,
   RCLONE_COMPLETIONS, RCLONE_SHARE_DIR, RCLONE_NO_PATH, GITHUB_TOKEN,
   RCLONE_GITHUB_PROXY, RCLONE_GITHUB_API_PROXY, DOWNLOADER, DOWNLOADER_ARGS.
 
@@ -478,17 +468,6 @@ function Initialize-Options {
   $script:BetaRequested = $Beta.IsPresent -or (Test-Truthy (Get-EnvValue 'RCLONE_BETA' '0'))
 
   $script:EscalationToolArg = if (-not [string]::IsNullOrEmpty($EscalationTool)) { $EscalationTool } else { Get-EnvValue 'RCLONE_ESCALATION_TOOL' 'auto' }
-
-  # Manpages are not installed on Windows at all (Windows has no manpages).
-  # -Man/-NoMan/-Mandb/-NoMandb (and their env equivalents) are accepted for
-  # POSIX parity as no-ops, with one note so the user is not misled.
-  $manRequested = $Man.IsPresent -or $NoMan.IsPresent -or $Mandb.IsPresent -or $NoMandb.IsPresent -or
-    -not [string]::IsNullOrEmpty([Environment]::GetEnvironmentVariable('RCLONE_MANPAGES')) -or
-    -not [string]::IsNullOrEmpty([Environment]::GetEnvironmentVariable('RCLONE_MANDB'))
-  if ($manRequested -and -not $script:ManNoOpNoted) {
-    $script:ManNoOpNoted = $true
-    Write-Warn '-Man/-Mandb are no-ops on Windows: Windows has no manpages, so no manpage is installed.'
-  }
 
   if ($NoCompletions.IsPresent) {
     $script:CompletionsArg = ''
@@ -1801,7 +1780,7 @@ function New-RcloneExtrasPlan {
   $plan.TempDir = $tempDir
 
   # No manpage is installed on Windows: Windows has no manpages, so there is
-  # no rclone.1 payload and no mandb step here (see -Man in the usage text).
+  # no rclone.1 payload and no mandb step here.
 
   $requestedShells = @(Get-RequestedCompletionShells)
   if ($requestedShells.Count -gt 0) {

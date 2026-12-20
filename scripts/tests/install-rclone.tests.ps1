@@ -381,11 +381,10 @@ try {
     Assert-Contains $result.Output 'version arguments are not valid with -Uninstall'
   }
 
-  Case '-Man and -Mandb are no-ops on Windows' {
-    $result = Invoke-Rclone @('-Version', '1.76.1', '-User', '-DryRun', '-Man', '-Mandb', '-NoCompletions')
-    Assert-ExitCode $result
-    Assert-Contains $result.Output 'no-ops on Windows'
-    Assert-NotContains $result.Output 'manpages='
+  Case '-Man is rejected as an unknown parameter on Windows' {
+    $result = Invoke-Rclone @('-Version', '1.76.1', '-User', '-DryRun', '-Man', '-NoCompletions')
+    Assert-ExitCode $result 1
+    Assert-Contains $result.Output 'A parameter cannot be found that matches parameter name ''Man''.'
   }
 
   if ($elevationUnavailable) {

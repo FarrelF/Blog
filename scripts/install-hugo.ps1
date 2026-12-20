@@ -29,8 +29,6 @@ param(
   [switch]$PrintPath,
   [switch]$NoPath,
 
-  [switch]$Man,
-  [switch]$NoMan,
   [string]$Completions = '',
   [switch]$NoCompletions,
   [string]$ShareDir = '',
@@ -103,8 +101,6 @@ $script:ShareDirExplicit = $false
 $script:VersionExplicit = $false
 $script:ExtendedArg = $false
 $script:WithDeployArg = $false
-$script:ManpagesArg = $false
-$script:ManpagesSet = $false
 $script:CompletionsArg = 'auto'
 $script:CompletionsSet = $false
 $script:CompletionsOff = $false
@@ -157,7 +153,7 @@ Options:
   -NoForce               Cancel a force request from the environment.
   -Yes                   Replace or remove an installed version without
                          asking. Env: $env:HUGO_YES.
-  -Uninstall             Remove the manpages and completions installed by this
+  -Uninstall             Remove the completions installed by this
                          script, then hugo.exe, and finally any empty installer
                          directories. Use -InstallDir or -User to select the
                          binary location, and -ShareDir when the extras do not
@@ -169,13 +165,10 @@ Options:
   -PrintPath             Print only the install directory, for PATH.
   -NoPath                Do not add the install directory to PATH; print a
                          manual snippet instead. Env: $env:HUGO_NO_PATH.
-  -Man                   Generate and install manpages under
-                         <ShareDir>\man\man1. Manpages are opt-in on Windows.
-  -NoMan                 Do not install manpages (the default).
   -Completions SHELLS    bash, fish, zsh, powershell, all, or none. Default:
                          auto (the supported shells installed here).
   -NoCompletions         Do not install shell completions.
-  -ShareDir DIR          Where manpages and completions go. Default:
+  -ShareDir DIR          Where completions go. Default:
                          <InstallDir>\share. Env: $env:HUGO_SHARE_DIR.
   -Quiet                 Hide progress notes. Warnings still print.
   -Downloader NAME       auto, httpclient, curl, aria2, wget, axel, or mwget.
@@ -204,7 +197,7 @@ Options:
 Environment:
   HUGO_ESCALATE (auto|never|always), HUGO_VERSION, HUGO_INSTALL_DIR,
   HUGO_EXTENDED, HUGO_WITHDEPLOY, HUGO_VERIFY, HUGO_FORCE, HUGO_YES,
-  HUGO_MANPAGES, HUGO_COMPLETIONS, HUGO_SHARE_DIR, HUGO_NO_PATH, GITHUB_TOKEN,
+  HUGO_COMPLETIONS, HUGO_SHARE_DIR, HUGO_NO_PATH, GITHUB_TOKEN,
   HUGO_GITHUB_PROXY, HUGO_GITHUB_API_PROXY, DOWNLOADER, DOWNLOADER_ARGS.
 
 Notes:
@@ -453,23 +446,6 @@ function Initialize-Options {
     $script:WithDeployArg = $true
   } else {
     $script:WithDeployArg = Test-Truthy $deployEnv
-  }
-
-  $manEnv = Get-EnvValue 'HUGO_MANPAGES' '0'
-  if ($NoMan.IsPresent) {
-    $script:ManpagesArg = $false
-    $script:ManpagesSet = $true
-  } elseif ($Man.IsPresent) {
-    $script:ManpagesArg = $true
-    $script:ManpagesSet = $true
-  } else {
-    $script:ManpagesArg = (Test-Truthy $manEnv) -or ($manEnv.ToLowerInvariant() -eq 'auto')
-  }
-
-  # Uninstall must remove manpages created by an earlier install, even though
-  # manpages are now opt-in on Windows. An explicit -NoMan still keeps them.
-  if ($Uninstall.IsPresent -and -not $script:ManpagesSet) {
-    $script:ManpagesArg = $true
   }
 
   if ($NoCompletions.IsPresent) {
@@ -1103,19 +1079,7 @@ function Expand-ZipSafely {
   }
 }
 
-function Compress-GzipFile {
-  param([string]$Source, [string]$Destination)
-  $inputStream = [IO.File]::OpenRead($Source)
-  $outputStream = [IO.File]::Create($Destination)
-  $gzip = New-Object IO.Compression.GZipStream -ArgumentList $outputStream, ([IO.Compression.CompressionMode]::Compress)
-  try {
-    $inputStream.CopyTo($gzip)
-  } finally {
-    $gzip.Dispose()
-    $outputStream.Dispose()
-    $inputStream.Dispose()
-  }
-}
+# No gzip helper is needed: the Windows installer installs no manpage.
 
 function Test-ZipFile {
   param([string]$Path)
@@ -1807,20 +1771,20 @@ function Get-CompletionTarget {
 }
 
 # ---------------------------------------------------------------------------
-# Extras: manpages and shell completions
+# Extras: shell completions (no manpage on Windows)
+# Windows has no manpages, so this installer never generates one.
 # ---------------------------------------------------------------------------
 
 function New-HugoExtrasPlan {
   param([string]$HugoBinary, [string]$TempRoot = '')
 
   $plan = @{
-    ManPages = @()
     Completions = @{}
     TempDir = ''
     Shells = @()
   }
 
-  if (-not $script:ManpagesArg -and [string]::IsNullOrEmpty($script:CompletionsArg)) {
+  if ([string]::IsNullOrEmpty($script:CompletionsArg)) {
     return $plan
   }
 
@@ -1828,48 +1792,6 @@ function New-HugoExtrasPlan {
   $tempDir = Join-Path $TempRoot ("hugo-extras-" + [Guid]::NewGuid().ToString('N'))
   New-Item -ItemType Directory -Path $tempDir -Force | Out-Null
   $plan.TempDir = $tempDir
-
-  if ($script:ManpagesArg) {
-    $manDir = Join-Path $tempDir 'man'
-    New-Item -ItemType Directory -Path $manDir -Force | Out-Null
-    $genLog = Join-Path $tempDir 'man.log'
-    $manOk = $false
-    try {
-      $null = & $HugoBinary gen man --dir $manDir 2> $genLog | Out-String -Width 4096
-      if ($null -eq $LASTEXITCODE -or $LASTEXITCODE -eq 0) { $manOk = $true }
-    } catch {
-      $manOk = $false
-      Write-Utf8NoBom $genLog $_.Exception.Message
-    }
-    if (-not $manOk) {
-      $detail = ''
-      try {
-        if (Test-Path -LiteralPath $genLog) {
-          $lines = [IO.File]::ReadAllLines($genLog, [Text.UTF8Encoding]::new($false))
-          if ($lines.Count -gt 0 -and -not [string]::IsNullOrEmpty($lines[0])) { $detail = " $($lines[0])" }
-        }
-      } catch { }
-      Write-Warn "Hugo v$($script:ResolvedVersion) could not generate manpages ('hugo gen man' failed); skipping.$detail"
-    } else {
-      $pages = @(Get-ChildItem -LiteralPath $manDir -Filter '*.1' -File -ErrorAction SilentlyContinue)
-      if ($pages.Count -eq 0) {
-        Write-Warn 'Hugo produced no manpage files; nothing was installed.'
-      } else {
-        foreach ($page in $pages) {
-          $gzipPath = "$($page.FullName).gz"
-          try {
-            Compress-GzipFile $page.FullName $gzipPath
-            Remove-Item -LiteralPath $page.FullName -Force -ErrorAction SilentlyContinue
-            $plan.ManPages += $gzipPath
-          } catch {
-            Write-Warn "could not gzip $($page.FullName); skipping manpages."
-            $plan.ManPages = @()
-            break
-          }
-        }
-      }
-    }
-  }
 
   $requestedShells = @(Get-RequestedCompletionShells)
   if ($requestedShells.Count -gt 0) {
@@ -1907,13 +1829,6 @@ function Get-HugoExtrasOperations {
   $operations = @()
   if ($null -eq $Plan) { return $operations }
 
-  foreach ($manPage in @($Plan.ManPages)) {
-    $operations += @{
-      op = 'copy'
-      source = $manPage
-      destination = (Join-Path $ShareDirectory ('man\man1\' + [IO.Path]::GetFileName($manPage)))
-    }
-  }
   foreach ($shell in @($Plan.Shells)) {
     $target = Get-CompletionTarget $shell $ShareDirectory
     if (-not [string]::IsNullOrEmpty($target)) {
@@ -1924,16 +1839,12 @@ function Get-HugoExtrasOperations {
 }
 
 function Test-HugoExtrasRequested {
-  return ($script:ManpagesArg -or -not [string]::IsNullOrEmpty($script:CompletionsArg))
+  return (-not [string]::IsNullOrEmpty($script:CompletionsArg))
 }
 
 function Write-HugoExtrasSummary {
   param($Plan, [string]$ShareDirectory)
   if ($null -eq $Plan) { return }
-  $manCount = @($Plan.ManPages).Count
-  if ($manCount -gt 0) {
-    Write-Note "installed $manCount manpage(s) in $(Join-Path $ShareDirectory 'man\man1')."
-  }
   foreach ($shell in @($Plan.Shells)) {
     Write-Note "installed $shell completions in $(Get-CompletionTarget $shell $ShareDirectory)."
   }
@@ -1957,7 +1868,7 @@ function Install-HugoExtras {
     if ($ForceElevation -or (Test-CanElevate)) {
       $elevate = $true
     } else {
-      Write-Warn "cannot write to $shareDir; skipping manpages and completions."
+      Write-Warn "cannot write to $shareDir; skipping completions."
       return
     }
   }
@@ -1987,7 +1898,7 @@ function Install-HugoExtras {
   }
 
   if (-not $result.Success) {
-    Write-Warn "could not write the manpages and completions to $shareDir; skipping."
+    Write-Warn "could not write the completions to $shareDir; skipping."
     if (-not [string]::IsNullOrEmpty($plan.TempDir) -and (Test-Path -LiteralPath $plan.TempDir)) {
       Remove-Item -LiteralPath $plan.TempDir -Recurse -Force -ErrorAction SilentlyContinue
     }
@@ -2494,7 +2405,9 @@ function Get-HugoUninstallTargets {
 
   $targets = @()
 
-  if ($script:ManpagesArg -and (Test-Path -LiteralPath $ShareDirectory)) {
+  # Legacy cleanup: this installer no longer writes manpages on Windows,
+  # but remove hugo*.1.gz left behind by an earlier manpage-capable build.
+  if (Test-Path -LiteralPath $ShareDirectory) {
     $manDir = Join-Path $ShareDirectory 'man\man1'
     if (Test-Path -LiteralPath $manDir) {
       foreach ($file in @(Get-ChildItem -LiteralPath $manDir -Filter 'hugo*.1.gz' -File -ErrorAction SilentlyContinue)) {
@@ -2689,7 +2602,7 @@ function Invoke-HugoUninstall {
       Write-Note "removed $script:InstallDir from the $pathScope PATH."
     }
   }
-  Write-Note "the manpages and completions under $shareDir were removed when present."
+  Write-Note "the completions under $shareDir were removed when present (plus any legacy manpage files)."
   return 0
 }
 
@@ -2759,9 +2672,6 @@ function Invoke-HugoInstall {
       Write-DryLine 'path_update=disabled'
     } else {
       Write-DryLine "path_scope=$(Get-PathScope $script:InstallDir)"
-    }
-    if ($script:ManpagesArg) {
-      Write-DryLine "manpages=$(Join-Path $shareDir 'man\man1')"
     }
     foreach ($shell in @(Get-RequestedCompletionShells)) {
       if (-not [string]::IsNullOrEmpty($shell)) {
@@ -2955,7 +2865,7 @@ function Invoke-HugoInstall {
       $includeExtras = $true
       $script:NeedsElevation = $true
     } else {
-      Write-Warn "cannot write to $shareDir; skipping manpages and completions."
+      Write-Warn "cannot write to $shareDir; skipping completions."
     }
   }
 
@@ -3015,7 +2925,7 @@ function Invoke-HugoInstall {
       if (Test-CanWriteTo $shareDir) {
         $fallbackIncludeExtras = $true
       } else {
-        Write-Warn "cannot write to $shareDir; skipping manpages and completions."
+        Write-Warn "cannot write to $shareDir; skipping completions."
       }
     }
     if ($fallbackIncludeExtras) {

@@ -331,7 +331,7 @@ try {
 
   Case 'rejects an unknown downloader' {
     $downloaderDir = New-InstallDir 'install-bad-downloader'
-    $result = Invoke-Hugo @('-Version', '0.152.2', '-InstallDir', $downloaderDir, '-Downloader', 'no-such-downloader', '-Yes', '-NoMan', '-NoCompletions')
+    $result = Invoke-Hugo @('-Version', '0.152.2', '-InstallDir', $downloaderDir, '-Downloader', 'no-such-downloader', '-Yes', '-NoCompletions')
     Assert-ExitCode $result 1
     Assert-Contains $result.Output "downloader 'no-such-downloader' is not installed"
   }
@@ -350,7 +350,7 @@ try {
 
   if ($elevationUnavailable) {
     Case 'fails -System when UAC is unavailable' {
-      $result = Invoke-Hugo @('-Version', '0.152.2', '-System', '-DryRun', '-NoMan', '-NoCompletions')
+      $result = Invoke-Hugo @('-Version', '0.152.2', '-System', '-DryRun', '-NoCompletions')
       Assert-ExitCode $result 1
       Assert-Contains $result.Output 'cannot install into'
     }
@@ -363,110 +363,110 @@ try {
   # -------------------------------------------------------------------------
 
   Case 'resolves latest through the releases redirect' {
-    $result = Invoke-Hugo @('-User', '-DryRun', '-NoMan', '-NoCompletions')
+    $result = Invoke-Hugo @('-User', '-DryRun', '-NoCompletions')
     Assert-ExitCode $result
     Assert-Contains $result.Output 'version=0.152.2'
     Assert-Contains $result.Output "asset=hugo_0.152.2_windows-$arch.zip"
   }
 
   Case 'pins latest to v0.121.0 on legacy Windows' {
-    $result = Invoke-Hugo @('-User', '-DryRun', '-NoMan', '-NoCompletions', '-TestOs', 'legacy')
+    $result = Invoke-Hugo @('-User', '-DryRun', '-NoCompletions', '-TestOs', 'legacy')
     Assert-ExitCode $result
     Assert-Contains $result.Output 'version=0.121.0'
     Assert-Contains $result.Output 'newest Hugo release tested there is v0.121.0'
   }
 
   Case 'refuses an unsupported version on legacy Windows' {
-    $result = Invoke-Hugo @('-Version', '0.121.1', '-User', '-DryRun', '-NoMan', '-NoCompletions', '-TestOs', 'legacy')
+    $result = Invoke-Hugo @('-Version', '0.121.1', '-User', '-DryRun', '-NoCompletions', '-TestOs', 'legacy')
     Assert-ExitCode $result 1
     Assert-Contains $result.Output 'Hugo v0.121.1 is not supported'
     Assert-Contains $result.Output '-AllowUnsupported'
   }
 
   Case '-AllowUnsupported permits a newer version on legacy Windows' {
-    $result = Invoke-Hugo @('-Version', '0.152.2', '-User', '-DryRun', '-NoMan', '-NoCompletions', '-TestOs', 'legacy', '-AllowUnsupported')
+    $result = Invoke-Hugo @('-Version', '0.152.2', '-User', '-DryRun', '-NoCompletions', '-TestOs', 'legacy', '-AllowUnsupported')
     Assert-ExitCode $result
     Assert-Contains $result.Output 'version=0.152.2'
     Assert-Contains $result.Output 'expected to fail to start'
   }
 
   Case 'resolves the standard edition' {
-    $result = Invoke-Hugo @('-Version', '0.152.2', '-User', '-DryRun', '-NoMan', '-NoCompletions')
+    $result = Invoke-Hugo @('-Version', '0.152.2', '-User', '-DryRun', '-NoCompletions')
     Assert-ExitCode $result
     Assert-Contains $result.Output 'edition=standard'
     Assert-Contains $result.Output 'escalation=none'
   }
 
   Case 'resolves the extended edition' {
-    $result = Invoke-Hugo @('-Version', '0.152.2', '-Extended', '-User', '-DryRun', '-NoMan', '-NoCompletions')
+    $result = Invoke-Hugo @('-Version', '0.152.2', '-Extended', '-User', '-DryRun', '-NoCompletions')
     Assert-ExitCode $result
     Assert-Contains $result.Output "asset=hugo_extended_0.152.2_windows-$arch.zip"
     Assert-Contains $result.Output 'edition=extended'
   }
 
   Case 'resolves the extended+withdeploy edition' {
-    $result = Invoke-Hugo @('-Version', '0.152.2', '-Extended', '-WithDeploy', '-User', '-DryRun', '-NoMan', '-NoCompletions')
+    $result = Invoke-Hugo @('-Version', '0.152.2', '-Extended', '-WithDeploy', '-User', '-DryRun', '-NoCompletions')
     Assert-ExitCode $result
     Assert-Contains $result.Output "asset=hugo_extended_withdeploy_0.152.2_windows-$arch.zip"
     Assert-Contains $result.Output 'edition=extended_withdeploy'
   }
 
   Case 'uses the separate withdeploy build from v0.170.0' {
-    $result = Invoke-Hugo @('-Version', '0.170.0', '-Extended', '-WithDeploy', '-User', '-DryRun', '-NoMan', '-NoCompletions')
+    $result = Invoke-Hugo @('-Version', '0.170.0', '-Extended', '-WithDeploy', '-User', '-DryRun', '-NoCompletions')
     Assert-ExitCode $result
     Assert-Contains $result.Output "asset=hugo_withdeploy_0.170.0_windows-$arch.zip"
     Assert-Contains $result.Output 'removed the Extended edition'
   }
 
   Case 'bumps v0.137.0 extended+withdeploy to v0.137.1' {
-    $result = Invoke-Hugo @('-Version', '0.137.0', '-Extended', '-WithDeploy', '-User', '-DryRun', '-NoMan', '-NoCompletions')
+    $result = Invoke-Hugo @('-Version', '0.137.0', '-Extended', '-WithDeploy', '-User', '-DryRun', '-NoCompletions')
     Assert-ExitCode $result
     Assert-Contains $result.Output 'version=0.137.1'
     Assert-Contains $result.Output "asset=hugo_extended_withdeploy_0.137.1_windows-$arch.zip"
   }
 
   Case 'resolves title-case assets for v0.102.3' {
-    $result = Invoke-Hugo @('-Version', '0.102.3', '-User', '-DryRun', '-NoMan', '-NoCompletions')
+    $result = Invoke-Hugo @('-Version', '0.102.3', '-User', '-DryRun', '-NoCompletions')
     Assert-ExitCode $result
     Assert-Contains $result.Output 'asset=hugo_0.102.3_Windows-64bit.zip'
   }
 
   Case 'resolves the v0.16 asset naming' {
-    $result = Invoke-Hugo @('-Version', '0.16', '-User', '-DryRun', '-NoMan', '-NoCompletions')
+    $result = Invoke-Hugo @('-Version', '0.16', '-User', '-DryRun', '-NoCompletions')
     Assert-ExitCode $result
     Assert-Contains $result.Output 'asset=hugo_0.16_windows-64bit.zip'
   }
 
   Case 'resolves the v0.8 raw binary' {
-    $result = Invoke-Hugo @('-Version', '0.8', '-User', '-DryRun', '-NoMan', '-NoCompletions')
+    $result = Invoke-Hugo @('-Version', '0.8', '-User', '-DryRun', '-NoCompletions')
     Assert-ExitCode $result
     Assert-Contains $result.Output 'asset=hugo-windows-amd64'
     Assert-NotContains $result.Output '.zip'
   }
 
   Case 'warns that extended needs v0.43.0' {
-    $result = Invoke-Hugo @('-Version', '0.40', '-Extended', '-User', '-DryRun', '-NoMan', '-NoCompletions')
+    $result = Invoke-Hugo @('-Version', '0.40', '-Extended', '-User', '-DryRun', '-NoCompletions')
     Assert-ExitCode $result
     Assert-Contains $result.Output 'Extended is only published for v0.43.0'
     Assert-Contains $result.Output 'edition=standard'
   }
 
   Case 'reports a missing release asset' {
-    $result = Invoke-Hugo @('-Version', '0.148.0', '-User', '-DryRun', '-NoMan', '-NoCompletions')
+    $result = Invoke-Hugo @('-Version', '0.148.0', '-User', '-DryRun', '-NoCompletions')
     Assert-ExitCode $result 1
     Assert-Contains $result.Output 'no matching Hugo release asset'
   }
 
   Case 'reports a version that has no assets' {
-    $result = Invoke-Hugo @('-Version', '0.149.0', '-User', '-DryRun', '-NoMan', '-NoCompletions')
+    $result = Invoke-Hugo @('-Version', '0.149.0', '-User', '-DryRun', '-NoCompletions')
     Assert-ExitCode $result 1
     Assert-Contains $result.Output 'does not exist'
   }
 
-  Case 'dry-run prints the manpage and completion targets' {
-    $result = Invoke-Hugo @('-Version', '0.152.2', '-User', '-DryRun', '-Man', '-Completions', 'bash,powershell')
+  Case 'dry-run prints the completion targets and no manpage target' {
+    $result = Invoke-Hugo @('-Version', '0.152.2', '-User', '-DryRun', '-Completions', 'bash,powershell')
     Assert-ExitCode $result
-    Assert-Contains $result.Output 'manpages='
+    Assert-NotContains $result.Output 'manpages='
     Assert-Contains $result.Output 'completion.bash='
     Assert-Contains $result.Output 'completion.powershell='
     Assert-NotContains $result.Output 'completion.zsh='
@@ -486,7 +486,7 @@ try {
   }
 
   Case 'dry-run prints HUGO_VERSION, HUGO_BIN, and HUGO_DIR' {
-    $result = Invoke-Hugo @('-Version', '0.152.2', '-User', '-DryRun', '-PrintEnv', '-NoMan', '-NoCompletions')
+    $result = Invoke-Hugo @('-Version', '0.152.2', '-User', '-DryRun', '-PrintEnv', '-NoCompletions')
     Assert-ExitCode $result
     Assert-Match $result.StdOut '(?m)^HUGO_VERSION=0\.152\.2\r?$'
     Assert-Match $result.StdOut '(?m)^HUGO_BIN=.*hugo\.exe\r?$'
@@ -495,7 +495,7 @@ try {
   }
 
   Case 'dry-run prints only the directory with -PrintPath' {
-    $result = Invoke-Hugo @('-Version', '0.152.2', '-User', '-DryRun', '-PrintPath', '-NoMan', '-NoCompletions')
+    $result = Invoke-Hugo @('-Version', '0.152.2', '-User', '-DryRun', '-PrintPath', '-NoCompletions')
     Assert-ExitCode $result
     $lines = @($result.StdOut -split "`r?`n" | Where-Object { $_ })
     Assert-Equal $lines.Count 1 'line count'
@@ -503,14 +503,14 @@ try {
   }
 
   Case 'reads HUGO_VERSION from the environment' {
-    $result = Invoke-Hugo @('-User', '-DryRun', '-NoMan', '-NoCompletions') @{ HUGO_VERSION = '0.102.3' }
+    $result = Invoke-Hugo @('-User', '-DryRun', '-NoCompletions') @{ HUGO_VERSION = '0.102.3' }
     Assert-ExitCode $result
     Assert-Contains $result.Output 'version=0.102.3'
   }
 
   Case 'reads HUGO_INSTALL_DIR from the environment' {
     $target = Join-Path $work 'env-install-dir'
-    $result = Invoke-Hugo @('-Version', '0.152.2', '-DryRun', '-NoMan', '-NoCompletions') @{ HUGO_INSTALL_DIR = $target }
+    $result = Invoke-Hugo @('-Version', '0.152.2', '-DryRun', '-NoCompletions') @{ HUGO_INSTALL_DIR = $target }
     Assert-ExitCode $result
     Assert-Contains $result.Output "install_dir=$target"
   }
@@ -521,7 +521,7 @@ try {
 
   $mainDir = New-InstallDir 'install-main'
   Case 'installs the binary and verifies the checksum' {
-    $result = Invoke-Hugo @('-Version', '0.152.2', '-InstallDir', $mainDir, '-Yes', '-Man', '-Completions', 'bash,powershell')
+    $result = Invoke-Hugo @('-Version', '0.152.2', '-InstallDir', $mainDir, '-Yes', '-Completions', 'bash,powershell')
     Assert-ExitCode $result
     Assert-FileExists (Join-Path $mainDir 'hugo.exe')
     Assert-Contains $result.Output 'checksum verification succeeded'
@@ -537,7 +537,7 @@ try {
       '-ReleaseBase', 'https://github.com/gohugoio/hugo/releases/download'
     )
     $result = Invoke-Hugo @(
-      '-Version', '9.9.9', '-InstallDir', $proxyDir, '-Yes', '-NoMan', '-NoCompletions',
+      '-Version', '9.9.9', '-InstallDir', $proxyDir, '-Yes', '-NoCompletions',
       '-GitHubProxy', ($server.BaseUrl + '/proxy')
     ) @{} $proxyArgs
     Assert-ExitCode $result
@@ -553,7 +553,7 @@ try {
       '-ReleaseBase', 'https://github.com/gohugoio/hugo/releases/download'
     )
     $result = Invoke-Hugo @(
-      '-Version', '9.9.8', '-InstallDir', $proxyDir, '-Yes', '-NoMan', '-NoCompletions',
+      '-Version', '9.9.8', '-InstallDir', $proxyDir, '-Yes', '-NoCompletions',
       '-GitHubProxy', ($server.BaseUrl + '/proxy'),
       '-GitHubApiProxy', ($server.BaseUrl + '/proxy')
     ) @{} $proxyArgs
@@ -570,7 +570,7 @@ try {
       '-ReleaseBase', 'https://github.com/gohugoio/hugo/releases/download'
     )
     $result = Invoke-Hugo @(
-      '-Version', '9.9.8', '-InstallDir', $proxyDir, '-Yes', '-NoMan', '-NoCompletions',
+      '-Version', '9.9.8', '-InstallDir', $proxyDir, '-Yes', '-NoCompletions',
       '-GitHubToken', 'test-token',
       '-GitHubProxy', ($server.BaseUrl + '/proxy'),
       '-GitHubApiProxy', 'auto'
@@ -589,7 +589,7 @@ try {
       '-ReleaseBase', 'https://github.com/gohugoio/hugo/releases/download'
     )
     $result = Invoke-Hugo @(
-      '-Version', '9.9.8', '-InstallDir', $proxyDir, '-Yes', '-NoMan', '-NoCompletions',
+      '-Version', '9.9.8', '-InstallDir', $proxyDir, '-Yes', '-NoCompletions',
       '-GitHubToken', 'test-token',
       '-GitHubProxy', ($server.BaseUrl + '/proxy'),
       '-GitHubApiProxy', ($server.BaseUrl + '/proxy')
@@ -612,19 +612,19 @@ try {
     Assert-Contains $result.Output 'invalid GitHub proxy value'
   }
 
-  Case 'installs the manpages and completions under share' {
-    Assert-FileExists (Join-Path $mainDir 'share\man\man1\hugo.1.gz')
-    Assert-FileExists (Join-Path $mainDir 'share\man\man1\hugo-version.1.gz')
+  Case 'installs the completions under share and no manpage' {
+    Assert-FileMissing (Join-Path $mainDir 'share\man\man1\hugo.1.gz')
+    Assert-FileMissing (Join-Path $mainDir 'share\man\man1\hugo-version.1.gz')
     Assert-FileExists (Join-Path $mainDir 'share\bash-completion\completions\hugo')
     Assert-FileExists (Join-Path $mainDir 'share\powershell\completions\hugo.ps1')
   }
 
   Case 'keeps a working install when the staged smoke test fails' {
     $dir = New-InstallDir 'install-staged-smoke'
-    $good = Invoke-Hugo @('-Version', '0.152.2', '-InstallDir', $dir, '-Yes', '-NoMan', '-NoCompletions')
+    $good = Invoke-Hugo @('-Version', '0.152.2', '-InstallDir', $dir, '-Yes', '-NoCompletions')
     Assert-ExitCode $good
     $before = Get-Sha256Hex (Join-Path $dir 'hugo.exe')
-    $result = Invoke-Hugo @('-Version', '0.152.3', '-InstallDir', $dir, '-Yes', '-NoMan', '-NoCompletions')
+    $result = Invoke-Hugo @('-Version', '0.152.3', '-InstallDir', $dir, '-Yes', '-NoCompletions')
     Assert-ExitCode $result 1
     Assert-Contains $result.Output 'existing installation was not changed'
     Assert-Equal (Get-Sha256Hex (Join-Path $dir 'hugo.exe')) $before 'hugo.exe hash'
@@ -632,7 +632,7 @@ try {
 
   Case 'rejects a hugo.exe that targets a newer Windows before running it' {
     $dir = New-InstallDir 'install-newer-windows'
-    $result = Invoke-Hugo @('-Version', '0.152.4', '-InstallDir', $dir, '-Yes', '-NoMan', '-NoCompletions')
+    $result = Invoke-Hugo @('-Version', '0.152.4', '-InstallDir', $dir, '-Yes', '-NoCompletions')
     Assert-ExitCode $result 1
     Assert-Contains $result.Output 'hugo.exe targets Windows 99.0'
     Assert-Contains $result.Output 'existing installation was not changed'
@@ -640,7 +640,7 @@ try {
   }
 
   Case 'skips an already installed version' {
-    $result = Invoke-Hugo @('-Version', '0.152.2', '-InstallDir', $mainDir, '-Yes', '-NoMan', '-NoCompletions')
+    $result = Invoke-Hugo @('-Version', '0.152.2', '-InstallDir', $mainDir, '-Yes', '-NoCompletions')
     Assert-ExitCode $result
     Assert-Contains $result.Output 'already installed'
     Assert-NotContains $result.Output 'downloading'
@@ -648,9 +648,9 @@ try {
 
   Case 'switches from the standard to the Extended build of the same version' {
     $editionDir = New-InstallDir 'install-edition-switch'
-    $standard = Invoke-Hugo @('-Version', '0.152.2', '-InstallDir', $editionDir, '-Yes', '-NoMan', '-NoCompletions')
+    $standard = Invoke-Hugo @('-Version', '0.152.2', '-InstallDir', $editionDir, '-Yes', '-NoCompletions')
     Assert-ExitCode $standard
-    $extended = Invoke-Hugo @('-Version', '0.152.2', '-Extended', '-InstallDir', $editionDir, '-Yes', '-NoMan', '-NoCompletions')
+    $extended = Invoke-Hugo @('-Version', '0.152.2', '-Extended', '-InstallDir', $editionDir, '-Yes', '-NoCompletions')
     Assert-ExitCode $extended
     Assert-Contains $extended.Output 'replacing the standard build of Hugo v0.152.2'
     Assert-Contains $extended.Output 'with the Extended build'
@@ -660,9 +660,9 @@ try {
 
   Case 'switches from the Extended build back to standard' {
     $editionDir = New-InstallDir 'install-edition-switch-back'
-    $extended = Invoke-Hugo @('-Version', '0.152.2', '-Extended', '-InstallDir', $editionDir, '-Yes', '-NoMan', '-NoCompletions')
+    $extended = Invoke-Hugo @('-Version', '0.152.2', '-Extended', '-InstallDir', $editionDir, '-Yes', '-NoCompletions')
     Assert-ExitCode $extended
-    $standard = Invoke-Hugo @('-Version', '0.152.2', '-NoExtended', '-InstallDir', $editionDir, '-Yes', '-NoMan', '-NoCompletions')
+    $standard = Invoke-Hugo @('-Version', '0.152.2', '-NoExtended', '-InstallDir', $editionDir, '-Yes', '-NoCompletions')
     Assert-ExitCode $standard
     Assert-Contains $standard.Output 'replacing the Extended build of Hugo v0.152.2'
     Assert-Contains $standard.Output 'with the standard build'
@@ -672,15 +672,15 @@ try {
 
   Case 'requires -Yes to replace the edition of an installed version' {
     $editionDir = New-InstallDir 'install-edition-noninteractive'
-    $standard = Invoke-Hugo @('-Version', '0.152.2', '-InstallDir', $editionDir, '-Yes', '-NoMan', '-NoCompletions')
+    $standard = Invoke-Hugo @('-Version', '0.152.2', '-InstallDir', $editionDir, '-Yes', '-NoCompletions')
     Assert-ExitCode $standard
-    $extended = Invoke-Hugo @('-Version', '0.152.2', '-Extended', '-InstallDir', $editionDir, '-NoMan', '-NoCompletions')
+    $extended = Invoke-Hugo @('-Version', '0.152.2', '-Extended', '-InstallDir', $editionDir, '-NoCompletions')
     Assert-ExitCode $extended 1
     Assert-Contains $extended.Output 'pass -Yes to replace it with the Extended build'
   }
 
   Case 'reinstalls with -Force' {
-    $result = Invoke-Hugo @('-Version', '0.152.2', '-InstallDir', $mainDir, '-Yes', '-Force', '-NoMan', '-NoCompletions')
+    $result = Invoke-Hugo @('-Version', '0.152.2', '-InstallDir', $mainDir, '-Yes', '-Force', '-NoCompletions')
     Assert-ExitCode $result
     Assert-Contains $result.Output 'downloading'
     Assert-Contains $result.Output 'smoke test passed'
@@ -688,27 +688,27 @@ try {
 
   Case 'smoke tests a legacy binary whose help goes to stderr' {
     $legacyDir = New-InstallDir 'install-legacy-help'
-    $result = Invoke-Hugo @('-Version', '0.8', '-InstallDir', $legacyDir, '-Yes', '-NoVerify', '-NoMan', '-NoCompletions')
+    $result = Invoke-Hugo @('-Version', '0.8', '-InstallDir', $legacyDir, '-Yes', '-NoVerify', '-NoCompletions')
     Assert-ExitCode $result
     Assert-Contains $result.Output "smoke test passed: hugo (this release has no 'version' subcommand)"
   }
 
   Case 'requires -Yes to replace another version' {
-    $result = Invoke-Hugo @('-Version', '0.150.0', '-InstallDir', $mainDir, '-NoMan', '-NoCompletions')
+    $result = Invoke-Hugo @('-Version', '0.150.0', '-InstallDir', $mainDir, '-NoCompletions')
     Assert-ExitCode $result 1
     Assert-Contains $result.Output 'pass -Yes'
   }
 
   Case 'replaces another version with -Yes' {
-    $result = Invoke-Hugo @('-Version', '0.150.0', '-InstallDir', $mainDir, '-Yes', '-Man', '-NoCompletions')
+    $result = Invoke-Hugo @('-Version', '0.150.0', '-InstallDir', $mainDir, '-Yes', '-NoCompletions')
     Assert-ExitCode $result
     Assert-Contains $result.Output 'replacing Hugo v0.152.2'
     Assert-Contains $result.Output 'Hugo v0.150.0 installed at'
   }
 
-  Case 'installs without manpages or completions' {
+  Case 'installs without completions' {
     $bare = New-InstallDir 'install-bare'
-    $result = Invoke-Hugo @('-Version', '0.152.2', '-InstallDir', $bare, '-Yes', '-NoMan', '-NoCompletions')
+    $result = Invoke-Hugo @('-Version', '0.152.2', '-InstallDir', $bare, '-Yes', '-NoCompletions')
     Assert-ExitCode $result
     Assert-FileExists (Join-Path $bare 'hugo.exe')
     Assert-FileMissing (Join-Path $bare 'share')
@@ -716,7 +716,7 @@ try {
 
   Case 'skips verification with -NoVerify' {
     $noVerify = New-InstallDir 'install-noverify'
-    $result = Invoke-Hugo @('-Version', '0.152.2', '-InstallDir', $noVerify, '-Yes', '-NoVerify', '-NoMan', '-NoCompletions')
+    $result = Invoke-Hugo @('-Version', '0.152.2', '-InstallDir', $noVerify, '-Yes', '-NoVerify', '-NoCompletions')
     Assert-ExitCode $result
     Assert-Contains $result.Output 'verification is disabled'
     Assert-FileExists (Join-Path $noVerify 'hugo.exe')
@@ -726,15 +726,15 @@ try {
     $target = New-InstallDir 'install-custom-share'
     $share = Join-Path $work 'custom-share'
     if (Test-Path -LiteralPath $share) { Remove-Item -LiteralPath $share -Recurse -Force }
-    $result = Invoke-Hugo @('-Version', '0.152.2', '-InstallDir', $target, '-ShareDir', $share, '-Yes', '-Man', '-Completions', 'bash')
+    $result = Invoke-Hugo @('-Version', '0.152.2', '-InstallDir', $target, '-ShareDir', $share, '-Yes', '-Completions', 'bash')
     Assert-ExitCode $result
-    Assert-FileExists (Join-Path $share 'man\man1\hugo.1.gz')
+    Assert-FileMissing (Join-Path $share 'man\man1\hugo.1.gz')
     Assert-FileExists (Join-Path $share 'bash-completion\completions\hugo')
   }
 
   Case 'falls back to the GitHub digest when the checksum file is missing' {
     $digestDir = New-InstallDir 'install-digest'
-    $result = Invoke-Hugo @('-Version', '0.150.0', '-InstallDir', $digestDir, '-Yes', '-NoMan', '-NoCompletions')
+    $result = Invoke-Hugo @('-Version', '0.150.0', '-InstallDir', $digestDir, '-Yes', '-NoCompletions')
     Assert-ExitCode $result
     Assert-Contains $result.Output 'GitHub release asset digest'
     Assert-FileExists (Join-Path $digestDir 'hugo.exe')
@@ -742,7 +742,7 @@ try {
 
   Case 'installs when no checksum metadata exists' {
     $noMetaDir = New-InstallDir 'install-nometa'
-    $result = Invoke-Hugo @('-Version', '0.150.3', '-InstallDir', $noMetaDir, '-Yes', '-NoMan', '-NoCompletions')
+    $result = Invoke-Hugo @('-Version', '0.150.3', '-InstallDir', $noMetaDir, '-Yes', '-NoCompletions')
     Assert-ExitCode $result
     Assert-Contains $result.Output 'skipping verification'
     Assert-FileExists (Join-Path $noMetaDir 'hugo.exe')
@@ -750,7 +750,7 @@ try {
 
   Case 'aborts on a checksum mismatch' {
     $badDir = New-InstallDir 'install-bad-checksum'
-    $result = Invoke-Hugo @('-Version', '0.150.1', '-InstallDir', $badDir, '-Yes', '-NoMan', '-NoCompletions')
+    $result = Invoke-Hugo @('-Version', '0.150.1', '-InstallDir', $badDir, '-Yes', '-NoCompletions')
     Assert-ExitCode $result 1
     Assert-Contains $result.Output 'checksum mismatch'
     Assert-FileMissing (Join-Path $badDir 'hugo.exe')
@@ -758,7 +758,7 @@ try {
 
   Case 'aborts on a digest mismatch' {
     $badDigestDir = New-InstallDir 'install-bad-digest'
-    $result = Invoke-Hugo @('-Version', '0.150.2', '-InstallDir', $badDigestDir, '-Yes', '-NoMan', '-NoCompletions')
+    $result = Invoke-Hugo @('-Version', '0.150.2', '-InstallDir', $badDigestDir, '-Yes', '-NoCompletions')
     Assert-ExitCode $result 1
     Assert-Contains $result.Output 'SHA-256 mismatch'
     Assert-FileMissing (Join-Path $badDigestDir 'hugo.exe')
@@ -766,7 +766,7 @@ try {
 
   Case 'refuses a zip-slip archive entry' {
     $slipDir = New-InstallDir 'install-zipslip'
-    $result = Invoke-Hugo @('-Version', '0.151.0', '-InstallDir', $slipDir, '-Yes', '-NoMan', '-NoCompletions')
+    $result = Invoke-Hugo @('-Version', '0.151.0', '-InstallDir', $slipDir, '-Yes', '-NoCompletions')
     Assert-ExitCode $result 1
     Assert-Contains $result.Output 'unsafe archive entry'
     Assert-FileMissing (Join-Path $slipDir 'hugo.exe')
@@ -779,7 +779,7 @@ try {
       '-ApiBase', ($server.BaseUrl + '/api'),
       '-ReleaseBase', ($server.BaseUrl + '/flaky-zip/500/1/releases/download')
     )
-    $result = Invoke-Hugo @('-Version', '0.150.4', '-InstallDir', $retryDir, '-Yes', '-NoMan', '-NoCompletions') @{} $flaky
+    $result = Invoke-Hugo @('-Version', '0.150.4', '-InstallDir', $retryDir, '-Yes', '-NoCompletions') @{} $flaky
     Assert-ExitCode $result
     Assert-Contains $result.Output 'download attempt 1 failed'
     Assert-FileExists (Join-Path $retryDir 'hugo.exe')
@@ -792,7 +792,7 @@ try {
       '-ApiBase', ($server.BaseUrl + '/api'),
       '-ReleaseBase', ($server.BaseUrl + '/flaky-zip/503/5/releases/download')
     )
-    $result = Invoke-Hugo @('-Version', '0.150.5', '-InstallDir', $giveUpDir, '-Yes', '-NoMan', '-NoCompletions') @{} $flaky
+    $result = Invoke-Hugo @('-Version', '0.150.5', '-InstallDir', $giveUpDir, '-Yes', '-NoCompletions') @{} $flaky
     Assert-ExitCode $result 1
     Assert-Contains $result.Output 'failed to download'
     Assert-FileMissing (Join-Path $giveUpDir 'hugo.exe')
@@ -800,7 +800,7 @@ try {
 
   Case 'warns when a .zip download is not a zip archive' {
     $corruptDir = New-InstallDir 'install-corrupt'
-    $result = Invoke-Hugo @('-Version', '0.150.6', '-InstallDir', $corruptDir, '-Yes', '-NoMan', '-NoCompletions')
+    $result = Invoke-Hugo @('-Version', '0.150.6', '-InstallDir', $corruptDir, '-Yes', '-NoCompletions')
     Assert-ExitCode $result 1
     Assert-Contains $result.Output 'does not look like a zip archive'
     Assert-Contains $result.Output 'failed to execute'
@@ -811,7 +811,7 @@ try {
     $outputFile = Join-Path $work 'github-output.txt'
     $pathFile = Join-Path $work 'github-path.txt'
     Remove-Item -LiteralPath $outputFile, $pathFile -Force -ErrorAction SilentlyContinue
-    $result = Invoke-Hugo @('-Version', '0.152.2', '-InstallDir', $ciDir, '-Yes', '-NoMan', '-NoCompletions') @{
+    $result = Invoke-Hugo @('-Version', '0.152.2', '-InstallDir', $ciDir, '-Yes', '-NoCompletions') @{
       HUGO_NO_PATH = '0'
       GITHUB_OUTPUT = $outputFile
       GITHUB_PATH = $pathFile
@@ -848,7 +848,7 @@ try {
     $dir = New-InstallDir 'install-path-gha-nopath'
     $pathFile = Join-Path $work 'github-path-nopath.txt'
     Remove-Item -LiteralPath $pathFile -Force -ErrorAction SilentlyContinue
-    $result = Invoke-Hugo @('-Version', '0.152.2', '-InstallDir', $dir, '-Yes', '-NoMan', '-NoCompletions', '-NoPath') @{ GITHUB_PATH = $pathFile }
+    $result = Invoke-Hugo @('-Version', '0.152.2', '-InstallDir', $dir, '-Yes', '-NoCompletions', '-NoPath') @{ GITHUB_PATH = $pathFile }
     Assert-ExitCode $result
     if (Test-Path -LiteralPath $pathFile) {
       Assert-NotContains ([IO.File]::ReadAllText($pathFile)) $dir
@@ -859,7 +859,7 @@ try {
     $dir = New-InstallDir 'install-path-entry'
     $savedPath = [Environment]::GetEnvironmentVariable('Path', 'User')
     try {
-      $install = Invoke-Hugo -Arguments @('-Version', '0.152.2', '-InstallDir', $dir, '-Yes', '-NoMan', '-NoCompletions', '-PathScope', 'User') -Environment @{ HUGO_NO_PATH = '0' }
+      $install = Invoke-Hugo -Arguments @('-Version', '0.152.2', '-InstallDir', $dir, '-Yes', '-NoCompletions', '-PathScope', 'User') -Environment @{ HUGO_NO_PATH = '0' }
       Assert-ExitCode $install
       Assert-Contains $install.Output "added $dir to the User PATH"
       Assert-True (Test-UserPathEntry $dir) "expected the User PATH to contain $dir"
@@ -870,12 +870,12 @@ try {
       Assert-False (Test-UserPathEntry $dir) "expected the User PATH to not contain $dir"
       Assert-FileMissing (Join-Path $dir 'hugo.exe')
 
-      $reinstall = Invoke-Hugo -Arguments @('-Version', '0.152.2', '-InstallDir', $dir, '-Yes', '-NoMan', '-NoCompletions', '-PathScope', 'User') -Environment @{ HUGO_NO_PATH = '0' }
+      $reinstall = Invoke-Hugo -Arguments @('-Version', '0.152.2', '-InstallDir', $dir, '-Yes', '-NoCompletions', '-PathScope', 'User') -Environment @{ HUGO_NO_PATH = '0' }
       Assert-ExitCode $reinstall
       Assert-Contains $reinstall.Output "added $dir to the User PATH"
       Assert-NotContains $reinstall.Output 'already on the User PATH'
 
-      $again = Invoke-Hugo -Arguments @('-Version', '0.152.2', '-InstallDir', $dir, '-Yes', '-NoMan', '-NoCompletions', '-PathScope', 'User') -Environment @{ HUGO_NO_PATH = '0' }
+      $again = Invoke-Hugo -Arguments @('-Version', '0.152.2', '-InstallDir', $dir, '-Yes', '-NoCompletions', '-PathScope', 'User') -Environment @{ HUGO_NO_PATH = '0' }
       Assert-ExitCode $again
       Assert-Contains $again.Output "already on the User PATH"
     } finally {
@@ -888,7 +888,7 @@ try {
   # -------------------------------------------------------------------------
 
   Case 'in-memory dry-run keeps the host alive' {
-    $result = Invoke-HugoInMemory @('-User', '-DryRun', '-Version', '0.152.2', '-NoMan', '-NoCompletions')
+    $result = Invoke-HugoInMemory @('-User', '-DryRun', '-Version', '0.152.2', '-NoCompletions')
     Assert-ExitCode $result
     Assert-Contains $result.Output 'version=0.152.2'
     Assert-Contains $result.Output 'IN-MEMORY-SENTINEL'
@@ -917,6 +917,11 @@ try {
   # -------------------------------------------------------------------------
 
   Case 'uninstall dry-run lists the files' {
+    # Seed a legacy manpage: current installs write none on Windows, but
+    # uninstall must still list (and later remove) one left by an older build.
+    $legacyManDir = Join-Path $mainDir 'share\man\man1'
+    New-Item -ItemType Directory -Path $legacyManDir -Force | Out-Null
+    Set-Content -LiteralPath (Join-Path $legacyManDir 'hugo.1.gz') -Value 'legacy manpage'
     $result = Invoke-Hugo @('-Uninstall', '-InstallDir', $mainDir, '-DryRun', '-Yes')
     Assert-ExitCode $result
     Assert-Contains $result.Output 'uninstall=1'
@@ -925,7 +930,7 @@ try {
     $completion = Join-Path $mainDir 'share\bash-completion\completions\hugo'
     Assert-Contains $result.Output "remove=$man"
     Assert-Contains $result.Output "remove=$completion"
-    Assert-True ($result.Output.IndexOf("remove=$man") -lt $result.Output.IndexOf("remove=$(Join-Path $mainDir 'hugo.exe')")) 'expected the manpages before the binary'
+    Assert-True ($result.Output.IndexOf("remove=$man") -lt $result.Output.IndexOf("remove=$(Join-Path $mainDir 'hugo.exe')")) 'expected the legacy manpage before the binary'
     Assert-True ($result.Output.IndexOf("remove=$completion") -lt $result.Output.IndexOf("remove=$(Join-Path $mainDir 'hugo.exe')")) 'expected the completions before the binary'
     Assert-Contains $result.Output "remove_empty=$(Join-Path $mainDir 'share\man\man1')"
   }
@@ -981,7 +986,7 @@ try {
 
   Case 'uninstall with -NoCompletions keeps the completions' {
     $keepDir = New-InstallDir 'install-keep-completions'
-    $install = Invoke-Hugo @('-Version', '0.152.2', '-InstallDir', $keepDir, '-Yes', '-NoMan', '-Completions', 'bash')
+    $install = Invoke-Hugo @('-Version', '0.152.2', '-InstallDir', $keepDir, '-Yes', '-Completions', 'bash')
     Assert-ExitCode $install
     $completion = Join-Path $keepDir 'share\bash-completion\completions\hugo'
     Assert-FileExists $completion
