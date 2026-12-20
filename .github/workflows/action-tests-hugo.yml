@@ -729,7 +729,6 @@ jobs:
           run: |
             rc=0
             KEEP=1 sh scripts/tests/install-hugo.test.sh "$GITHUB_WORKSPACE/scripts/install-hugo.sh" "$HOME/vm-suite-work" || rc=$?
-            sh scripts/tests/probe-nbsd-contains.sh || true
             if [ "$rc" -ne 0 ]; then
               echo '--- suite failure diagnostics ---'
               ls "$HOME/vm-suite-work" || true
