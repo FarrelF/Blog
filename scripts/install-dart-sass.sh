@@ -10,7 +10,8 @@ DART_SASS_RELEASE_BASE="${DART_SASS_REPO_URL}/releases/download"
 
 DART_SASS_VERSION="${DART_SASS_VERSION:-latest}"
 DART_SASS_INSTALL_DIR="${DART_SASS_INSTALL_DIR:-}"
-DART_SASS_ESCALATE="${DART_SASS_ESCALATE:-auto}"
+# Canonical elevation env; DART_SASS_ESCALATE remains a deprecated alias.
+DART_SASS_ELEVATE="${DART_SASS_ELEVATE:-}"
 DART_SASS_LIBC="${DART_SASS_LIBC:-auto}"
 DART_SASS_VERIFY="${DART_SASS_VERIFY:-1}"
 DART_SASS_FORCE="${DART_SASS_FORCE:-0}"
@@ -35,12 +36,29 @@ PKG_MANAGER=''
 POSITIONAL_SET=0
 WORK_DIR=''
 INSTALL_DIR_EXPLICIT=0
-ESCALATE_MODE="${DART_SASS_ESCALATE:-auto}"
-ESCALATION_TOOL="${DART_SASS_ESCALATION_TOOL:-auto}"
-ESCALATE_NAME=''
-ESCALATE_CMD=''
-ESCALATE_NONINTERACTIVE=0
-ESCALATE_FAIL_REASON=''
+# Deprecated env aliases: DART_SASS_ESCALATE / DART_SASS_ELEVATION_TOOL still
+# work when the canonical *_ELEVATE / *_ELEVATION_TOOL are unset.
+if [ -z "${DART_SASS_ELEVATE}" ] && [ -n "${DART_SASS_ESCALATE:-}" ]; then
+  DART_SASS_ELEVATE="${DART_SASS_ESCALATE}"
+  warn_deprecated_once=1
+fi
+DART_SASS_ELEVATION_TOOL="${DART_SASS_ELEVATION_TOOL:-}"
+if [ -z "${DART_SASS_ELEVATION_TOOL}" ] && [ -n "${DART_SASS_ELEVATION_TOOL:-}" ]; then
+  DART_SASS_ELEVATION_TOOL="${DART_SASS_ELEVATION_TOOL}"
+  warn_deprecated_once=1
+fi
+if [ "${warn_deprecated_once:-0}" -eq 1 ]; then
+  printf 'warning: DART_SASS_ESCALATE/DART_SASS_ELEVATION_TOOL are deprecated; use DART_SASS_ELEVATE/DART_SASS_ELEVATION_TOOL instead.\n' >&2
+fi
+DART_SASS_ELEVATE="${DART_SASS_ELEVATE:-auto}"
+DART_SASS_ELEVATION_TOOL="${DART_SASS_ELEVATION_TOOL:-auto}"
+unset warn_deprecated_once
+ELEVATE_MODE="${DART_SASS_ELEVATE:-auto}"
+ELEVATION_TOOL="${DART_SASS_ELEVATION_TOOL:-auto}"
+ELEVATE_NAME=''
+ELEVATE_CMD=''
+ELEVATE_NONINTERACTIVE=0
+ELEVATE_FAIL_REASON=''
 SYSTEM_ONLY=0
 USER_ONLY=0
 ASSUME_YES=0
@@ -84,23 +102,23 @@ Options:
                           %LOCALAPPDATA%. An explicit path is never replaced
                           if it cannot be written.
                           Env: $DART_SASS_INSTALL_DIR.
-  --no-escalate           Never use sudo, run0, doas, or pfexec. Use a writable
+  --no-elevate           Never use sudo, run0, doas, or pfexec. Use a writable
                           user directory instead.
   --system                Require a system-wide install. Fail when the target
-                          is not writable and no escalation tool is available.
+                          is not writable and no elevation tool is available.
   --user                  Install into $HOME/.local/bin (or
                           %LOCALAPPDATA%\Programs\Dart Sass on Windows) and
-                          never escalate. Cannot be combined with --system,
-                          --install-dir, or --escalate.
-  --escalate              Escalate when a system directory is not writable;
+                          never elevate. Cannot be combined with --system,
+                          --install-dir, or --elevate.
+  --elevate              Elevate when a system directory is not writable;
                           fail instead of falling back.
-                          Env: $DART_SASS_ESCALATE.
-  --escalation-tool TOOL  Use only TOOL: auto, sudo, run0, doas, or pfexec.
+                          Env: $DART_SASS_ELEVATE. (DART_SASS_ESCALATE is a deprecated alias.)
+  --elevation-tool TOOL  Use only TOOL: auto, sudo, run0, doas, or pfexec.
                           auto prefers sudo, then run0 on systemd hosts with
                           polkit, then doas or pfexec. A named tool must be
                           installed and usable; it cannot be combined with
-                          --no-escalate or --user. Env:
-                          $DART_SASS_ESCALATION_TOOL.
+                          --no-elevate or --user. Env:
+                          $DART_SASS_ELEVATION_TOOL.
   --libc LIBC             auto (default), glibc, musl, or android. Termux uses
                           the native Android build when one exists. On Linux,
                           auto detects musl through ldd, /etc/alpine-release,
@@ -144,7 +162,7 @@ Options:
   service name may also be an https:// base URL.
 
 Environment:
-  DART_SASS_ESCALATE (auto|never|always), DART_SASS_ESCALATION_TOOL
+  DART_SASS_ELEVATE (auto|never|always), DART_SASS_ELEVATION_TOOL (DART_SASS_ESCALATE/DART_SASS_ESCALATION_TOOL are deprecated aliases)
   (auto|sudo|run0|doas|pfexec), DART_SASS_VERSION, DART_SASS_INSTALL_DIR,
   DART_SASS_LIBC, DART_SASS_VERIFY, DART_SASS_FORCE, DART_SASS_YES,
   GITHUB_TOKEN, DART_SASS_GITHUB_PROXY, DART_SASS_GITHUB_API_PROXY, DOWNLOADER,
@@ -167,7 +185,7 @@ Notes:
   wrapper is written beside it for Git Bash/MSYS. Hugo finds sass.bat through
   PATHEXT.
   Privileges: sudo, then run0 on systemd with polkit, doas, or pfexec, for a
-  single staged write. CI only gets passwordless escalation; an interactive
+  single staged write. CI only gets passwordless elevation; an interactive
   terminal may prompt once. Defaults fall back to $HOME/.local/bin; paths you
   name do not.
 
@@ -779,7 +797,7 @@ is_musl() {
 is_musl && MUSL=1
 
 # ---------------------------------------------------------------------------
-# Privilege escalation
+# Privilege elevation
 # ---------------------------------------------------------------------------
 
 # is_root_user -- true when the effective user is root
@@ -824,7 +842,7 @@ fi
 # real run would in this session. The only question is whether the session can
 # answer a prompt.
 may_prompt() {
-  [ "${ESCALATE_MODE}" = 'never' ] && return 1
+  [ "${ELEVATE_MODE}" = 'never' ] && return 1
   [ "${OS_NAME}" = 'windows' ] && return 1
   [ "${TERMUX}" -eq 1 ] && return 1
   if is_ci_env; then
@@ -855,11 +873,11 @@ is_polkit_available() {
     | grep -q 'org.freedesktop.PolicyKit1'
 }
 
-# escalation_tool_names -- escalation tools in preference order, one per line.
-# An explicit --escalation-tool narrows the list to that tool only.
-escalation_tool_names() {
-  if [ -n "${ESCALATION_TOOL}" ]; then
-    printf '%s\n' "${ESCALATION_TOOL}"
+# elevation_tool_names -- elevation tools in preference order, one per line.
+# An explicit --elevation-tool narrows the list to that tool only.
+elevation_tool_names() {
+  if [ -n "${ELEVATION_TOOL}" ]; then
+    printf '%s\n' "${ELEVATION_TOOL}"
     return 0
   fi
   printf '%s\n' sudo
@@ -869,17 +887,17 @@ escalation_tool_names() {
   printf '%s\n' doas pfexec
 }
 
-# escalation_tool_list -- human-readable tool list for error messages
-escalation_tool_list() {
-  if [ -n "${ESCALATION_TOOL}" ]; then
-    printf '%s' "${ESCALATION_TOOL}"
+# elevation_tool_list -- human-readable tool list for error messages
+elevation_tool_list() {
+  if [ -n "${ELEVATION_TOOL}" ]; then
+    printf '%s' "${ELEVATION_TOOL}"
   else
     printf '%s' 'sudo, run0, doas, or pfexec'
   fi
 }
 
-# escalation_tool_path NAME -- absolute path of an available tool
-escalation_tool_path() {
+# elevation_tool_path NAME -- absolute path of an available tool
+elevation_tool_path() {
   case "$1" in
     sudo | run0 | doas | pfexec) ;;
     *) return 1 ;;
@@ -887,58 +905,58 @@ escalation_tool_path() {
   command -v "$1" 2>/dev/null
 }
 
-# escalation_tools_installed -- candidate tools that exist on PATH, one per line
-escalation_tools_installed() {
-  for sass_esc_name in $(escalation_tool_names); do
-    if [ -n "$(escalation_tool_path "${sass_esc_name}" || true)" ]; then
-      printf '%s\n' "${sass_esc_name}"
+# elevation_tools_installed -- candidate tools that exist on PATH, one per line
+elevation_tools_installed() {
+  for sass_elv_name in $(elevation_tool_names); do
+    if [ -n "$(elevation_tool_path "${sass_elv_name}" || true)" ]; then
+      printf '%s\n' "${sass_elv_name}"
     fi
   done
 }
 
-# escalation_tools_installed_list -- comma-separated form of the list above
-escalation_tools_installed_list() {
-  sass_esc_installed=''
-  for sass_esc_name in $(escalation_tools_installed); do
-    sass_esc_installed="${sass_esc_installed}${sass_esc_installed:+, }${sass_esc_name}"
+# elevation_tools_installed_list -- comma-separated form of the list above
+elevation_tools_installed_list() {
+  sass_elv_installed=''
+  for sass_elv_name in $(elevation_tools_installed); do
+    sass_elv_installed="${sass_elv_installed}${sass_elv_installed:+, }${sass_elv_name}"
   done
-  printf '%s' "${sass_esc_installed}"
+  printf '%s' "${sass_elv_installed}"
 }
 
-# escalation_failure_detail -- explain a failed plan_escalation. A tool that is
+# elevation_failure_detail -- explain a failed plan_elevation. A tool that is
 # installed but needs authentication in a session that cannot prompt is a
 # different problem from a tool that is missing, and the message must say so.
-escalation_failure_detail() {
-  case "${ESCALATE_FAIL_REASON}" in
+elevation_failure_detail() {
+  case "${ELEVATE_FAIL_REASON}" in
     auth)
-      printf 'authentication is required for %s, but this session cannot prompt (no terminal or CI); run from an interactive terminal, configure passwordless escalation, run as root, or use --install-dir' \
-        "$(escalation_tools_installed_list)"
+      printf 'authentication is required for %s, but this session cannot prompt (no terminal or CI); run from an interactive terminal, configure passwordless elevation, run as root, or use --install-dir' \
+        "$(elevation_tools_installed_list)"
       ;;
     never)
-      printf 'escalation is disabled by --no-escalate; choose a writable directory or run as root'
+      printf 'elevation is disabled by --no-elevate; choose a writable directory or run as root'
       ;;
     *)
-      printf 'no usable %s; install an escalation tool, run as root, or use --install-dir' \
-        "$(escalation_tool_list)"
+      printf 'no usable %s; install an elevation tool, run as root, or use --install-dir' \
+        "$(elevation_tool_list)"
       ;;
   esac
 }
 
-# validate_escalation_tool -- fail early when an explicitly selected tool cannot
+# validate_elevation_tool -- fail early when an explicitly selected tool cannot
 # work here. auto keeps the existing preference order and never reaches this.
-validate_escalation_tool() {
-  [ -n "${ESCALATION_TOOL}" ] || return 0
+validate_elevation_tool() {
+  [ -n "${ELEVATION_TOOL}" ] || return 0
   if [ "${OS_NAME}" = 'windows' ] || [ "${TERMUX}" -eq 1 ]; then
-    die "escalation tool '${ESCALATION_TOOL}' is not supported on this platform."
+    die "elevation tool '${ELEVATION_TOOL}' is not supported on this platform."
   fi
-  if [ "${ESCALATION_TOOL}" = 'run0' ]; then
+  if [ "${ELEVATION_TOOL}" = 'run0' ]; then
     is_systemd_running \
-      || die "escalation tool 'run0' requires systemd; use --escalation-tool=auto, sudo, doas, or pfexec."
+      || die "elevation tool 'run0' requires systemd; use --elevation-tool=auto, sudo, doas, or pfexec."
     is_polkit_available \
-      || die "escalation tool 'run0' requires polkit (org.freedesktop.PolicyKit1); use --escalation-tool=auto, sudo, doas, or pfexec."
+      || die "elevation tool 'run0' requires polkit (org.freedesktop.PolicyKit1); use --elevation-tool=auto, sudo, doas, or pfexec."
   fi
-  [ -n "$(escalation_tool_path "${ESCALATION_TOOL}" || true)" ] \
-    || die "escalation tool '${ESCALATION_TOOL}' is not installed or not in PATH."
+  [ -n "$(elevation_tool_path "${ELEVATION_TOOL}" || true)" ] \
+    || die "elevation tool '${ELEVATION_TOOL}' is not installed or not in PATH."
 }
 
 # privilege_root_probe CMD NAME -- non-interactive check for effective root.
@@ -965,32 +983,32 @@ privilege_root_probe() {
   esac
 }
 
-# select_passwordless_escalation -- use a tool that already has effective root
-select_passwordless_escalation() {
-  for ds_esc_name in $(escalation_tool_names); do
-    ds_esc_cmd="$(escalation_tool_path "${ds_esc_name}" || true)"
-    [ -n "${ds_esc_cmd}" ] || continue
-    if privilege_root_probe "${ds_esc_cmd}" "${ds_esc_name}"; then
-      ESCALATE_NAME="${ds_esc_name}"
-      ESCALATE_CMD="${ds_esc_cmd}"
-      ESCALATE_NONINTERACTIVE=1
+# select_passwordless_elevation -- use a tool that already has effective root
+select_passwordless_elevation() {
+  for ds_elv_name in $(elevation_tool_names); do
+    ds_elv_cmd="$(elevation_tool_path "${ds_elv_name}" || true)"
+    [ -n "${ds_elv_cmd}" ] || continue
+    if privilege_root_probe "${ds_elv_cmd}" "${ds_elv_name}"; then
+      ELEVATE_NAME="${ds_elv_name}"
+      ELEVATE_CMD="${ds_elv_cmd}"
+      ELEVATE_NONINTERACTIVE=1
       return 0
     fi
   done
   return 1
 }
 
-# plan_escalation -- choose sudo, run0 (on systemd), doas, or pfexec for a
-# system directory. Returns 1 when escalation is disabled, impossible, or not
-# allowed to prompt; ESCALATE_FAIL_REASON then records whether a candidate tool
+# plan_elevation -- choose sudo, run0 (on systemd), doas, or pfexec for a
+# system directory. Returns 1 when elevation is disabled, impossible, or not
+# allowed to prompt; ELEVATE_FAIL_REASON then records whether a candidate tool
 # is missing or merely unable to authenticate in this session.
-plan_escalation() {
-  ESCALATE_NAME=''
-  ESCALATE_CMD=''
-  ESCALATE_NONINTERACTIVE=0
-  ESCALATE_FAIL_REASON=''
-  if [ "${ESCALATE_MODE}" = 'never' ]; then
-    ESCALATE_FAIL_REASON='never'
+plan_elevation() {
+  ELEVATE_NAME=''
+  ELEVATE_CMD=''
+  ELEVATE_NONINTERACTIVE=0
+  ELEVATE_FAIL_REASON=''
+  if [ "${ELEVATE_MODE}" = 'never' ]; then
+    ELEVATE_FAIL_REASON='never'
     return 1
   fi
   [ "${OS_NAME}" = 'windows' ] && return 1
@@ -998,68 +1016,68 @@ plan_escalation() {
   if is_root_user; then
     return 1
   fi
-  if select_passwordless_escalation; then
+  if select_passwordless_elevation; then
     return 0
   fi
   if may_prompt; then
     # The tool decides whether the user is allowed before it asks for a
     # password; the staged write below is the single prompt.
-    for ds_esc_name in $(escalation_tool_names); do
-      ds_esc_cmd="$(escalation_tool_path "${ds_esc_name}" || true)"
-      if [ -n "${ds_esc_cmd}" ]; then
-        ESCALATE_NAME="${ds_esc_name}"
-        ESCALATE_CMD="${ds_esc_cmd}"
-        ESCALATE_NONINTERACTIVE=0
+    for ds_elv_name in $(elevation_tool_names); do
+      ds_elv_cmd="$(elevation_tool_path "${ds_elv_name}" || true)"
+      if [ -n "${ds_elv_cmd}" ]; then
+        ELEVATE_NAME="${ds_elv_name}"
+        ELEVATE_CMD="${ds_elv_cmd}"
+        ELEVATE_NONINTERACTIVE=0
         return 0
       fi
     done
-    ESCALATE_FAIL_REASON='missing'
+    ELEVATE_FAIL_REASON='missing'
     return 1
   fi
-  if [ -n "$(escalation_tools_installed_list)" ]; then
-    ESCALATE_FAIL_REASON='auth'
+  if [ -n "$(elevation_tools_installed_list)" ]; then
+    ELEVATE_FAIL_REASON='auth'
   else
-    ESCALATE_FAIL_REASON='missing'
+    ELEVATE_FAIL_REASON='missing'
   fi
   return 1
 }
 
-# escalation_label -- the dry-run/status label for the planned escalation
-escalation_label() {
-  if [ -n "${ESCALATE_NAME}" ]; then
-    printf '%s' "${ESCALATE_NAME}"
+# elevation_label -- the dry-run/status label for the planned elevation
+elevation_label() {
+  if [ -n "${ELEVATE_NAME}" ]; then
+    printf '%s' "${ELEVATE_NAME}"
   else
     printf '%s' 'none'
   fi
 }
 
-# run_privileged SCRIPT ARG... -- run a POSIX sh snippet, escalating only when
+# run_privileged SCRIPT ARG... -- run a POSIX sh snippet, elevating only when
 # a tool was selected. Paths are passed as positional arguments, never
 # interpolated into the snippet.
 run_privileged() {
   ds_rp_script="$1"
   shift
-  if [ -z "${ESCALATE_CMD}" ]; then
+  if [ -z "${ELEVATE_CMD}" ]; then
     sh -c "${ds_rp_script}" sh "$@"
     return
   fi
-  case "${ESCALATE_NAME}" in
+  case "${ELEVATE_NAME}" in
     sudo | doas)
-      if [ "${ESCALATE_NONINTERACTIVE}" -eq 1 ]; then
-        "${ESCALATE_CMD}" -n sh -c "${ds_rp_script}" sh "$@"
+      if [ "${ELEVATE_NONINTERACTIVE}" -eq 1 ]; then
+        "${ELEVATE_CMD}" -n sh -c "${ds_rp_script}" sh "$@"
       else
-        "${ESCALATE_CMD}" sh -c "${ds_rp_script}" sh "$@"
+        "${ELEVATE_CMD}" sh -c "${ds_rp_script}" sh "$@"
       fi
       ;;
     run0)
-      if [ "${ESCALATE_NONINTERACTIVE}" -eq 1 ]; then
-        "${ESCALATE_CMD}" --no-ask-password sh -c "${ds_rp_script}" sh "$@"
+      if [ "${ELEVATE_NONINTERACTIVE}" -eq 1 ]; then
+        "${ELEVATE_CMD}" --no-ask-password sh -c "${ds_rp_script}" sh "$@"
       else
-        "${ESCALATE_CMD}" sh -c "${ds_rp_script}" sh "$@"
+        "${ELEVATE_CMD}" sh -c "${ds_rp_script}" sh "$@"
       fi
       ;;
     pfexec)
-      "${ESCALATE_CMD}" sh -c "${ds_rp_script}" sh "$@"
+      "${ELEVATE_CMD}" sh -c "${ds_rp_script}" sh "$@"
       ;;
     *)
       return 1
@@ -1093,15 +1111,27 @@ while [ $# -gt 0 ]; do
       INSTALL_DIR_EXPLICIT=1
       shift
       ;;
-    --no-escalate) ESCALATE_MODE='never'; shift ;;
-    --escalate)    ESCALATE_MODE='always'; shift ;;
+    --no-elevate) ELEVATE_MODE='never'; shift ;;
+    --elevate)    ELEVATE_MODE='always'; shift ;;
+    # Deprecated aliases (kept for compatibility; removed in a future major).
+    --no-escalate) ELEVATE_MODE='never'; shift ;;
+    --escalate)    ELEVATE_MODE='always'; shift ;;
+    --elevation-tool)
+      [ $# -ge 2 ] || die '--elevation-tool requires an argument'
+      ELEVATION_TOOL="$2"
+      shift 2
+      ;;
+    --elevation-tool=*)
+      ELEVATION_TOOL="${1#*=}"
+      shift
+      ;;
     --escalation-tool)
-      [ $# -ge 2 ] || die '--escalation-tool requires an argument'
-      ESCALATION_TOOL="$2"
+      [ $# -ge 2 ] || die '--elevation-tool requires an argument'
+      ELEVATION_TOOL="$2"
       shift 2
       ;;
     --escalation-tool=*)
-      ESCALATION_TOOL="${1#*=}"
+      ELEVATION_TOOL="${1#*=}"
       shift
       ;;
     --system)      SYSTEM_ONLY=1; shift ;;
@@ -1202,37 +1232,37 @@ if [ "${OS_NAME}" = 'unsupported' ] && [ "${UNINSTALL}" -ne 1 ]; then
   die "Dart Sass publishes no official binary for ${UNSUPPORTED_OS_NAME}. Install Node.js and run 'npm install -g sass' (or 'bun add -g sass' / 'pnpm add -g sass'), or use the OS package manager when it packages Dart Sass."
 fi
 
-case "$(printf '%s' "${ESCALATE_MODE}" | tr '[:upper:]' '[:lower:]')" in
-  auto)   ESCALATE_MODE='auto' ;;
-  never)  ESCALATE_MODE='never' ;;
-  always) ESCALATE_MODE='always' ;;
-  *) die "invalid DART_SASS_ESCALATE value: '${ESCALATE_MODE}' (use auto, never, or always)" ;;
+case "$(printf '%s' "${ELEVATE_MODE}" | tr '[:upper:]' '[:lower:]')" in
+  auto)   ELEVATE_MODE='auto' ;;
+  never)  ELEVATE_MODE='never' ;;
+  always) ELEVATE_MODE='always' ;;
+  *) die "invalid DART_SASS_ELEVATE value: '${ELEVATE_MODE}' (use auto, never, or always)" ;;
 esac
-case "$(printf '%s' "${ESCALATION_TOOL}" | tr '[:upper:]' '[:lower:]')" in
-  '' | auto)       ESCALATION_TOOL='' ;;
-  run0)            ESCALATION_TOOL='run0' ;;
-  sudo)            ESCALATION_TOOL='sudo' ;;
-  doas)            ESCALATION_TOOL='doas' ;;
-  pfexec)          ESCALATION_TOOL='pfexec' ;;
-  *) die "invalid DART_SASS_ESCALATION_TOOL value: '${ESCALATION_TOOL}' (use auto, sudo, run0, doas, or pfexec)" ;;
+case "$(printf '%s' "${ELEVATION_TOOL}" | tr '[:upper:]' '[:lower:]')" in
+  '' | auto)       ELEVATION_TOOL='' ;;
+  run0)            ELEVATION_TOOL='run0' ;;
+  sudo)            ELEVATION_TOOL='sudo' ;;
+  doas)            ELEVATION_TOOL='doas' ;;
+  pfexec)          ELEVATION_TOOL='pfexec' ;;
+  *) die "invalid DART_SASS_ELEVATION_TOOL value: '${ELEVATION_TOOL}' (use auto, sudo, run0, doas, or pfexec)" ;;
 esac
 if [ "${SYSTEM_ONLY}" -eq 1 ]; then
-  [ "${ESCALATE_MODE}" = 'never' ] \
-    && die 'cannot combine --system with --no-escalate (or DART_SASS_ESCALATE=never).'
-  ESCALATE_MODE='always'
+  [ "${ELEVATE_MODE}" = 'never' ] \
+    && die 'cannot combine --system with --no-elevate (or DART_SASS_ELEVATE=never).'
+  ELEVATE_MODE='always'
 fi
 if [ "${USER_ONLY}" -eq 1 ]; then
   [ "${SYSTEM_ONLY}" -eq 1 ] && die 'cannot combine --user with --system.'
   [ "${INSTALL_DIR_EXPLICIT}" -eq 1 ] \
     && die 'cannot combine --user with --install-dir (or DART_SASS_INSTALL_DIR).'
-  [ "${ESCALATE_MODE}" = 'always' ] \
-    && die 'cannot combine --user with --escalate (or DART_SASS_ESCALATE=always).'
-  ESCALATE_MODE='never'
+  [ "${ELEVATE_MODE}" = 'always' ] \
+    && die 'cannot combine --user with --elevate (or DART_SASS_ELEVATE=always).'
+  ELEVATE_MODE='never'
 fi
-if [ -n "${ESCALATION_TOOL}" ] && [ "${ESCALATE_MODE}" = 'never' ]; then
-  die 'cannot combine --escalation-tool with --no-escalate or --user (or DART_SASS_ESCALATE=never).'
+if [ -n "${ELEVATION_TOOL}" ] && [ "${ELEVATE_MODE}" = 'never' ]; then
+  die 'cannot combine --elevation-tool with --no-elevate or --user (or DART_SASS_ELEVATE=never).'
 fi
-validate_escalation_tool
+validate_elevation_tool
 
 VERIFY=0
 is_true "${DART_SASS_VERIFY}" && VERIFY=1
@@ -1492,24 +1522,24 @@ termux_bin_dir() {
   printf '%s' "${HOME}/.local/bin"
 }
 
-# try_system_dir DIR -- use DIR directly or through the planned escalation
+# try_system_dir DIR -- use DIR directly or through the planned elevation
 try_system_dir() {
   if can_install_to "$1"; then
     INSTALL_DIR="$1"
     return 0
   fi
-  if plan_escalation; then
+  if plan_elevation; then
     INSTALL_DIR="$1"
     return 0
   fi
   return 1
 }
 
-# default_install_dir -- set INSTALL_DIR and the planned escalation tool
+# default_install_dir -- set INSTALL_DIR and the planned elevation tool
 default_install_dir() {
-  ESCALATE_NAME=''
-  ESCALATE_CMD=''
-  ESCALATE_NONINTERACTIVE=0
+  ELEVATE_NAME=''
+  ELEVATE_CMD=''
+  ELEVATE_NONINTERACTIVE=0
 
   if [ "${USER_ONLY}" -eq 1 ]; then
     if [ "${OS_NAME}" = 'windows' ]; then
@@ -1532,8 +1562,8 @@ default_install_dir() {
     if ! can_install_to "${INSTALL_DIR}"; then
       # An explicit directory never falls back, so a dry run has to fail here
       # just as a real run would.
-      if ! plan_escalation; then
-        die "cannot write to ${INSTALL_DIR} (explicit --install-dir): $(escalation_failure_detail)."
+      if ! plan_elevation; then
+        die "cannot write to ${INSTALL_DIR} (explicit --install-dir): $(elevation_failure_detail)."
       fi
     fi
     return 0
@@ -1570,8 +1600,8 @@ default_install_dir() {
   if try_system_dir '/usr/local/bin'; then
     return 0
   fi
-  if [ "${ESCALATE_MODE}" = 'always' ] || [ -n "${ESCALATION_TOOL}" ]; then
-    die "cannot install into a system directory: $(escalation_failure_detail)."
+  if [ "${ELEVATE_MODE}" = 'always' ] || [ -n "${ELEVATION_TOOL}" ]; then
+    die "cannot install into a system directory: $(elevation_failure_detail)."
   fi
   [ -n "${HOME:-}" ] || die "HOME is not set; use --install-dir."
   INSTALL_DIR="${HOME}/.local/bin"
@@ -1646,7 +1676,7 @@ uninstall_targets() {
   done
 }
 
-# remove_installed_files LAYOUT -- delete the owned paths, escalating only when
+# remove_installed_files LAYOUT -- delete the owned paths, elevating only when
 # the directory is not writable. Paths are resolved inside the snippet from
 # fixed relative names, so no user input is interpolated into the shell.
 remove_installed_files() {
@@ -1676,8 +1706,8 @@ remove_installed_files() {
   if run_privileged "${ds_remove_script}" "${ds_layout}" "${INSTALL_DIR}"; then
     return 0
   fi
-  if [ -z "${ESCALATE_CMD}" ] && plan_escalation; then
-    note "${INSTALL_DIR} is not writable; removing with ${ESCALATE_NAME} (you may be asked for a password once)."
+  if [ -z "${ELEVATE_CMD}" ] && plan_elevation; then
+    note "${INSTALL_DIR} is not writable; removing with ${ELEVATE_NAME} (you may be asked for a password once)."
     run_privileged "${ds_remove_script}" "${ds_layout}" "${INSTALL_DIR}"
     return
   fi
@@ -1734,7 +1764,7 @@ if [ "${UNINSTALL}" -eq 1 ]; then
   fi
 
   remove_installed_files "${UNINSTALL_LAYOUT}" \
-    || die "cannot remove Dart Sass from ${INSTALL_DIR}; choose a writable directory or allow $(escalation_tool_list)."
+    || die "cannot remove Dart Sass from ${INSTALL_DIR}; choose a writable directory or allow $(elevation_tool_list)."
 
   uninstall_left="$(uninstall_targets "${UNINSTALL_LAYOUT}")"
   if [ -n "${uninstall_left}" ]; then
@@ -1903,9 +1933,9 @@ if [ "${DRY_RUN}" -eq 1 ]; then
   dry_line "arch=${ARCH_NAME}"
   dry_line "libc=${LIBC}"
   dry_line "install_dir=${INSTALL_DIR}"
-  dry_line "escalation=$(escalation_label)"
-  if [ -n "${ESCALATE_NAME}" ] && [ "${ESCALATE_NONINTERACTIVE}" -eq 0 ]; then
-    note "${ESCALATE_NAME} will ask for authentication before writing to ${INSTALL_DIR}."
+  dry_line "elevation=$(elevation_label)"
+  if [ -n "${ELEVATE_NAME}" ] && [ "${ELEVATE_NONINTERACTIVE}" -eq 0 ]; then
+    note "${ELEVATE_NAME} will ask for authentication before writing to ${INSTALL_DIR}."
   fi
   dry_line "bin=${SASS_BIN}"
   if [ "${PRINT_ENV}" -eq 1 ]; then
@@ -2440,14 +2470,14 @@ install_payload() {
 
   # A known-unwritable directory would only produce an alarming permission
   # error and can partially delete an old payload before failing, so go
-  # straight to the planned escalation when one exists.
+  # straight to the planned elevation when one exists.
   if can_install_to "${INSTALL_DIR}"; then
     if sh -c "${ds_sync_script}" sh "${INSTALL_DIR}" "${STAGE_PAYLOAD}" \
       && payload_matches_stage; then
       return 0
     fi
   fi
-  if [ -z "${ESCALATE_CMD}" ]; then
+  if [ -z "${ELEVATE_CMD}" ]; then
     return 1
   fi
   if run_privileged "${ds_sync_script}" "${INSTALL_DIR}" "${STAGE_PAYLOAD}"; then
@@ -2459,24 +2489,24 @@ install_payload() {
   return 1
 }
 
-if ! can_install_to "${INSTALL_DIR}" && [ -n "${ESCALATE_CMD}" ]; then
-  note "${INSTALL_DIR} is not writable; installing with ${ESCALATE_NAME} (you may be asked for a password once)."
+if ! can_install_to "${INSTALL_DIR}" && [ -n "${ELEVATE_CMD}" ]; then
+  note "${INSTALL_DIR} is not writable; installing with ${ELEVATE_NAME} (you may be asked for a password once)."
 fi
 
 if ! install_payload; then
-  if [ "${INSTALL_DIR_EXPLICIT}" -eq 1 ] || [ "${ESCALATE_MODE}" = 'always' ]; then
-    die "cannot write to ${INSTALL_DIR}; choose a writable directory, run as root, or allow $(escalation_tool_list)."
+  if [ "${INSTALL_DIR_EXPLICIT}" -eq 1 ] || [ "${ELEVATE_MODE}" = 'always' ]; then
+    die "cannot write to ${INSTALL_DIR}; choose a writable directory, run as root, or allow $(elevation_tool_list)."
   fi
   [ -n "${HOME:-}" ] || die "cannot write to ${INSTALL_DIR} and HOME is not set."
   ds_user_dir="${HOME}/.local/bin"
   if [ "${INSTALL_DIR}" = "${ds_user_dir}" ]; then
     die "cannot write to ${INSTALL_DIR}."
   fi
-  warn "could not install into ${INSTALL_DIR}${ESCALATE_NAME:+ with ${ESCALATE_NAME}}; falling back to ${ds_user_dir}."
+  warn "could not install into ${INSTALL_DIR}${ELEVATE_NAME:+ with ${ELEVATE_NAME}}; falling back to ${ds_user_dir}."
   INSTALL_DIR="${ds_user_dir}"
-  ESCALATE_NAME=''
-  ESCALATE_CMD=''
-  ESCALATE_NONINTERACTIVE=0
+  ELEVATE_NAME=''
+  ELEVATE_CMD=''
+  ELEVATE_NONINTERACTIVE=0
   set_bin_paths
   install_payload || die "cannot write to ${INSTALL_DIR}."
 fi

@@ -366,7 +366,7 @@ run_cmd "$WORK/user.out" "$WORK/user.err" \
 t "--user dry-run exits 0" rc_is "$RC" 0
 t "--user targets the per-user bin directory" \
   has_line "install_dir=$WORK/user-home/.local/bin" "$WORK/user.out"
-t "--user disables escalation" has_line 'escalation=none' "$WORK/user.out"
+t "--user disables elevation" has_line 'elevation=none' "$WORK/user.out"
 t "dry-run reports the default download proxy plan" \
   has_line 'download_proxy=auto' "$WORK/user.out"
 t "dry-run reports the default API proxy plan" has_line 'api_proxy=auto' "$WORK/user.out"
@@ -460,7 +460,7 @@ t "transient probe status is retried" rc_is "$RC" 0
 t "retried probe selects an asset" has_text '^asset=hugo_0.170.1_' "$WORK/retry.out"
 
 # ---------------------------------------------------------------------------
-# BSD, Solaris, and privilege escalation
+# BSD, Solaris, and privilege elevation
 # ---------------------------------------------------------------------------
 
 FAKE_BSD="$WORK/platform/uname-bsd"
@@ -472,8 +472,8 @@ run_cmd "$WORK/bsd.out" "$WORK/bsd.err" \
 t "FreeBSD dry-run exits 0" rc_is "$RC" 0
 t "FreeBSD selects the amd64 tarball" \
   has_line 'asset=hugo_0.170.1_freebsd-amd64.tar.gz' "$WORK/bsd.out"
-t "FreeBSD needs no escalation for a writable directory" \
-  has_line 'escalation=none' "$WORK/bsd.out"
+t "FreeBSD needs no elevation for a writable directory" \
+  has_line 'elevation=none' "$WORK/bsd.out"
 
 FAKE_OPENBSD="$WORK/platform/uname-openbsd"
 make_uname "$FAKE_OPENBSD" OpenBSD amd64
@@ -531,55 +531,55 @@ t "BSD with-deploy selects the standard asset" \
 t "BSD with-deploy warns instead of failing" \
   contains_text "installing the standard build without Deploy" "$WORK/bsd-deploy.err"
 
-HUGO_ESCALATE='sometimes' sh "$HUGO_SCRIPT" --dry-run --version 0.170.1 \
-  --install-dir "$WORK/escalate-bin" --no-man --no-completions \
-  >"$WORK/escalate-bad.out" 2>"$WORK/escalate-bad.err"
+HUGO_ELEVATE='sometimes' sh "$HUGO_SCRIPT" --dry-run --version 0.170.1 \
+  --install-dir "$WORK/elevate-bin" --no-man --no-completions \
+  >"$WORK/elevate-bad.out" 2>"$WORK/elevate-bad.err"
 RH_RC=$?
-t "invalid HUGO_ESCALATE is rejected" rc_is "$RH_RC" 1
-t "invalid HUGO_ESCALATE explains the choices" \
-  has_text 'invalid HUGO_ESCALATE' "$WORK/escalate-bad.err"
+t "invalid HUGO_ELEVATE is rejected" rc_is "$RH_RC" 1
+t "invalid HUGO_ELEVATE explains the choices" \
+  has_text 'invalid HUGO_ELEVATE' "$WORK/elevate-bad.err"
 
-HUGO_ESCALATE='never' sh "$HUGO_SCRIPT" --dry-run --system --version 0.170.1 \
-  --install-dir "$WORK/escalate-bin" --no-man --no-completions \
+HUGO_ELEVATE='never' sh "$HUGO_SCRIPT" --dry-run --system --version 0.170.1 \
+  --install-dir "$WORK/elevate-bin" --no-man --no-completions \
   >"$WORK/system-never.out" 2>"$WORK/system-never.err"
 RH_RC=$?
-t "--system refuses --no-escalate" rc_is "$RH_RC" 1
-t "--system/--no-escalate conflict is explained" \
+t "--system refuses --no-elevate" rc_is "$RH_RC" 1
+t "--system/--no-elevate conflict is explained" \
   has_text 'cannot combine --system' "$WORK/system-never.err"
 
-HUGO_ESCALATION_TOOL='ksu' sh "$HUGO_SCRIPT" --dry-run --version 0.170.1 \
-  --install-dir "$WORK/escalate-bin" --no-man --no-completions \
+HUGO_ELEVATION_TOOL='ksu' sh "$HUGO_SCRIPT" --dry-run --version 0.170.1 \
+  --install-dir "$WORK/elevate-bin" --no-man --no-completions \
   >"$WORK/tool-bad.out" 2>"$WORK/tool-bad.err"
 RH_RC=$?
-t "invalid HUGO_ESCALATION_TOOL is rejected" rc_is "$RH_RC" 1
-t "invalid HUGO_ESCALATION_TOOL explains the choices" \
-  has_text 'invalid HUGO_ESCALATION_TOOL' "$WORK/tool-bad.err"
+t "invalid HUGO_ELEVATION_TOOL is rejected" rc_is "$RH_RC" 1
+t "invalid HUGO_ELEVATION_TOOL explains the choices" \
+  has_text 'invalid HUGO_ELEVATION_TOOL' "$WORK/tool-bad.err"
 
 sh "$HUGO_SCRIPT" --dry-run --version 0.170.1 \
-  --install-dir "$WORK/escalate-bin" --escalation-tool=ksu \
+  --install-dir "$WORK/elevate-bin" --elevation-tool=ksu \
   --no-man --no-completions \
   >"$WORK/tool-bad-flag.out" 2>"$WORK/tool-bad-flag.err"
 RH_RC=$?
-t "invalid --escalation-tool is rejected" rc_is "$RH_RC" 1
-t "invalid --escalation-tool explains the choices" \
-  has_text 'invalid HUGO_ESCALATION_TOOL' "$WORK/tool-bad-flag.err"
+t "invalid --elevation-tool is rejected" rc_is "$RH_RC" 1
+t "invalid --elevation-tool explains the choices" \
+  has_text 'invalid HUGO_ELEVATION_TOOL' "$WORK/tool-bad-flag.err"
 
 sh "$HUGO_SCRIPT" --dry-run --version 0.170.1 \
-  --install-dir "$WORK/escalate-bin" --escalation-tool=sudo --no-escalate \
+  --install-dir "$WORK/elevate-bin" --elevation-tool=sudo --no-elevate \
   --no-man --no-completions \
-  >"$WORK/tool-noesc.out" 2>"$WORK/tool-noesc.err"
+  >"$WORK/tool-noelv.out" 2>"$WORK/tool-noelv.err"
 RH_RC=$?
-t "--escalation-tool refuses --no-escalate" rc_is "$RH_RC" 1
-t "--escalation-tool/--no-escalate conflict is explained" \
-  has_text 'cannot combine --escalation-tool' "$WORK/tool-noesc.err"
+t "--elevation-tool refuses --no-elevate" rc_is "$RH_RC" 1
+t "--elevation-tool/--no-elevate conflict is explained" \
+  has_text 'cannot combine --elevation-tool' "$WORK/tool-noelv.err"
 
 env HOME="$WORK/home" sh "$HUGO_SCRIPT" --dry-run --version 0.170.1 \
-  --user --escalation-tool=sudo --no-man --no-completions \
+  --user --elevation-tool=sudo --no-man --no-completions \
   >"$WORK/tool-user.out" 2>"$WORK/tool-user.err"
 RH_RC=$?
-t "--escalation-tool refuses --user" rc_is "$RH_RC" 1
-t "--escalation-tool/--user conflict is explained" \
-  has_text 'cannot combine --escalation-tool' "$WORK/tool-user.err"
+t "--elevation-tool refuses --user" rc_is "$RH_RC" 1
+t "--elevation-tool/--user conflict is explained" \
+  has_text 'cannot combine --elevation-tool' "$WORK/tool-user.err"
 
 if posix_nonroot; then
   ROOT_DIR="$WORK/ro-root"
@@ -593,7 +593,7 @@ if posix_nonroot; then
     --dry-run --version 0.170.1 --install-dir "$ROOT_DIR/bin" \
     --no-man --no-completions
   t "non-writable directory plans passwordless sudo" rc_is "$RC" 0
-  t "sudo is reported in dry-run" has_line 'escalation=sudo' "$WORK/sudo-dry.out"
+  t "sudo is reported in dry-run" has_line 'elevation=sudo' "$WORK/sudo-dry.out"
 
   # systemd hosts prefer sudo over run0 when both can work passwordlessly.
   FAKE_SYSTEMD="$WORK/fake-systemd"
@@ -609,7 +609,7 @@ if posix_nonroot; then
     --dry-run --version 0.170.1 --install-dir "$ROOT_DIR/bin" \
     --no-man --no-completions
   t "systemd prefers sudo over run0" rc_is "$RC" 0
-  t "sudo is reported in dry-run" has_line 'escalation=sudo' "$WORK/run0-dry.out"
+  t "sudo is reported in dry-run" has_line 'elevation=sudo' "$WORK/run0-dry.out"
   t "the preferred probe never asks for a password" has_no_file "$FAKE_RUN0/prompted"
 
   # Without systemd, run0 is ignored even when it is installed and usable.
@@ -621,7 +621,7 @@ if posix_nonroot; then
     --dry-run --version 0.170.1 --install-dir "$ROOT_DIR/bin" \
     --no-man --no-completions
   t "non-systemd hosts ignore run0" rc_is "$RC" 0
-  t "non-systemd hosts fall back to sudo" has_line 'escalation=sudo' "$WORK/run0-off.out"
+  t "non-systemd hosts fall back to sudo" has_line 'elevation=sudo' "$WORK/run0-off.out"
 
   # run0 authorizes transient units through polkit. A minimal systemd install
   # without polkit (Arch WSL) fails with "Access denied", so it must not be
@@ -635,7 +635,7 @@ if posix_nonroot; then
     --dry-run --version 0.170.1 --install-dir "$ROOT_DIR/bin" \
     --no-man --no-completions
   t "systemd without polkit exits 0" rc_is "$RC" 0
-  t "systemd without polkit skips run0" has_line 'escalation=sudo' "$WORK/no-polkit.out"
+  t "systemd without polkit skips run0" has_line 'elevation=sudo' "$WORK/no-polkit.out"
 
   # polkit that is installed but idle is D-Bus-activatable, so run0 remains
   # the fallback there when sudo cannot be used.
@@ -659,7 +659,7 @@ EOF
     --dry-run --version 0.170.1 --install-dir "$ROOT_DIR/bin" \
     --no-man --no-completions
   t "activatable polkit keeps run0" rc_is "$RC" 0
-  t "activatable polkit reports run0" has_line 'escalation=run0' "$WORK/idle-polkit.out"
+  t "activatable polkit reports run0" has_line 'elevation=run0' "$WORK/idle-polkit.out"
 
   # Shadow sudo with a failing shim: on a runner with passwordless sudo the
   # real tool would otherwise win before doas is considered.
@@ -672,7 +672,7 @@ EOF
     --dry-run --version 0.170.1 --install-dir "$ROOT_DIR/bin" \
     --no-man --no-completions
   t "passwordless doas is used when sudo fails" rc_is "$RC" 0
-  t "doas is reported in dry-run" has_line 'escalation=doas' "$WORK/doas-dry.out"
+  t "doas is reported in dry-run" has_line 'elevation=doas' "$WORK/doas-dry.out"
 
   FAKE_PFEXEC="$WORK/fake-pfexec"
   make_fake_sudo "$FAKE_PFEXEC" fail
@@ -684,10 +684,10 @@ EOF
     env RUNNER_ARCH= PATH="$FAKE_PFEXEC:$PATH" sh "$HUGO_SCRIPT" \
     --dry-run --version 0.170.1 --install-dir "$ROOT_DIR/bin" \
     --no-man --no-completions
-  t "passwordless pfexec is the last escalation resort" rc_is "$RC" 0
-  t "pfexec is reported in dry-run" has_line 'escalation=pfexec' "$WORK/pfexec-dry.out"
+  t "passwordless pfexec is the last elevation resort" rc_is "$RC" 0
+  t "pfexec is reported in dry-run" has_line 'elevation=pfexec' "$WORK/pfexec-dry.out"
 
-  # An explicit --escalation-tool is exclusive: doas wins even when sudo is
+  # An explicit --elevation-tool is exclusive: doas wins even when sudo is
   # also usable, and an unavailable tool is an error instead of a silent
   # fallback to another tool.
   FAKE_BOTH="$WORK/fake-both"
@@ -698,24 +698,24 @@ EOF
   run_cmd "$WORK/tool-doas.out" "$WORK/tool-doas.err" \
     env RUNNER_ARCH= PATH="$FAKE_BOTH:$PATH" sh "$HUGO_SCRIPT" \
     --dry-run --version 0.170.1 --install-dir "$ROOT_DIR/bin" \
-    --escalation-tool=doas --no-man --no-completions
+    --elevation-tool=doas --no-man --no-completions
   t "explicit doas overrides the auto order" rc_is "$RC" 0
-  t "explicit doas is reported in dry-run" has_line 'escalation=doas' "$WORK/tool-doas.out"
+  t "explicit doas is reported in dry-run" has_line 'elevation=doas' "$WORK/tool-doas.out"
 
   run_cmd "$WORK/tool-auto.out" "$WORK/tool-auto.err" \
     env RUNNER_ARCH= PATH="$FAKE_BOTH:$PATH" sh "$HUGO_SCRIPT" \
     --dry-run --version 0.170.1 --install-dir "$ROOT_DIR/bin" \
     --no-man --no-completions
   t "auto still prefers sudo when both are usable" \
-    has_line 'escalation=sudo' "$WORK/tool-auto.out"
+    has_line 'elevation=sudo' "$WORK/tool-auto.out"
 
   run_cmd "$WORK/tool-env.out" "$WORK/tool-env.err" \
-    env RUNNER_ARCH= HUGO_ESCALATION_TOOL=pfexec PATH="$FAKE_BOTH:$PATH" \
+    env RUNNER_ARCH= HUGO_ELEVATION_TOOL=pfexec PATH="$FAKE_BOTH:$PATH" \
     sh "$HUGO_SCRIPT" --dry-run --version 0.170.1 \
     --install-dir "$ROOT_DIR/bin" --no-man --no-completions
-  t "HUGO_ESCALATION_TOOL is honoured" rc_is "$RC" 0
-  t "HUGO_ESCALATION_TOOL selects the tool" \
-    has_line 'escalation=pfexec' "$WORK/tool-env.out"
+  t "HUGO_ELEVATION_TOOL is honoured" rc_is "$RC" 0
+  t "HUGO_ELEVATION_TOOL selects the tool" \
+    has_line 'elevation=pfexec' "$WORK/tool-env.out"
 
   # Pick a tool that this host does not provide so the missing-tool check is
   # portable across Linux, BSD, and Solaris.
@@ -730,10 +730,10 @@ EOF
     run_cmd "$WORK/tool-missing.out" "$WORK/tool-missing.err" \
       env RUNNER_ARCH= PATH="$FAKE_SUDO_OK:$PATH" sh "$HUGO_SCRIPT" \
       --dry-run --version 0.170.1 --install-dir "$ROOT_DIR/bin" \
-      --escalation-tool="$MISSING_TOOL" --no-man --no-completions
+      --elevation-tool="$MISSING_TOOL" --no-man --no-completions
     t "an unavailable explicit tool is rejected" rc_is "$RC" 1
     t "an unavailable explicit tool is named" \
-      has_text "escalation tool '$MISSING_TOOL' is not installed" "$WORK/tool-missing.err"
+      has_text "elevation tool '$MISSING_TOOL' is not installed" "$WORK/tool-missing.err"
   else
     printf 'SKIP  unavailable explicit tool test (doas and pfexec are installed)\n'
   fi
@@ -741,42 +741,42 @@ EOF
   run_cmd "$WORK/tool-run0-off.out" "$WORK/tool-run0-off.err" \
     env RUNNER_ARCH= PATH="$FAKE_RUN0:$PATH" sh "$RUN0_OFF_PATCHED" \
     --dry-run --version 0.170.1 --install-dir "$ROOT_DIR/bin" \
-    --escalation-tool=run0 --no-man --no-completions
+    --elevation-tool=run0 --no-man --no-completions
   t "explicit run0 requires systemd" rc_is "$RC" 1
   t "explicit run0 without systemd is explained" \
-    has_text "escalation tool 'run0' requires systemd" "$WORK/tool-run0-off.err"
+    has_text "elevation tool 'run0' requires systemd" "$WORK/tool-run0-off.err"
 
   run_cmd "$WORK/tool-run0-nopolkit.out" "$WORK/tool-run0-nopolkit.err" \
     env RUNNER_ARCH= PATH="$FAKE_NO_POLKIT:$PATH" sh "$RUN0_PATCHED" \
     --dry-run --version 0.170.1 --install-dir "$ROOT_DIR/bin" \
-    --escalation-tool=run0 --no-man --no-completions
+    --elevation-tool=run0 --no-man --no-completions
   t "explicit run0 requires polkit" rc_is "$RC" 1
   t "explicit run0 without polkit is explained" \
-    has_text "escalation tool 'run0' requires polkit" "$WORK/tool-run0-nopolkit.err"
+    has_text "elevation tool 'run0' requires polkit" "$WORK/tool-run0-nopolkit.err"
 
   run_cmd "$WORK/tool-run0.out" "$WORK/tool-run0.err" \
     env RUNNER_ARCH= PATH="$FAKE_RUN0:$PATH" sh "$RUN0_PATCHED" \
     --dry-run --version 0.170.1 --install-dir "$ROOT_DIR/bin" \
-    --escalation-tool=run0 --no-man --no-completions
+    --elevation-tool=run0 --no-man --no-completions
   t "explicit run0 is used on systemd with polkit" rc_is "$RC" 0
-  t "explicit run0 is reported in dry-run" has_line 'escalation=run0' "$WORK/tool-run0.out"
+  t "explicit run0 is reported in dry-run" has_line 'elevation=run0' "$WORK/tool-run0.out"
 
-  run_cmd "$WORK/noesc-dry.out" "$WORK/noesc-dry.err" \
+  run_cmd "$WORK/noelv-dry.out" "$WORK/noelv-dry.err" \
     env RUNNER_ARCH= PATH="$FAKE_SUDO_OK:$PATH" sh "$HUGO_SCRIPT" \
-    --dry-run --version 0.170.1 --install-dir "$WORK/noesc-bin" \
-    --no-escalate --no-man --no-completions
-  t "--no-escalate exits 0 in dry-run" rc_is "$RC" 0
-  t "--no-escalate reports no escalation" has_line 'escalation=none' "$WORK/noesc-dry.out"
+    --dry-run --version 0.170.1 --install-dir "$WORK/noelv-bin" \
+    --no-elevate --no-man --no-completions
+  t "--no-elevate exits 0 in dry-run" rc_is "$RC" 0
+  t "--no-elevate reports no elevation" has_line 'elevation=none' "$WORK/noelv-dry.out"
 
-  run_cmd "$WORK/noesc-ro.out" "$WORK/noesc-ro.err" \
+  run_cmd "$WORK/noelv-ro.out" "$WORK/noelv-ro.err" \
     env RUNNER_ARCH= PATH="$FAKE_SUDO_OK:$PATH" sh "$HUGO_SCRIPT" \
     --dry-run --version 0.170.1 --install-dir "$ROOT_DIR/bin" \
-    --no-escalate --no-man --no-completions
-  t "a read-only explicit directory fails in dry-run without escalation" rc_is "$RC" 1
+    --no-elevate --no-man --no-completions
+  t "a read-only explicit directory fails in dry-run without elevation" rc_is "$RC" 1
   t "the read-only explicit directory is named" \
-    has_text 'cannot write to .*explicit --install-dir' "$WORK/noesc-ro.err"
-  t "the disabled escalation is explained" \
-    has_text 'escalation is disabled by --no-escalate' "$WORK/noesc-ro.err"
+    has_text 'cannot write to .*explicit --install-dir' "$WORK/noelv-ro.err"
+  t "the disabled elevation is explained" \
+    has_text 'elevation is disabled by --no-elevate' "$WORK/noelv-ro.err"
 
   FAKE_SUDO_FAIL="$WORK/fake-sudo-fail"
   make_fake_sudo "$FAKE_SUDO_FAIL" fail
@@ -784,7 +784,7 @@ EOF
     env RUNNER_ARCH= PATH="$FAKE_SUDO_FAIL:$PATH" sh "$HUGO_SCRIPT" \
     --system --version 0.170.1 --install-dir "$ROOT_DIR/bin" \
     --no-man --no-completions --no-verify
-  t "--system fails without a usable escalation tool" rc_is "$RC" 1
+  t "--system fails without a usable elevation tool" rc_is "$RC" 1
   t "--system failure explains the missing authentication" \
     has_text 'authentication is required for sudo' "$WORK/system-fail.err"
   t "--system failure explains the options" \
@@ -805,18 +805,18 @@ EOF
     t "a terminal dry-run accepts --system without passwordless sudo" \
       rc_is "$PTY_RC" 0
     t "a terminal dry-run plans sudo when only sudo can prompt" \
-      has_text 'escalation=sudo' "$WORK/pty-system.out"
+      has_text 'elevation=sudo' "$WORK/pty-system.out"
     t "a terminal dry-run says the tool will ask for authentication" \
       has_text 'sudo will ask for authentication' "$WORK/pty-system.out"
 
     run_pty "$WORK/pty-tool.out" "$WORK/pty-tool.err" "$PTY_LINK" \
       "$FAKE_SUDO_FAIL:$PATH" "$WORK/pty-home" \
       --dry-run --version 0.170.1 --install-dir "$ROOT_DIR/bin" \
-      --escalation-tool=sudo --no-man --no-completions
+      --elevation-tool=sudo --no-man --no-completions
     t "a terminal dry-run honours an explicit tool that must prompt" \
       rc_is "$PTY_RC" 0
     t "an explicit tool that must prompt is reported" \
-      has_text 'escalation=sudo' "$WORK/pty-tool.out"
+      has_text 'elevation=sudo' "$WORK/pty-tool.out"
 
     run_pipe_pty "$WORK/pipe-pty-system.out" "$WORK/pipe-pty-system.err" \
       "$PTY_LINK" "$FAKE_SUDO_FAIL:$PATH" "$WORK/pty-home" \
@@ -825,14 +825,14 @@ EOF
     t "a piped terminal dry-run accepts --system without passwordless sudo" \
       rc_is "$PIPE_PTY_RC" 0
     t "a piped terminal dry-run plans sudo when only sudo can prompt" \
-      has_text 'escalation=sudo' "$WORK/pipe-pty-system.out"
+      has_text 'elevation=sudo' "$WORK/pipe-pty-system.out"
     t "a piped terminal dry-run says the tool will ask for authentication" \
       has_text 'sudo will ask for authentication' "$WORK/pipe-pty-system.out"
 
     run_cmd "$WORK/notty-tool.out" "$WORK/notty-tool.err" \
       env RUNNER_ARCH= PATH="$FAKE_SUDO_FAIL:$PATH" sh "$HUGO_SCRIPT" \
       --dry-run --version 0.170.1 --install-dir "$ROOT_DIR/bin" \
-      --escalation-tool=sudo --no-man --no-completions
+      --elevation-tool=sudo --no-man --no-completions
     t "a non-interactive dry-run rejects an explicit tool that needs a password" \
       rc_is "$RC" 1
     t "the rejected explicit tool is named" \
@@ -861,7 +861,7 @@ EOF
       PATH="$FAKE_MKDIR:$FAKE_SUDO_FAIL:$PATH" sh "$HUGO_SCRIPT" \
       --dry-run --version 0.170.1 --no-man --no-completions
     t "a non-interactive dry-run keeps the auto fallback" \
-      has_line 'escalation=none' "$WORK/notty-auto.out"
+      has_line 'elevation=none' "$WORK/notty-auto.out"
     t "a non-interactive dry-run falls back to the user directory" \
       has_line "install_dir=$WORK/notty-home/.local/bin" "$WORK/notty-auto.out"
   else
@@ -921,7 +921,7 @@ EOF
   t "fallback binary runs" \
     hugo_version_has "$WORK/fallback-home/.local/bin/hugo" 'v0.170.1'
 
-  # Extras follow the binary into <prefix>/share and reuse its escalation.
+  # Extras follow the binary into <prefix>/share and reuse its elevation.
   EXTRAS_SYSROOT="$WORK/extras-sysroot"
   mkdir -p "$EXTRAS_SYSROOT"
   chmod 0555 "$EXTRAS_SYSROOT"
@@ -954,13 +954,13 @@ EOF
     env RUNNER_ARCH= HOME="$WORK/extras-home" PATH="$FAKE_SUDO_ROOT:$PATH" \
     sh "$EXTRAS_PATCHED" --version 0.170.1 --no-verify
   t "system extras exit 0" rc_is "$RC" 0
-  t "extras follow the escalated binary into <prefix>/share" \
+  t "extras follow the elevated binary into <prefix>/share" \
     has_file "$EXTRAS_SYSROOT/share/man/man1/hugo.1.gz"
   t "system extras stay out of \$HOME/.local/share" \
     has_no_file "$WORK/extras-home/.local/share/man/man1/hugo.1.gz"
   t "system extras report the system share directory" \
     contains_text "manpage(s) in $EXTRAS_SYSROOT/share/man/man1" "$WORK/extras-sys.err"
-  t "system extras announce the pending escalation" \
+  t "system extras announce the pending elevation" \
     contains_text "$EXTRAS_SYSROOT/share is not writable; installing with sudo" \
     "$WORK/extras-sys.err"
 
@@ -970,7 +970,7 @@ EOF
     env RUNNER_ARCH= HOME="$WORK/extras-home" PATH="$FAKE_SUDO_ROOT:$PATH" \
     sh "$EXTRAS_PATCHED" --version 0.170.1 --no-verify
   t "idempotent system extras exit 0" rc_is "$RC" 0
-  t "idempotent system extras announce the escalation" \
+  t "idempotent system extras announce the elevation" \
     contains_text "$EXTRAS_SYSROOT/share is not writable; installing with sudo" \
     "$WORK/extras-rerun.err"
 
@@ -1049,7 +1049,7 @@ EOF
     has_no_file "$WORK/run0-home/.local/share/man/man1/hugo.1.gz"
   t "run0-assisted install never prompts non-interactively" \
     has_no_file "$FAKE_RUN0_WRITE/prompted"
-  t "run0-assisted extras announce the escalation" \
+  t "run0-assisted extras announce the elevation" \
     contains_text "$RUN0_SYSROOT/share is not writable; installing with run0" \
     "$WORK/run0-install.err"
 
@@ -1068,7 +1068,7 @@ EOF
   t "run0-assisted uninstall uses one privileged call" \
     has_lines "$FAKE_RUN0_WRITE/calls" 1
 else
-  printf 'SKIP  escalation permission tests (needs POSIX and a non-root user)\n'
+  printf 'SKIP  elevation permission tests (needs POSIX and a non-root user)\n'
 fi
 
 # ---------------------------------------------------------------------------
@@ -1705,7 +1705,7 @@ t "Termux pkg dry-run reports the install directory" \
   has_line "install_dir=$TERMUX_DRY_PREFIX/bin" "$WORK/pkg-dry.out"
 t "Termux pkg dry-run reports the binary" \
   has_line "bin=$TERMUX_DRY_PREFIX/bin/hugo" "$WORK/pkg-dry.out"
-t "Termux pkg dry-run reports no escalation" has_line 'escalation=none' "$WORK/pkg-dry.out"
+t "Termux pkg dry-run reports no elevation" has_line 'elevation=none' "$WORK/pkg-dry.out"
 t "Termux pkg dry-run leaves extras to the package" \
   lacks_text 'manpages=' "$WORK/pkg-dry.out"
 t "Termux pkg dry-run explains the skipped extras" \

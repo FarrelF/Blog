@@ -64,13 +64,13 @@ note "timezone: ${TZ}"
 # ---------------------------------------------------------------------------
 
 # Cloudflare Pages builds run in a gVisor container. Whether /usr is writable
-# there is not documented, so escalation is disabled explicitly: the installer
+# there is not documented, so elevation is disabled explicitly: the installer
 # uses /usr/local/bin only when it is already writable, and otherwise falls
 # back to $HOME/.local/bin without ever trying to prompt for a password. It
 # prints the directory it chose, which is then prepended to PATH.
 if sh "${SCRIPT_DIR}/needs-dart-sass.sh"; then
     note "installing Dart Sass"
-    DART_SASS_BIN_DIR="$(sh "${SCRIPT_DIR}/install-dart-sass.sh" --no-escalate --yes --print-path)"
+    DART_SASS_BIN_DIR="$(sh "${SCRIPT_DIR}/install-dart-sass.sh" --no-elevate --yes --print-path)"
     [ -n "${DART_SASS_BIN_DIR}" ] || die "install-dart-sass.sh did not print a bin directory"
 
     # Put our directory first so Hugo uses the Sass we just installed instead of

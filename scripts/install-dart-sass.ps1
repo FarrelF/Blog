@@ -5,10 +5,14 @@ param(
 
   [string]$InstallDir = '',
 
-  [switch]$NoEscalate,
+  [switch]$NoElevate,
   [switch]$System,
   [switch]$User,
-  [switch]$Escalate,
+  [switch]$Elevate,
+
+  # Deprecated aliases for -NoElevate/-Elevate (kept for compatibility).
+  [Parameter(DontShow = $true)][switch]$NoEscalate,
+  [Parameter(DontShow = $true)][switch]$Escalate,
 
   [string]$Libc = '',
 
@@ -79,9 +83,9 @@ $script:PrintPathMode = $false
 $script:NoPathMode = $false
 $script:PathScopeOverride = ''
 $script:DryRunMode = $false
-$script:NoEscalateMode = $false
+$script:NoElevateMode = $false
 $script:InstallDirArg = ''
-$script:EscalateMode = 'auto'
+$script:ElevateMode = 'auto'
 $script:LibcArg = 'auto'
 $script:DownloaderName = 'auto'
 $script:InstallDirExplicit = $false
@@ -118,15 +122,15 @@ Options:
                          %LOCALAPPDATA%\Programs\Dart Sass. An explicit path is
                          never replaced if it cannot be written.
                          Env: $env:DART_SASS_INSTALL_DIR.
-  -NoEscalate            Never request UAC. Use a writable user directory.
+  -NoElevate            Never request UAC. Use a writable user directory.
   -System                Require a system-wide install. Fail when Program Files
                          cannot be written and UAC is unavailable or declined.
   -User                  Install into %LOCALAPPDATA%\Programs\Dart Sass and
                          never request UAC. Cannot be combined with -System,
-                         -InstallDir, or -Escalate.
-  -Escalate              Require a system-wide install through UAC and fail
+                         -InstallDir, or -Elevate.
+  -Elevate              Require a system-wide install through UAC and fail
                          instead of falling back.
-                         Env: $env:DART_SASS_ESCALATE.
+                         Env: $env:DART_SASS_ELEVATE (DART_SASS_ESCALATE is a deprecated alias).
   -Libc LIBC             Only "auto" works on Windows.
   -NoVerify              Skip SHA-256 digest verification. The smoke test still
                          runs.
@@ -174,7 +178,7 @@ Options:
   service name may also be given as an https:// base URL.
 
 Environment:
-  DART_SASS_ESCALATE (auto|never|always), DART_SASS_VERSION,
+  DART_SASS_ELEVATE (auto|never|always) (DART_SASS_ESCALATE is a deprecated alias), DART_SASS_VERSION,
   DART_SASS_INSTALL_DIR, DART_SASS_LIBC, DART_SASS_VERIFY, DART_SASS_FORCE,
   DART_SASS_YES, DART_SASS_NO_PATH, GITHUB_TOKEN, DART_SASS_GITHUB_PROXY,
   DART_SASS_GITHUB_API_PROXY, DOWNLOADER, DOWNLOADER_ARGS.
@@ -188,7 +192,7 @@ Notes:
   $env:GITHUB_OUTPUT instead. -NoPath prints a snippet you can add yourself.
   When Program Files is used, one UAC prompt elevates only the file copy.
   Downloading, verification, and extraction stay in the parent process.
-  Declining UAC falls back to the user directory unless -System or -Escalate
+  Declining UAC falls back to the user directory unless -System or -Elevate
   was requested.
   The script also works when piped to Invoke-Expression (irm ... | iex). The
   elevated helper is generated in the temp directory and launched through
@@ -392,7 +396,15 @@ function Initialize-Options {
   $script:InstallDirArg = if ($InstallDir) { $InstallDir } else { Get-EnvValue 'DART_SASS_INSTALL_DIR' '' }
   $script:NoPathMode = $NoPath.IsPresent -or (Test-Truthy (Get-EnvValue 'DART_SASS_NO_PATH' '0'))
   $script:PathScopeOverride = $PathScope
-  $script:EscalateMode = Get-EnvValue 'DART_SASS_ESCALATE' 'auto'
+  # Canonical *_ELEVATE wins; deprecated *_ESCALATE is honored as a fallback.
+  $script:ElevateMode = Get-EnvValue 'DART_SASS_ELEVATE' ''
+  if ([string]::IsNullOrEmpty($script:ElevateMode)) {
+    $script:ElevateMode = Get-EnvValue 'DART_SASS_ESCALATE' ''
+    if (-not [string]::IsNullOrEmpty($script:ElevateMode)) {
+      Write-Warn 'DART_SASS_ESCALATE is deprecated; use DART_SASS_ELEVATE instead.'
+    }
+  }
+  if ([string]::IsNullOrEmpty($script:ElevateMode)) { $script:ElevateMode = 'auto' }
   $script:LibcArg = if ($Libc) { $Libc } else { Get-EnvValue 'DART_SASS_LIBC' 'auto' }
   $script:DownloaderName = if ($Downloader) { $Downloader } else { Get-EnvValue 'DOWNLOADER' 'auto' }
   $script:GitHubToken = if ($GitHubToken) { $GitHubToken } else { Get-EnvValue 'GITHUB_TOKEN' '' }
@@ -653,8 +665,8 @@ function Get-UserProgramsDir {
 }
 
 function Test-CanElevate {
-  if ($script:NoEscalateMode) { return $false }
-  if ($script:EscalateMode -eq 'never') { return $false }
+  if ($script:NoElevateMode) { return $false }
+  if ($script:ElevateMode -eq 'never') { return $false }
   if (Test-IsAdmin) { return $true }
   if (Test-IsCi) { return $false }
   if (-not [Environment]::UserInteractive) { return $false }
@@ -693,7 +705,7 @@ function Get-InstallDirPlan {
     return $result
   }
 
-  if ($script:SystemOnly -or $script:EscalateMode -eq 'always') {
+  if ($script:SystemOnly -or $script:ElevateMode -eq 'always') {
     if ($script:DryRunMode) {
       $result.Path = $system
       if (Test-CanElevate) {
@@ -1027,20 +1039,6 @@ function Expand-ZipSafely {
     }
   } finally {
     $archive.Dispose()
-  }
-}
-
-function Compress-GzipFile {
-  param([string]$Source, [string]$Destination)
-  $inputStream = [IO.File]::OpenRead($Source)
-  $outputStream = [IO.File]::Create($Destination)
-  $gzip = New-Object IO.Compression.GZipStream -ArgumentList $outputStream, ([IO.Compression.CompressionMode]::Compress)
-  try {
-    $inputStream.CopyTo($gzip)
-  } finally {
-    $gzip.Dispose()
-    $outputStream.Dispose()
-    $inputStream.Dispose()
   }
 }
 
@@ -2062,7 +2060,7 @@ function Invoke-SassInstall {
     Write-DryLine "arch=$(Get-AssetArch $arch)"
     Write-DryLine 'libc=native'
     Write-DryLine "install_dir=$script:InstallDir"
-    Write-DryLine "escalation=$($plan.Label)"
+    Write-DryLine "elevation=$($plan.Label)"
     Write-DryLine "bin=$(Join-Path $script:InstallDir 'sass.bat')"
     if (Test-PathUpdateDisabled) {
       Write-DryLine 'path_update=disabled'
@@ -2218,7 +2216,7 @@ function Invoke-SassInstall {
   }
 
   $result = Invoke-WriteManifest $manifest
-  if (-not $result.Success -and -not $script:InstallDirExplicit -and -not $script:SystemOnly -and $script:EscalateMode -ne 'always') {
+  if (-not $result.Success -and -not $script:InstallDirExplicit -and -not $script:SystemOnly -and $script:ElevateMode -ne 'always') {
     $reason = 'the privileged write failed'
     if ($result.Cancelled) { $reason = 'UAC was cancelled' }
     $script:InstallDir = Join-Path (Get-UserProgramsDir) 'Dart Sass'
@@ -2309,7 +2307,7 @@ function Invoke-Main {
   $script:PrintEnvMode = $PrintEnv.IsPresent
   $script:PrintPathMode = $PrintPath.IsPresent
   $script:DryRunMode = $DryRun.IsPresent
-  $script:NoEscalateMode = $NoEscalate.IsPresent
+  $script:NoElevateMode = $NoElevate.IsPresent -or $NoEscalate.IsPresent
   $script:TestElevationMode = $TestElevation.IsPresent
   $script:AllowUnsupported = $AllowUnsupported.IsPresent
   if ($TestOs -eq 'legacy') {
@@ -2349,25 +2347,25 @@ function Invoke-Main {
     throw "invalid -PathScope value: '$script:PathScopeOverride' (use Machine, User, or Process)"
   }
 
-  if ($script:EscalateMode) { $script:EscalateMode = $script:EscalateMode.ToLowerInvariant() }
-  if (@('auto', 'never', 'always') -notcontains $script:EscalateMode) {
-    throw "invalid DART_SASS_ESCALATE value: '$script:EscalateMode' (use auto, never, or always)"
+  if ($script:ElevateMode) { $script:ElevateMode = $script:ElevateMode.ToLowerInvariant() }
+  if (@('auto', 'never', 'always') -notcontains $script:ElevateMode) {
+    throw "invalid DART_SASS_ELEVATE value: '$script:ElevateMode' (use auto, never, or always)"
   }
 
   if ($System.IsPresent) {
-    if ($script:NoEscalateMode -or $script:EscalateMode -eq 'never') {
-      throw 'cannot combine -System with -NoEscalate (or DART_SASS_ESCALATE=never).'
+    if ($script:NoElevateMode -or $script:ElevateMode -eq 'never') {
+      throw 'cannot combine -System with -NoElevate (or DART_SASS_ELEVATE=never).'
     }
-    $script:EscalateMode = 'always'
+    $script:ElevateMode = 'always'
   }
   if ($User.IsPresent) {
     if ($System.IsPresent) { throw 'cannot combine -User with -System.' }
     if ($script:InstallDirExplicit) { throw 'cannot combine -User with -InstallDir (or DART_SASS_INSTALL_DIR).' }
-    if ($Escalate.IsPresent -or $script:EscalateMode -eq 'always') { throw 'cannot combine -User with -Escalate (or DART_SASS_ESCALATE=always).' }
-    $script:EscalateMode = 'never'
+    if ($Elevate.IsPresent -or $Escalate.IsPresent -or $script:ElevateMode -eq 'always') { throw 'cannot combine -User with -Elevate (or DART_SASS_ELEVATE=always).' }
+    $script:ElevateMode = 'never'
   }
-  if ($Escalate.IsPresent) { $script:EscalateMode = 'always' }
-  if ($script:NoEscalateMode) { $script:EscalateMode = 'never' }
+  if ($Elevate.IsPresent -or $Escalate.IsPresent) { $script:ElevateMode = 'always' }
+  if ($script:NoElevateMode) { $script:ElevateMode = 'never' }
 
   if ($Uninstall.IsPresent) {
     if ($script:PrintEnvMode) { throw 'cannot combine -Uninstall with -PrintEnv.' }

@@ -9,7 +9,8 @@ RELEASE_BASE="${HUGO_REPO_URL}/releases/download"
 
 HUGO_VERSION="${HUGO_VERSION:-latest}"
 HUGO_INSTALL_DIR="${HUGO_INSTALL_DIR:-}"
-HUGO_ESCALATE="${HUGO_ESCALATE:-auto}"
+# Canonical elevation env; HUGO_ELEVATE remains a deprecated alias (see below).
+HUGO_ELEVATE="${HUGO_ELEVATE:-}"
 HUGO_METHOD="${HUGO_METHOD:-auto}"
 HUGO_VERIFY="${HUGO_VERIFY:-1}"
 HUGO_EXTENDED="${HUGO_EXTENDED:-false}"
@@ -50,12 +51,29 @@ EXTRAS_DONE=0
 POSITIONAL_SET=0
 WORK_DIR=''
 INSTALL_DIR_EXPLICIT=0
-ESCALATE_MODE="${HUGO_ESCALATE:-auto}"
-ESCALATION_TOOL="${HUGO_ESCALATION_TOOL:-auto}"
-ESCALATE_NAME=''
-ESCALATE_CMD=''
-ESCALATE_NONINTERACTIVE=0
-ESCALATE_FAIL_REASON=''
+# Deprecated env aliases: HUGO_ELEVATE / HUGO_ELEVATION_TOOL still work
+# when the canonical HUGO_ELEVATE / HUGO_ELEVATION_TOOL are unset.
+if [ -z "${HUGO_ELEVATE}" ] && [ -n "${HUGO_ELEVATE:-}" ]; then
+  HUGO_ELEVATE="${HUGO_ELEVATE}"
+  warn_deprecated_once=1
+fi
+HUGO_ELEVATION_TOOL="${HUGO_ELEVATION_TOOL:-}"
+if [ -z "${HUGO_ELEVATION_TOOL}" ] && [ -n "${HUGO_ELEVATION_TOOL:-}" ]; then
+  HUGO_ELEVATION_TOOL="${HUGO_ELEVATION_TOOL}"
+  warn_deprecated_once=1
+fi
+if [ "${warn_deprecated_once:-0}" -eq 1 ]; then
+  printf 'warning: HUGO_ELEVATE/HUGO_ELEVATION_TOOL are deprecated; use HUGO_ELEVATE/HUGO_ELEVATION_TOOL instead.\n' >&2
+fi
+HUGO_ELEVATE="${HUGO_ELEVATE:-auto}"
+HUGO_ELEVATION_TOOL="${HUGO_ELEVATION_TOOL:-auto}"
+unset warn_deprecated_once
+ELEVATE_MODE="${HUGO_ELEVATE:-auto}"
+ELEVATION_TOOL="${HUGO_ELEVATION_TOOL:-auto}"
+ELEVATE_NAME=''
+ELEVATE_CMD=''
+ELEVATE_NONINTERACTIVE=0
+ELEVATE_FAIL_REASON=''
 SYSTEM_ONLY=0
 USER_ONLY=0
 ASSUME_YES=0
@@ -110,21 +128,21 @@ Options:
                           uses $PREFIX/bin when safe; Windows uses Program Files
                           or %LOCALAPPDATA%. An explicit path is never replaced
                           if it cannot be written. Env: $HUGO_INSTALL_DIR.
-  --no-escalate           Never use sudo, run0, doas, or pfexec. Use a writable
+  --no-elevate           Never use sudo, run0, doas, or pfexec. Use a writable
                           user directory instead.
   --system                Require a system-wide install. Fail when the target
-                          is not writable and no escalation tool is available.
+                          is not writable and no elevation tool is available.
   --user                  Install into $HOME/.local/bin (or
                           %LOCALAPPDATA%\Programs\Hugo on Windows) and never
-                          escalate. Cannot be combined with --system,
-                          --install-dir, or --escalate.
-  --escalate              Escalate when a system directory is not writable;
-                          fail instead of falling back. Env: $HUGO_ESCALATE.
-  --escalation-tool TOOL  Use only TOOL: auto, sudo, run0, doas, or pfexec.
+                          elevate. Cannot be combined with --system,
+                          --install-dir, or --elevate.
+  --elevate               Elevate when a system directory is not writable;
+                          fail instead of falling back. Env: $HUGO_ELEVATE.
+  --elevation-tool TOOL  Use only TOOL: auto, sudo, run0, doas, or pfexec.
                           auto prefers sudo, then run0 on systemd hosts with
                           polkit, then doas or pfexec. A named tool must be
                           installed and usable; it cannot be combined with
-                          --no-escalate or --user. Env: $HUGO_ESCALATION_TOOL.
+                          --no-elevate or --user. Env: $HUGO_ELEVATION_TOOL.
   --method METHOD         auto, binary, pkg, or deb (dpkg is an alias for deb).
                           auto uses the Termux package for "latest" and the
                           official binary elsewhere. On Termux, --user or
@@ -159,7 +177,7 @@ Options:
   --no-completions        Do not install completions.
   --share-dir DIR         Where manpages and completions go. Default:
                           <prefix>/share when writable or the binary was
-                          installed through an escalation tool; otherwise
+                          installed through an elevation tool; otherwise
                           $HOME/.local/share. A path you give is used as is.
                           With --method pkg, the Termux package owns these
                           files, so extras are skipped unless this option points
@@ -187,7 +205,7 @@ Options:
   service name may also be an https:// base URL.
 
 Environment:
-  HUGO_ESCALATE (auto|never|always), HUGO_ESCALATION_TOOL
+  HUGO_ELEVATE (auto|never|always), HUGO_ELEVATION_TOOL
   (auto|sudo|run0|doas|pfexec), HUGO_VERSION, HUGO_INSTALL_DIR, HUGO_METHOD,
   HUGO_VERIFY, HUGO_EXTENDED, HUGO_WITHDEPLOY, HUGO_FORCE, HUGO_YES,
   HUGO_MANPAGES, HUGO_COMPLETIONS, HUGO_SHARE_DIR, GITHUB_TOKEN,
@@ -202,7 +220,7 @@ Notes:
   with dpkg-deb -x and does not register it with dpkg. BSD and Solaris:
   native builds start at v0.103.0 and v0.120.0. They are amd64 only, with no
   Extended or Deploy build. Privileges: sudo, then run0 on systemd with
-  polkit, doas, or pfexec. CI only gets passwordless escalation; an interactive
+  polkit, doas, or pfexec. CI only gets passwordless elevation; an interactive
   terminal may prompt once. Defaults fall back to $HOME/.local/bin; explicit
   paths do not.
 
@@ -879,7 +897,7 @@ is_debian() {
 is_debian && DEBIAN=1
 
 # ---------------------------------------------------------------------------
-# Privilege escalation
+# Privilege elevation
 # ---------------------------------------------------------------------------
 
 # is_root_user -- true when the effective user is root
@@ -921,7 +939,7 @@ fi
 
 # may_prompt -- true when an authentication prompt cannot hang a build.
 may_prompt() {
-  [ "${ESCALATE_MODE}" = 'never' ] && return 1
+  [ "${ELEVATE_MODE}" = 'never' ] && return 1
   [ "${GO_OS}" = 'windows' ] && return 1
   [ "${TERMUX}" -eq 1 ] && return 1
   if is_ci_env; then
@@ -952,11 +970,11 @@ is_polkit_available() {
     | grep -q 'org.freedesktop.PolicyKit1'
 }
 
-# escalation_tool_names -- escalation tools in preference order, one per line.
-# An explicit --escalation-tool narrows the list to that tool only.
-escalation_tool_names() {
-  if [ -n "${ESCALATION_TOOL}" ]; then
-    printf '%s\n' "${ESCALATION_TOOL}"
+# elevation_tool_names -- elevation tools in preference order, one per line.
+# An explicit --elevation-tool narrows the list to that tool only.
+elevation_tool_names() {
+  if [ -n "${ELEVATION_TOOL}" ]; then
+    printf '%s\n' "${ELEVATION_TOOL}"
     return 0
   fi
   printf '%s\n' sudo
@@ -966,17 +984,17 @@ escalation_tool_names() {
   printf '%s\n' doas pfexec
 }
 
-# escalation_tool_list -- human-readable tool list for error messages
-escalation_tool_list() {
-  if [ -n "${ESCALATION_TOOL}" ]; then
-    printf '%s' "${ESCALATION_TOOL}"
+# elevation_tool_list -- human-readable tool list for error messages
+elevation_tool_list() {
+  if [ -n "${ELEVATION_TOOL}" ]; then
+    printf '%s' "${ELEVATION_TOOL}"
   else
     printf '%s' 'sudo, run0, doas, or pfexec'
   fi
 }
 
-# escalation_tool_path NAME -- absolute path of an available tool
-escalation_tool_path() {
+# elevation_tool_path NAME -- absolute path of an available tool
+elevation_tool_path() {
   case "$1" in
     sudo | run0 | doas | pfexec) ;;
     *) return 1 ;;
@@ -984,58 +1002,58 @@ escalation_tool_path() {
   command -v "$1" 2>/dev/null
 }
 
-# escalation_tools_installed -- candidate tools that exist on PATH, one per line
-escalation_tools_installed() {
-  for hugo_esc_name in $(escalation_tool_names); do
-    if [ -n "$(escalation_tool_path "${hugo_esc_name}" || true)" ]; then
-      printf '%s\n' "${hugo_esc_name}"
+# elevation_tools_installed -- candidate tools that exist on PATH, one per line
+elevation_tools_installed() {
+  for hugo_elv_name in $(elevation_tool_names); do
+    if [ -n "$(elevation_tool_path "${hugo_elv_name}" || true)" ]; then
+      printf '%s\n' "${hugo_elv_name}"
     fi
   done
 }
 
-# escalation_tools_installed_list -- comma-separated form of the list above
-escalation_tools_installed_list() {
+# elevation_tools_installed_list -- comma-separated form of the list above
+elevation_tools_installed_list() {
   hugo_esc_installed=''
-  for hugo_esc_name in $(escalation_tools_installed); do
-    hugo_esc_installed="${hugo_esc_installed}${hugo_esc_installed:+, }${hugo_esc_name}"
+  for hugo_elv_name in $(elevation_tools_installed); do
+    hugo_esc_installed="${hugo_esc_installed}${hugo_esc_installed:+, }${hugo_elv_name}"
   done
   printf '%s' "${hugo_esc_installed}"
 }
 
-# escalation_failure_detail -- explain a failed plan_escalation. A tool that is
+# elevation_failure_detail -- explain a failed plan_elevation. A tool that is
 # installed but needs authentication in a session that cannot prompt is a
 # different problem from a tool that is missing, and the message says which.
-escalation_failure_detail() {
-  case "${ESCALATE_FAIL_REASON}" in
+elevation_failure_detail() {
+  case "${ELEVATE_FAIL_REASON}" in
     auth)
-      printf 'authentication is required for %s, but this session cannot prompt (no terminal or CI); run from an interactive terminal, configure passwordless escalation, run as root, or use --install-dir' \
-        "$(escalation_tools_installed_list)"
+      printf 'authentication is required for %s, but this session cannot prompt (no terminal or CI); run from an interactive terminal, configure passwordless elevation, run as root, or use --install-dir' \
+        "$(elevation_tools_installed_list)"
       ;;
     never)
-      printf 'escalation is disabled by --no-escalate; choose a writable directory or run as root'
+      printf 'elevation is disabled by --no-elevate; choose a writable directory or run as root'
       ;;
     *)
-      printf 'no usable %s; install an escalation tool, run as root, or use --install-dir' \
-        "$(escalation_tool_list)"
+      printf 'no usable %s; install an elevation tool, run as root, or use --install-dir' \
+        "$(elevation_tool_list)"
       ;;
   esac
 }
 
-# validate_escalation_tool -- fail early when an explicitly selected tool cannot
+# validate_elevation_tool -- fail early when an explicitly selected tool cannot
 # work here. auto keeps the existing preference order and never reaches this.
-validate_escalation_tool() {
-  [ -n "${ESCALATION_TOOL}" ] || return 0
+validate_elevation_tool() {
+  [ -n "${ELEVATION_TOOL}" ] || return 0
   if [ "${GO_OS}" = 'windows' ] || [ "${TERMUX}" -eq 1 ]; then
-    die "escalation tool '${ESCALATION_TOOL}' is not supported on this platform."
+    die "elevation tool '${ELEVATION_TOOL}' is not supported on this platform."
   fi
-  if [ "${ESCALATION_TOOL}" = 'run0' ]; then
+  if [ "${ELEVATION_TOOL}" = 'run0' ]; then
     is_systemd_running \
-      || die "escalation tool 'run0' requires systemd; use --escalation-tool=auto, sudo, doas, or pfexec."
+      || die "elevation tool 'run0' requires systemd; use --elevation-tool=auto, sudo, doas, or pfexec."
     is_polkit_available \
-      || die "escalation tool 'run0' requires polkit (org.freedesktop.PolicyKit1); use --escalation-tool=auto, sudo, doas, or pfexec."
+      || die "elevation tool 'run0' requires polkit (org.freedesktop.PolicyKit1); use --elevation-tool=auto, sudo, doas, or pfexec."
   fi
-  [ -n "$(escalation_tool_path "${ESCALATION_TOOL}" || true)" ] \
-    || die "escalation tool '${ESCALATION_TOOL}' is not installed or not in PATH."
+  [ -n "$(elevation_tool_path "${ELEVATION_TOOL}" || true)" ] \
+    || die "elevation tool '${ELEVATION_TOOL}' is not installed or not in PATH."
 }
 
 # privilege_root_probe CMD NAME -- non-interactive check for effective root.
@@ -1062,32 +1080,32 @@ privilege_root_probe() {
   esac
 }
 
-# select_passwordless_escalation -- use a tool that already has effective root
-select_passwordless_escalation() {
-  for hugo_esc_name in $(escalation_tool_names); do
-    hugo_esc_cmd="$(escalation_tool_path "${hugo_esc_name}" || true)"
-    [ -n "${hugo_esc_cmd}" ] || continue
-    if privilege_root_probe "${hugo_esc_cmd}" "${hugo_esc_name}"; then
-      ESCALATE_NAME="${hugo_esc_name}"
-      ESCALATE_CMD="${hugo_esc_cmd}"
-      ESCALATE_NONINTERACTIVE=1
+# select_passwordless_elevation -- use a tool that already has effective root
+select_passwordless_elevation() {
+  for hugo_elv_name in $(elevation_tool_names); do
+    hugo_elv_cmd="$(elevation_tool_path "${hugo_elv_name}" || true)"
+    [ -n "${hugo_elv_cmd}" ] || continue
+    if privilege_root_probe "${hugo_elv_cmd}" "${hugo_elv_name}"; then
+      ELEVATE_NAME="${hugo_elv_name}"
+      ELEVATE_CMD="${hugo_elv_cmd}"
+      ELEVATE_NONINTERACTIVE=1
       return 0
     fi
   done
   return 1
 }
 
-# plan_escalation -- choose sudo, run0 (on systemd), doas, or pfexec for a
-# system directory. Returns 1 when escalation is disabled, impossible, or not
-# allowed to prompt; ESCALATE_FAIL_REASON then records whether a candidate tool
+# plan_elevation -- choose sudo, run0 (on systemd), doas, or pfexec for a
+# system directory. Returns 1 when elevation is disabled, impossible, or not
+# allowed to prompt; ELEVATE_FAIL_REASON then records whether a candidate tool
 # is missing or merely unable to authenticate in this session.
-plan_escalation() {
-  ESCALATE_NAME=''
-  ESCALATE_CMD=''
-  ESCALATE_NONINTERACTIVE=0
-  ESCALATE_FAIL_REASON=''
-  if [ "${ESCALATE_MODE}" = 'never' ]; then
-    ESCALATE_FAIL_REASON='never'
+plan_elevation() {
+  ELEVATE_NAME=''
+  ELEVATE_CMD=''
+  ELEVATE_NONINTERACTIVE=0
+  ELEVATE_FAIL_REASON=''
+  if [ "${ELEVATE_MODE}" = 'never' ]; then
+    ELEVATE_FAIL_REASON='never'
     return 1
   fi
   [ "${GO_OS}" = 'windows' ] && return 1
@@ -1095,68 +1113,68 @@ plan_escalation() {
   if is_root_user; then
     return 1
   fi
-  if select_passwordless_escalation; then
+  if select_passwordless_elevation; then
     return 0
   fi
   if may_prompt; then
     # The tool decides whether the user is allowed before it asks for a
     # password; the actual write below is the single prompt.
-    for hugo_esc_name in $(escalation_tool_names); do
-      hugo_esc_cmd="$(escalation_tool_path "${hugo_esc_name}" || true)"
-      if [ -n "${hugo_esc_cmd}" ]; then
-        ESCALATE_NAME="${hugo_esc_name}"
-        ESCALATE_CMD="${hugo_esc_cmd}"
-        ESCALATE_NONINTERACTIVE=0
+    for hugo_elv_name in $(elevation_tool_names); do
+      hugo_elv_cmd="$(elevation_tool_path "${hugo_elv_name}" || true)"
+      if [ -n "${hugo_elv_cmd}" ]; then
+        ELEVATE_NAME="${hugo_elv_name}"
+        ELEVATE_CMD="${hugo_elv_cmd}"
+        ELEVATE_NONINTERACTIVE=0
         return 0
       fi
     done
-    ESCALATE_FAIL_REASON='missing'
+    ELEVATE_FAIL_REASON='missing'
     return 1
   fi
-  if [ -n "$(escalation_tools_installed_list)" ]; then
-    ESCALATE_FAIL_REASON='auth'
+  if [ -n "$(elevation_tools_installed_list)" ]; then
+    ELEVATE_FAIL_REASON='auth'
   else
-    ESCALATE_FAIL_REASON='missing'
+    ELEVATE_FAIL_REASON='missing'
   fi
   return 1
 }
 
-# escalation_label -- the dry-run/status label for the planned escalation
-escalation_label() {
-  if [ -n "${ESCALATE_NAME}" ]; then
-    printf '%s' "${ESCALATE_NAME}"
+# elevation_label -- the dry-run/status label for the planned elevation
+elevation_label() {
+  if [ -n "${ELEVATE_NAME}" ]; then
+    printf '%s' "${ELEVATE_NAME}"
   else
     printf '%s' 'none'
   fi
 }
 
-# run_privileged SCRIPT ARG... -- run a POSIX sh snippet, escalating only when
+# run_privileged SCRIPT ARG... -- run a POSIX sh snippet, elevating only when
 # a tool was selected. Paths are passed as positional arguments, never
 # interpolated into the snippet.
 run_privileged() {
   hugo_rp_script="$1"
   shift
-  if [ -z "${ESCALATE_CMD}" ]; then
+  if [ -z "${ELEVATE_CMD}" ]; then
     sh -c "${hugo_rp_script}" sh "$@"
     return
   fi
-  case "${ESCALATE_NAME}" in
+  case "${ELEVATE_NAME}" in
     sudo | doas)
-      if [ "${ESCALATE_NONINTERACTIVE}" -eq 1 ]; then
-        "${ESCALATE_CMD}" -n sh -c "${hugo_rp_script}" sh "$@"
+      if [ "${ELEVATE_NONINTERACTIVE}" -eq 1 ]; then
+        "${ELEVATE_CMD}" -n sh -c "${hugo_rp_script}" sh "$@"
       else
-        "${ESCALATE_CMD}" sh -c "${hugo_rp_script}" sh "$@"
+        "${ELEVATE_CMD}" sh -c "${hugo_rp_script}" sh "$@"
       fi
       ;;
     run0)
-      if [ "${ESCALATE_NONINTERACTIVE}" -eq 1 ]; then
-        "${ESCALATE_CMD}" --no-ask-password sh -c "${hugo_rp_script}" sh "$@"
+      if [ "${ELEVATE_NONINTERACTIVE}" -eq 1 ]; then
+        "${ELEVATE_CMD}" --no-ask-password sh -c "${hugo_rp_script}" sh "$@"
       else
-        "${ESCALATE_CMD}" sh -c "${hugo_rp_script}" sh "$@"
+        "${ELEVATE_CMD}" sh -c "${hugo_rp_script}" sh "$@"
       fi
       ;;
     pfexec)
-      "${ESCALATE_CMD}" sh -c "${hugo_rp_script}" sh "$@"
+      "${ELEVATE_CMD}" sh -c "${hugo_rp_script}" sh "$@"
       ;;
     *)
       return 1
@@ -1190,15 +1208,27 @@ while [ $# -gt 0 ]; do
       INSTALL_DIR_EXPLICIT=1
       shift
       ;;
-    --no-escalate)    ESCALATE_MODE='never'; shift ;;
-    --escalate)       ESCALATE_MODE='always'; shift ;;
+    --no-elevate)    ELEVATE_MODE='never'; shift ;;
+    --elevate)       ELEVATE_MODE='always'; shift ;;
+    # Deprecated aliases (kept for compatibility; removed in a future major).
+    --no-escalate)   ELEVATE_MODE='never'; shift ;;
+    --escalate)      ELEVATE_MODE='always'; shift ;;
+    --elevation-tool)
+      [ $# -ge 2 ] || die '--elevation-tool requires an argument'
+      ELEVATION_TOOL="$2"
+      shift 2
+      ;;
+    --elevation-tool=*)
+      ELEVATION_TOOL="${1#*=}"
+      shift
+      ;;
     --escalation-tool)
-      [ $# -ge 2 ] || die '--escalation-tool requires an argument'
-      ESCALATION_TOOL="$2"
+      [ $# -ge 2 ] || die '--elevation-tool requires an argument'
+      ELEVATION_TOOL="$2"
       shift 2
       ;;
     --escalation-tool=*)
-      ESCALATION_TOOL="${1#*=}"
+      ELEVATION_TOOL="${1#*=}"
       shift
       ;;
     --system)         SYSTEM_ONLY=1; shift ;;
@@ -1329,37 +1359,37 @@ done
 resolve_github_download_proxy "${HUGO_GITHUB_PROXY}"
 resolve_github_api_proxy "${HUGO_GITHUB_API_PROXY}"
 
-case "$(printf '%s' "${ESCALATE_MODE}" | tr '[:upper:]' '[:lower:]')" in
-  auto)   ESCALATE_MODE='auto' ;;
-  never)  ESCALATE_MODE='never' ;;
-  always) ESCALATE_MODE='always' ;;
-  *) die "invalid HUGO_ESCALATE value: '${ESCALATE_MODE}' (use auto, never, or always)" ;;
+case "$(printf '%s' "${ELEVATE_MODE}" | tr '[:upper:]' '[:lower:]')" in
+  auto)   ELEVATE_MODE='auto' ;;
+  never)  ELEVATE_MODE='never' ;;
+  always) ELEVATE_MODE='always' ;;
+  *) die "invalid HUGO_ELEVATE value: '${ELEVATE_MODE}' (use auto, never, or always)" ;;
 esac
-case "$(printf '%s' "${ESCALATION_TOOL}" | tr '[:upper:]' '[:lower:]')" in
-  '' | auto)       ESCALATION_TOOL='' ;;
-  run0)            ESCALATION_TOOL='run0' ;;
-  sudo)            ESCALATION_TOOL='sudo' ;;
-  doas)            ESCALATION_TOOL='doas' ;;
-  pfexec)          ESCALATION_TOOL='pfexec' ;;
-  *) die "invalid HUGO_ESCALATION_TOOL value: '${ESCALATION_TOOL}' (use auto, sudo, run0, doas, or pfexec)" ;;
+case "$(printf '%s' "${ELEVATION_TOOL}" | tr '[:upper:]' '[:lower:]')" in
+  '' | auto)       ELEVATION_TOOL='' ;;
+  run0)            ELEVATION_TOOL='run0' ;;
+  sudo)            ELEVATION_TOOL='sudo' ;;
+  doas)            ELEVATION_TOOL='doas' ;;
+  pfexec)          ELEVATION_TOOL='pfexec' ;;
+  *) die "invalid HUGO_ELEVATION_TOOL value: '${ELEVATION_TOOL}' (use auto, sudo, run0, doas, or pfexec)" ;;
 esac
 if [ "${SYSTEM_ONLY}" -eq 1 ]; then
-  [ "${ESCALATE_MODE}" = 'never' ] \
-    && die 'cannot combine --system with --no-escalate (or HUGO_ESCALATE=never).'
-  ESCALATE_MODE='always'
+  [ "${ELEVATE_MODE}" = 'never' ] \
+    && die 'cannot combine --system with --no-elevate (or HUGO_ELEVATE=never).'
+  ELEVATE_MODE='always'
 fi
 if [ "${USER_ONLY}" -eq 1 ]; then
   [ "${SYSTEM_ONLY}" -eq 1 ] && die 'cannot combine --user with --system.'
   [ "${INSTALL_DIR_EXPLICIT}" -eq 1 ] \
     && die 'cannot combine --user with --install-dir (or HUGO_INSTALL_DIR).'
-  [ "${ESCALATE_MODE}" = 'always' ] \
-    && die 'cannot combine --user with --escalate (or HUGO_ESCALATE=always).'
-  ESCALATE_MODE='never'
+  [ "${ELEVATE_MODE}" = 'always' ] \
+    && die 'cannot combine --user with --elevate (or HUGO_ELEVATE=always).'
+  ELEVATE_MODE='never'
 fi
-if [ -n "${ESCALATION_TOOL}" ] && [ "${ESCALATE_MODE}" = 'never' ]; then
-  die 'cannot combine --escalation-tool with --no-escalate or --user (or HUGO_ESCALATE=never).'
+if [ -n "${ELEVATION_TOOL}" ] && [ "${ELEVATE_MODE}" = 'never' ]; then
+  die 'cannot combine --elevation-tool with --no-elevate or --user (or HUGO_ELEVATE=never).'
 fi
-validate_escalation_tool
+validate_elevation_tool
 
 if [ "${UNINSTALL}" -eq 1 ]; then
   [ "${PRINT_ENV}" -eq 1 ] && die 'cannot combine --uninstall with --print-env.'
@@ -1939,25 +1969,25 @@ termux_bin_dir() {
   printf '%s' "${HOME}/.local/bin"
 }
 
-# try_system_dir DIR -- use DIR directly or through the planned escalation
+# try_system_dir DIR -- use DIR directly or through the planned elevation
 try_system_dir() {
   if can_install_to "$1"; then
     INSTALL_DIR="$1"
     return 0
   fi
-  if plan_escalation; then
+  if plan_elevation; then
     INSTALL_DIR="$1"
     return 0
   fi
   return 1
 }
 
-# default_install_dir KIND -- set INSTALL_DIR and the planned escalation tool
+# default_install_dir KIND -- set INSTALL_DIR and the planned elevation tool
 default_install_dir() {
   hugo_kind="$1"
-  ESCALATE_NAME=''
-  ESCALATE_CMD=''
-  ESCALATE_NONINTERACTIVE=0
+  ELEVATE_NAME=''
+  ELEVATE_CMD=''
+  ELEVATE_NONINTERACTIVE=0
 
   if [ "${USER_ONLY}" -eq 1 ]; then
     if [ "${GO_OS}" = 'windows' ]; then
@@ -1980,12 +2010,12 @@ default_install_dir() {
     if ! can_install_to "${INSTALL_DIR}"; then
       # An explicit directory never falls back, so a dry run has to fail here
       # just as a real run would.
-      if ! plan_escalation; then
-        die "cannot write to ${INSTALL_DIR} (explicit --install-dir): $(escalation_failure_detail)."
+      if ! plan_elevation; then
+        die "cannot write to ${INSTALL_DIR} (explicit --install-dir): $(elevation_failure_detail)."
       fi
     fi
     if [ "${hugo_kind}" = 'pkg' ] && ! can_install_to '/usr/local/bin'; then
-      plan_escalation || true
+      plan_elevation || true
     fi
     return 0
   fi
@@ -2009,7 +2039,7 @@ default_install_dir() {
   if [ "${hugo_kind}" = 'pkg' ]; then
     INSTALL_DIR='/usr/local/bin'
     if ! can_install_to "${INSTALL_DIR}"; then
-      plan_escalation || true
+      plan_elevation || true
     fi
     return 0
   fi
@@ -2047,8 +2077,8 @@ default_install_dir() {
     return 0
   fi
 
-  if [ "${ESCALATE_MODE}" = 'always' ] || [ -n "${ESCALATION_TOOL}" ]; then
-    die "cannot install into a system directory: $(escalation_failure_detail)."
+  if [ "${ELEVATE_MODE}" = 'always' ] || [ -n "${ELEVATION_TOOL}" ]; then
+    die "cannot install into a system directory: $(elevation_failure_detail)."
   fi
   [ -n "${HOME:-}" ] || die "HOME is not set; use --install-dir."
   INSTALL_DIR="${HOME}/.local/bin"
@@ -2079,11 +2109,11 @@ install_file() {
     chmod +x "${hugo_dest}" 2>/dev/null || true
     return 0
   fi
-  if [ -z "${ESCALATE_CMD}" ]; then
+  if [ -z "${ELEVATE_CMD}" ]; then
     return 1
   fi
 
-  # One privileged shell performs the whole write, so the escalation tool
+  # One privileged shell performs the whole write, so the elevation tool
   # prompts at most once. The temporary file sits beside the destination,
   # making mv atomic.
   run_privileged '
@@ -2104,12 +2134,12 @@ install_file() {
 
 # install_binary SRC -- install to HUGO_BIN_PATH, falling back to the user
 # directory when a default system directory cannot be written. When the binary
-# and the extras both need escalation, one privileged shell writes both: run0
+# and the extras both need elevation, one privileged shell writes both: run0
 # authorizes every invocation separately, unlike sudo's timestamp cache.
 install_binary() {
   hugo_bin_src="$1"
   hugo_bin_prepared=0
-  if [ -n "${ESCALATE_CMD}" ] && extras_requested; then
+  if [ -n "${ELEVATE_CMD}" ] && extras_requested; then
     EXTRAS_BIN="${hugo_bin_src}"
     EXTRAS_DONE=1
     # A raw download may not carry the executable bit; generation only needs
@@ -2121,11 +2151,11 @@ install_binary() {
   fi
 
   hugo_bin_combined=0
-  if [ "${hugo_bin_prepared}" -eq 1 ] && [ -n "${ESCALATE_CMD}" ] \
+  if [ "${hugo_bin_prepared}" -eq 1 ] && [ -n "${ELEVATE_CMD}" ] \
     && ! can_install_to "${INSTALL_DIR}" \
     && ! can_install_to "${SHARE_DIR}"; then
     hugo_bin_combined=1
-    note "${SHARE_DIR} is not writable; installing with ${ESCALATE_NAME} (you may be asked for a password once)."
+    note "${SHARE_DIR} is not writable; installing with ${ELEVATE_NAME} (you may be asked for a password once)."
     hugo_bin_rc=0
     commit_binary_and_extras "${hugo_bin_src}" "${EXTRAS_MANIFEST}" || hugo_bin_rc=$?
     case "${hugo_bin_rc}" in
@@ -2143,7 +2173,7 @@ install_binary() {
         ;;
     esac
     # Any other status means the privileged shell did not write the binary.
-    # Do not retry the escalation: a second run0 invocation would prompt again.
+    # Do not retry the elevation: a second run0 invocation would prompt again.
   fi
 
   if [ "${hugo_bin_combined}" -eq 0 ] \
@@ -2155,20 +2185,20 @@ install_binary() {
     fi
     return 0
   fi
-  if [ "${INSTALL_DIR_EXPLICIT}" -eq 1 ] || [ "${ESCALATE_MODE}" = 'always' ]; then
-    die "cannot write to ${INSTALL_DIR}; choose a writable directory, run as root, or allow $(escalation_tool_list)."
+  if [ "${INSTALL_DIR_EXPLICIT}" -eq 1 ] || [ "${ELEVATE_MODE}" = 'always' ]; then
+    die "cannot write to ${INSTALL_DIR}; choose a writable directory, run as root, or allow $(elevation_tool_list)."
   fi
   [ -n "${HOME:-}" ] || die "cannot write to ${INSTALL_DIR} and HOME is not set."
   hugo_user_dir="${HOME}/.local/bin"
   if [ "${INSTALL_DIR}" = "${hugo_user_dir}" ]; then
     die "cannot write to ${INSTALL_DIR}."
   fi
-  warn "could not install into ${INSTALL_DIR}${ESCALATE_NAME:+ with ${ESCALATE_NAME}}; falling back to ${hugo_user_dir}."
+  warn "could not install into ${INSTALL_DIR}${ELEVATE_NAME:+ with ${ELEVATE_NAME}}; falling back to ${hugo_user_dir}."
   INSTALL_DIR="${hugo_user_dir}"
   HUGO_BIN_PATH="${INSTALL_DIR}/${BIN_NAME}"
-  ESCALATE_NAME=''
-  ESCALATE_CMD=''
-  ESCALATE_NONINTERACTIVE=0
+  ELEVATE_NAME=''
+  ELEVATE_CMD=''
+  ELEVATE_NONINTERACTIVE=0
   install_file "${hugo_bin_src}" "${HUGO_BIN_PATH}" \
     || die "cannot write to ${HUGO_BIN_PATH}."
   if [ "${hugo_bin_prepared}" -eq 1 ]; then
@@ -2185,7 +2215,7 @@ install_binary() {
 # resolve_share_dir -- the "share" directory for manpages and completions.
 # It follows the binary: when the binary went into a system prefix through
 # run0/sudo/doas/pfexec, the prefix's share directory is chosen as well and
-# the extras reuse that escalation.
+# the extras reuse that elevation.
 resolve_share_dir() {
   if [ -n "${HUGO_SHARE_DIR}" ]; then
     printf '%s' "${HUGO_SHARE_DIR}"
@@ -2196,7 +2226,7 @@ resolve_share_dir() {
       hugo_share_prefix="${INSTALL_DIR%/bin}"
       if [ -n "${hugo_share_prefix}" ]; then
         if [ "${DRY_RUN}" -eq 1 ] \
-          || [ -n "${ESCALATE_CMD}" ] \
+          || [ -n "${ELEVATE_CMD}" ] \
           || can_install_to "${hugo_share_prefix}/share"; then
           printf '%s' "${hugo_share_prefix}/share"
           return 0
@@ -2359,7 +2389,7 @@ commit_extras_direct() {
 }
 
 # commit_extras_privileged MANIFEST -- install every extra in one privileged
-# shell so the escalation tool prompts at most once. Destinations are passed as
+# shell so the elevation tool prompts at most once. Destinations are passed as
 # positional arguments, never interpolated into the snippet.
 commit_extras_privileged() {
   hugo_cep_file="$1"
@@ -2467,7 +2497,7 @@ prepare_extras() {
   hugo_share_explicit=0
   [ -n "${HUGO_SHARE_DIR}" ] && hugo_share_explicit=1
   hugo_share_system="${SHARE_DIR}"
-  hugo_share_tool="${ESCALATE_NAME}"
+  hugo_share_tool="${ELEVATE_NAME}"
 
   if [ "${MANPAGES}" -eq 1 ]; then
     generate_manpages || true
@@ -2500,12 +2530,12 @@ retarget_extras() {
     SHARE_DIR="$(cygpath -u "${SHARE_DIR}" 2>/dev/null || printf '%s' "${SHARE_DIR}")"
   fi
   hugo_share_system="${SHARE_DIR}"
-  hugo_share_tool="${ESCALATE_NAME}"
+  hugo_share_tool="${ELEVATE_NAME}"
   build_extras_manifest "${EXTRAS_MANIFEST}"
 }
 
 # commit_extras_prepared PRIVILEGED_TRIED -- write the prepared manifest,
-# escalating when the share directory is not writable. PRIVILEGED_TRIED=1 means
+# elevating when the share directory is not writable. PRIVILEGED_TRIED=1 means
 # the caller already tried a privileged write that failed, so only the
 # user-directory fallback remains.
 commit_extras_prepared() {
@@ -2519,18 +2549,18 @@ commit_extras_prepared() {
     if commit_extras_direct "${EXTRAS_MANIFEST}"; then
       EXTRAS_INSTALLED=1
     fi
-  elif [ "${hugo_cep_tried}" -eq 0 ] && [ -n "${ESCALATE_CMD}" ]; then
-    note "${SHARE_DIR} is not writable; installing with ${ESCALATE_NAME} (you may be asked for a password once)."
+  elif [ "${hugo_cep_tried}" -eq 0 ] && [ -n "${ELEVATE_CMD}" ]; then
+    note "${SHARE_DIR} is not writable; installing with ${ELEVATE_NAME} (you may be asked for a password once)."
     if commit_extras_privileged "${EXTRAS_MANIFEST}"; then
       EXTRAS_INSTALLED=1
     fi
   fi
 
   # A default share directory follows the binary back to the user when the
-  # privileged extras write fails. An explicit --share-dir, --escalate, or
+  # privileged extras write fails. An explicit --share-dir, --elevate, or
   # --system never falls back.
   if [ "${EXTRAS_INSTALLED}" -eq 0 ] && [ "${hugo_share_explicit:-0}" -eq 0 ] \
-    && [ "${ESCALATE_MODE}" != 'always' ] && [ "${SYSTEM_ONLY}" -ne 1 ] \
+    && [ "${ELEVATE_MODE}" != 'always' ] && [ "${SYSTEM_ONLY}" -ne 1 ] \
     && [ -n "${HOME:-}" ]; then
     hugo_share_user="${HOME}/.local/share"
     if [ "${SHARE_DIR}" != "${hugo_share_user}" ] \
@@ -2924,7 +2954,7 @@ if [ "${UNINSTALL}" -eq 1 ]; then
     if [ "${GO_OS}" = 'windows' ]; then
       INSTALL_DIR="$(cygpath -u "${INSTALL_DIR}")"
     fi
-    # A default install falls back to $HOME/.local/bin when escalation is not
+    # A default install falls back to $HOME/.local/bin when elevation is not
     # available, so follow the copy that actually exists.
     if [ -z "${HUGO_INSTALL_DIR}" ] && [ "${USER_ONLY}" -ne 1 ] \
       && [ "${SYSTEM_ONLY}" -ne 1 ] && [ "${GO_OS}" != 'windows' ] \
@@ -2933,9 +2963,9 @@ if [ "${UNINSTALL}" -eq 1 ]; then
       && { [ -e "${HOME}/.local/bin/${BIN_NAME}" ] \
         || [ -L "${HOME}/.local/bin/${BIN_NAME}" ]; }; then
       INSTALL_DIR="${HOME}/.local/bin"
-      ESCALATE_NAME=''
-      ESCALATE_CMD=''
-      ESCALATE_NONINTERACTIVE=0
+      ELEVATE_NAME=''
+      ELEVATE_CMD=''
+      ELEVATE_NONINTERACTIVE=0
     fi
   fi
 
@@ -2985,7 +3015,7 @@ if [ "${UNINSTALL}" -eq 1 ]; then
     if [ -n "${SHARE_DIR}" ]; then
       printf 'share_dir=%s\n' "${SHARE_DIR}"
     fi
-    printf 'escalation=%s\n' "$(escalation_label)"
+    printf 'elevation=%s\n' "$(elevation_label)"
     for hugo_uninstall_path do
       printf 'remove=%s\n' "${hugo_uninstall_path}"
     done
@@ -3031,12 +3061,12 @@ if [ "${UNINSTALL}" -eq 1 ]; then
       done
     '
     if ! run_privileged "${hugo_uninstall_script}" "$@"; then
-      if [ -z "${ESCALATE_CMD}" ] && plan_escalation; then
-        note "${INSTALL_DIR} is not writable; removing with ${ESCALATE_NAME} (you may be asked for a password once)."
+      if [ -z "${ELEVATE_CMD}" ] && plan_elevation; then
+        note "${INSTALL_DIR} is not writable; removing with ${ELEVATE_NAME} (you may be asked for a password once)."
         run_privileged "${hugo_uninstall_script}" "$@" \
           || die "cannot remove Hugo from ${INSTALL_DIR}."
       else
-        die "cannot remove Hugo from ${INSTALL_DIR}; choose a writable directory or allow $(escalation_tool_list)."
+        die "cannot remove Hugo from ${INSTALL_DIR}; choose a writable directory or allow $(elevation_tool_list)."
       fi
     fi
   fi
@@ -3107,7 +3137,7 @@ if [ "${HUGO_METHOD}" = 'pkg' ]; then
     dry_line 'method=pkg'
     dry_line 'command=pkg install -y hugo'
     dry_line "install_dir=${PREFIX}/bin"
-    dry_line 'escalation=none'
+    dry_line 'elevation=none'
     dry_line "bin=${PREFIX}/bin/hugo"
     if [ "${PRINT_ENV}" -eq 1 ]; then
       printf 'HUGO_VERSION=%s\n' "${hugo_dry_version}"
@@ -3421,9 +3451,9 @@ if [ "${DRY_RUN}" -eq 1 ]; then
   dry_line "api_proxy=${GITHUB_API_PROXY_MODE}"
   dry_line "method=${HUGO_METHOD}"
   dry_line "install_dir=${INSTALL_DIR}"
-  dry_line "escalation=$(escalation_label)"
-  if [ -n "${ESCALATE_NAME}" ] && [ "${ESCALATE_NONINTERACTIVE}" -eq 0 ]; then
-    note "${ESCALATE_NAME} will ask for authentication before writing to ${INSTALL_DIR}."
+  dry_line "elevation=$(elevation_label)"
+  if [ -n "${ELEVATE_NAME}" ] && [ "${ELEVATE_NONINTERACTIVE}" -eq 0 ]; then
+    note "${ELEVATE_NAME} will ask for authentication before writing to ${INSTALL_DIR}."
   fi
   dry_line "bin=${HUGO_BIN_PATH}"
   dry_extras
@@ -3583,8 +3613,8 @@ fi
 # ---------------------------------------------------------------------------
 
 if [ "${KIND}" != 'pkg' ] && ! can_install_to "${INSTALL_DIR}"; then
-  if [ -n "${ESCALATE_CMD}" ]; then
-    note "${INSTALL_DIR} is not writable; installing with ${ESCALATE_NAME} (you may be asked for a password once)."
+  if [ -n "${ELEVATE_CMD}" ]; then
+    note "${INSTALL_DIR} is not writable; installing with ${ELEVATE_NAME} (you may be asked for a password once)."
   fi
 fi
 mkdir -p "${INSTALL_DIR}" 2>/dev/null || true
@@ -3661,12 +3691,12 @@ elif [ "${KIND}" = 'pkg' ]; then
     BIN_SRC="$(find "${EXTRACT_DIR}" -type f -name 'hugo' | head -n 1)"
   fi
   if [ -z "${BIN_SRC}" ]; then
-    if [ -z "${ESCALATE_CMD}" ] && ! is_root_user; then
+    if [ -z "${ELEVATE_CMD}" ] && ! is_root_user; then
       # The directory was writable, so no tool was planned up front; the
       # package installer still needs root.
-      plan_escalation || die "installing ${RESOLVED_ASSET} requires root; rerun with $(escalation_tool_list), or request Hugo v0.152.x or older (which publishes a tar.gz)."
+      plan_elevation || die "installing ${RESOLVED_ASSET} requires root; rerun with $(elevation_tool_list), or request Hugo v0.152.x or older (which publishes a tar.gz)."
     fi
-    note "installing the macOS package (this uses ${ESCALATE_NAME:-root} and places hugo in /usr/local/bin)."
+    note "installing the macOS package (this uses ${ELEVATE_NAME:-root} and places hugo in /usr/local/bin)."
     hugo_installer='installer'
     [ -x '/usr/sbin/installer' ] && hugo_installer='/usr/sbin/installer'
     run_privileged 'exec "$1" -pkg "$2" -target /' \

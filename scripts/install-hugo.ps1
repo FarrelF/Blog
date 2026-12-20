@@ -5,10 +5,14 @@ param(
 
   [string]$InstallDir = '',
 
-  [switch]$NoEscalate,
+  [switch]$NoElevate,
   [switch]$System,
   [switch]$User,
-  [switch]$Escalate,
+  [switch]$Elevate,
+
+  # Deprecated aliases for -NoElevate/-Elevate (kept for compatibility).
+  [Parameter(DontShow = $true)][switch]$NoEscalate,
+  [Parameter(DontShow = $true)][switch]$Escalate,
 
   [switch]$Extended,
   [switch]$NoExtended,
@@ -90,10 +94,10 @@ $script:PrintPathMode = $false
 $script:NoPathMode = $false
 $script:PathScopeOverride = ''
 $script:DryRunMode = $false
-$script:NoEscalateMode = $false
+$script:NoElevateMode = $false
 $script:InstallDirArg = ''
 $script:ShareDirArg = ''
-$script:EscalateMode = 'auto'
+$script:ElevateMode = 'auto'
 $script:MethodArg = 'auto'
 $script:DownloaderName = 'auto'
 $script:InstallDirExplicit = $false
@@ -110,7 +114,7 @@ $script:AllowUnsupported = $AllowUnsupported.IsPresent
 $script:LegacyWindows = $false
 $script:LegacyWindowsLastSupported = '0.121.0'
 $script:LegacyWindowsFirstUnsupported = '0.121.1'
-$script:EscalationLabel = 'none'
+$script:ElevationLabel = 'none'
 
 $script:Usage = @'
 install-hugo.ps1 installs the Hugo CLI on Windows. It works with Windows
@@ -128,14 +132,14 @@ Options:
                          otherwise %LOCALAPPDATA%\Programs\Hugo. An explicit
                          path is never replaced if it cannot be written.
                          Env: $env:HUGO_INSTALL_DIR.
-  -NoEscalate            Never request UAC. Use a writable user directory.
+  -NoElevate            Never request UAC. Use a writable user directory.
   -System                Require a system-wide install. Fail when Program Files
                          cannot be written and UAC is unavailable or declined.
   -User                  Install into %LOCALAPPDATA%\Programs\Hugo and never
                          request UAC. Cannot be combined with -System,
-                         -InstallDir, or -Escalate.
-  -Escalate              Require a system-wide install through UAC and fail
-                         instead of falling back. Env: $env:HUGO_ESCALATE.
+                         -InstallDir, or -Elevate.
+  -Elevate              Require a system-wide install through UAC and fail
+                         instead of falling back. Env: $env:HUGO_ELEVATE (HUGO_ESCALATE is a deprecated alias).
   -Extended              Ask for the Extended edition (v0.43.0 to v0.169.x).
                          From v0.170.0 this is a no-op.
   -NoExtended            Ask for the standard edition.
@@ -195,7 +199,7 @@ Options:
   service name may also be given as an https:// base URL.
 
 Environment:
-  HUGO_ESCALATE (auto|never|always), HUGO_VERSION, HUGO_INSTALL_DIR,
+  HUGO_ELEVATE (auto|never|always) (HUGO_ESCALATE is a deprecated alias), HUGO_VERSION, HUGO_INSTALL_DIR,
   HUGO_EXTENDED, HUGO_WITHDEPLOY, HUGO_VERIFY, HUGO_FORCE, HUGO_YES,
   HUGO_COMPLETIONS, HUGO_SHARE_DIR, HUGO_NO_PATH, GITHUB_TOKEN,
   HUGO_GITHUB_PROXY, HUGO_GITHUB_API_PROXY, DOWNLOADER, DOWNLOADER_ARGS.
@@ -207,7 +211,7 @@ Notes:
   $env:GITHUB_OUTPUT instead. -NoPath prints a snippet you can add yourself.
   When Program Files is used, one UAC prompt elevates only the file copy.
   Downloading, verification, and extraction stay in the parent process.
-  Declining UAC falls back to the user directory unless -System or -Escalate
+  Declining UAC falls back to the user directory unless -System or -Elevate
   was requested.
   The script also works when piped to Invoke-Expression (irm ... | iex). The
   elevated helper is generated in the temp directory and launched through
@@ -407,7 +411,15 @@ function Initialize-Options {
   $script:PathScopeOverride = $PathScope
   $script:InstallDirArg = if ($InstallDir) { $InstallDir } else { Get-EnvValue 'HUGO_INSTALL_DIR' '' }
   $script:ShareDirArg = if ($ShareDir) { $ShareDir } else { Get-EnvValue 'HUGO_SHARE_DIR' '' }
-  $script:EscalateMode = Get-EnvValue 'HUGO_ESCALATE' 'auto'
+  # Canonical *_ELEVATE wins; deprecated *_ESCALATE is honored as a fallback.
+  $script:ElevateMode = Get-EnvValue 'HUGO_ELEVATE' ''
+  if ([string]::IsNullOrEmpty($script:ElevateMode)) {
+    $script:ElevateMode = Get-EnvValue 'HUGO_ESCALATE' ''
+    if (-not [string]::IsNullOrEmpty($script:ElevateMode)) {
+      Write-Warn 'HUGO_ESCALATE is deprecated; use HUGO_ELEVATE instead.'
+    }
+  }
+  if ([string]::IsNullOrEmpty($script:ElevateMode)) { $script:ElevateMode = 'auto' }
   $script:MethodArg = if ($Method) { $Method } else { Get-EnvValue 'HUGO_METHOD' 'auto' }
   $script:DownloaderName = if ($Downloader) { $Downloader } else { Get-EnvValue 'DOWNLOADER' 'auto' }
   $script:GitHubToken = if ($GitHubToken) { $GitHubToken } else { Get-EnvValue 'GITHUB_TOKEN' '' }
@@ -695,8 +707,8 @@ function Get-UserProgramsDir {
 }
 
 function Test-CanElevate {
-  if ($script:NoEscalateMode) { return $false }
-  if ($script:EscalateMode -eq 'never') { return $false }
+  if ($script:NoElevateMode) { return $false }
+  if ($script:ElevateMode -eq 'never') { return $false }
   if (Test-IsAdmin) { return $true }
   if (Test-IsCi) { return $false }
   if (-not [Environment]::UserInteractive) { return $false }
@@ -735,7 +747,7 @@ function Get-InstallDirPlan {
     return $result
   }
 
-  if ($script:SystemOnly -or $script:EscalateMode -eq 'always') {
+  if ($script:SystemOnly -or $script:ElevateMode -eq 'always') {
     if ($script:DryRunMode) {
       $result.Path = $system
       if (Test-CanElevate) {
@@ -2482,7 +2494,7 @@ function Invoke-HugoUninstall {
     Write-DryLine 'method=binary'
     Write-DryLine "install_dir=$script:InstallDir"
     Write-DryLine "share_dir=$shareDir"
-    Write-DryLine "escalation=$script:EscalationLabel"
+    Write-DryLine "elevation=$script:ElevationLabel"
     foreach ($target in $targets) { Write-DryLine "remove=$target" }
     foreach ($directory in $directories) {
       if (Test-Path -LiteralPath $directory -PathType Container) { Write-DryLine "remove_empty=$directory" }
@@ -2615,7 +2627,7 @@ function Resolve-HugoInstallDir {
   $plan = Get-InstallDirPlan $Arch
   $script:InstallDir = $plan.Path
   $script:NeedsElevation = [bool]$plan.NeedsElevation
-  $script:EscalationLabel = [string]$plan.Label
+  $script:ElevationLabel = [string]$plan.Label
   return $plan
 }
 
@@ -2666,7 +2678,7 @@ function Invoke-HugoInstall {
     Write-DryLine "arch=$arch"
     Write-DryLine "edition=$script:AssetEdition"
     Write-DryLine "install_dir=$script:InstallDir"
-    Write-DryLine "escalation=$($plan.Label)"
+    Write-DryLine "elevation=$($plan.Label)"
     Write-DryLine "bin=$(Join-Path $script:InstallDir 'hugo.exe')"
     if (Test-PathUpdateDisabled) {
       Write-DryLine 'path_update=disabled'
@@ -2891,12 +2903,12 @@ function Invoke-HugoInstall {
   }
 
   $result = Invoke-WriteManifest $manifest
-  if (-not $result.Success -and -not $script:InstallDirExplicit -and -not $script:SystemOnly -and $script:EscalateMode -ne 'always') {
+  if (-not $result.Success -and -not $script:InstallDirExplicit -and -not $script:SystemOnly -and $script:ElevateMode -ne 'always') {
     $reason = 'the privileged write failed'
     if ($result.Cancelled) { $reason = 'UAC was cancelled' }
     $script:InstallDir = Join-Path (Get-UserProgramsDir) 'Hugo'
     $script:NeedsElevation = $false
-    $script:EscalationLabel = 'none'
+    $script:ElevationLabel = 'none'
     $pathExistedBefore = $false
     if (-not (Test-PathUpdateDisabled)) {
       try { $pathExistedBefore = Test-PathEntry $script:InstallDir 'User' } catch { }
@@ -2994,7 +3006,7 @@ function Invoke-Main {
   $script:PrintEnvMode = $PrintEnv.IsPresent
   $script:PrintPathMode = $PrintPath.IsPresent
   $script:DryRunMode = $DryRun.IsPresent
-  $script:NoEscalateMode = $NoEscalate.IsPresent
+  $script:NoElevateMode = $NoElevate.IsPresent -or $NoEscalate.IsPresent
   $script:TestElevationMode = $TestElevation.IsPresent
   $script:AllowUnsupported = $AllowUnsupported.IsPresent
   if ($TestOs -eq 'legacy') {
@@ -3034,25 +3046,25 @@ function Invoke-Main {
     throw "invalid -PathScope value: '$script:PathScopeOverride' (use Machine, User, or Process)"
   }
 
-  if ($script:EscalateMode) { $script:EscalateMode = $script:EscalateMode.ToLowerInvariant() }
-  if (@('auto', 'never', 'always') -notcontains $script:EscalateMode) {
-    throw "invalid HUGO_ESCALATE value: '$script:EscalateMode' (use auto, never, or always)"
+  if ($script:ElevateMode) { $script:ElevateMode = $script:ElevateMode.ToLowerInvariant() }
+  if (@('auto', 'never', 'always') -notcontains $script:ElevateMode) {
+    throw "invalid HUGO_ELEVATE value: '$script:ElevateMode' (use auto, never, or always)"
   }
 
   if ($System.IsPresent) {
-    if ($script:NoEscalateMode -or $script:EscalateMode -eq 'never') {
-      throw 'cannot combine -System with -NoEscalate (or HUGO_ESCALATE=never).'
+    if ($script:NoElevateMode -or $script:ElevateMode -eq 'never') {
+      throw 'cannot combine -System with -NoElevate (or HUGO_ELEVATE=never).'
     }
-    $script:EscalateMode = 'always'
+    $script:ElevateMode = 'always'
   }
   if ($User.IsPresent) {
     if ($System.IsPresent) { throw 'cannot combine -User with -System.' }
     if ($script:InstallDirExplicit) { throw 'cannot combine -User with -InstallDir (or HUGO_INSTALL_DIR).' }
-    if ($Escalate.IsPresent -or $script:EscalateMode -eq 'always') { throw 'cannot combine -User with -Escalate (or HUGO_ESCALATE=always).' }
-    $script:EscalateMode = 'never'
+    if ($Elevate.IsPresent -or $Escalate.IsPresent -or $script:ElevateMode -eq 'always') { throw 'cannot combine -User with -Elevate (or HUGO_ELEVATE=always).' }
+    $script:ElevateMode = 'never'
   }
-  if ($Escalate.IsPresent) { $script:EscalateMode = 'always' }
-  if ($script:NoEscalateMode) { $script:EscalateMode = 'never' }
+  if ($Elevate.IsPresent -or $Escalate.IsPresent) { $script:ElevateMode = 'always' }
+  if ($script:NoElevateMode) { $script:ElevateMode = 'never' }
 
   if ($Uninstall.IsPresent) {
     if ($script:PrintEnvMode) { throw 'cannot combine -Uninstall with -PrintEnv.' }
@@ -3119,7 +3131,7 @@ function Invoke-Main {
       if (-not (Test-Path -LiteralPath $plannedBin) -and (Test-Path -LiteralPath $userBin)) {
         $script:InstallDir = $userDir
         $script:NeedsElevation = $false
-        $script:EscalationLabel = 'none'
+        $script:ElevationLabel = 'none'
       }
     }
     return (Invoke-HugoUninstall)

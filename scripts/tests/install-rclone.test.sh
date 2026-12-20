@@ -428,9 +428,9 @@ run_rclone "$WORK/conflict2.out" "$WORK/conflict2.err" --user --install-dir "$WO
 t "--user refuses --install-dir" rc_is "$RH_RC" 1
 run_rclone "$WORK/conflict3.out" "$WORK/conflict3.err" --uninstall --print-env
 t "uninstall refuses --print-env" rc_is "$RH_RC" 1
-run_rclone "$WORK/badtool.out" "$WORK/badtool.err" --escalation-tool=bogus --dry-run --user
-t "invalid escalation tool is rejected" rc_is "$RH_RC" 1
-t "invalid escalation tool explains choices" has_text 'use auto, sudo, run0, doas, or pfexec' "$WORK/badtool.err"
+run_rclone "$WORK/badtool.out" "$WORK/badtool.err" --elevation-tool=bogus --dry-run --user
+t "invalid elevation tool is rejected" rc_is "$RH_RC" 1
+t "invalid elevation tool explains choices" has_text 'use auto, sudo, run0, doas, or pfexec' "$WORK/badtool.err"
 run_rclone "$WORK/badcomp.out" "$WORK/badcomp.err" --completions tcsh --dry-run --user
 t "invalid completion shell is rejected" rc_is "$RH_RC" 1
 
@@ -450,7 +450,7 @@ if net_ok; then
   t "pinned dry-run reports the asset" has_line "asset=rclone-v1.76.1-${EXPECT_ASSET_OS}-${EXPECT_ASSET_ARCH}.zip" "$WORK/dry.out"
   t "pinned dry-run reports the GitHub URL" has_text "github.com/rclone/rclone/releases/download/v1.76.1/rclone-v1.76.1-${EXPECT_ASSET_OS}-${EXPECT_ASSET_ARCH}.zip" "$WORK/dry.out"
   t "--user targets the per-user bin directory" has_line "install_dir=$HOME/.local/bin" "$WORK/dry.out"
-  t "--user disables escalation" has_line 'escalation=none' "$WORK/dry.out"
+  t "--user disables elevation" has_line 'elevation=none' "$WORK/dry.out"
 
   run_rclone "$WORK/dry-old.out" "$WORK/dry-old.err" --dry-run --version "$OLDEST_VER" --user --no-man --no-completions
   t "oldest version dry-run exits 0" rc_is "$RH_RC" 0
@@ -848,7 +848,7 @@ if [ "$FIXTURE_OK" -eq 1 ] && posix_nonroot; then
     PATH="$FAKE_SUDO_WRITE:$PATH" \
     sh "$PATCHED_SYS" --dry-run --version 9.9.9 --install-dir "$SYSROOT/bin" --no-man --no-completions
   t "non-writable sysroot dry-run exits 0" rc_is "$RC" 0
-  t "non-writable sysroot plans sudo" has_line 'escalation=sudo' "$WORK/sys1.out"
+  t "non-writable sysroot plans sudo" has_line 'elevation=sudo' "$WORK/sys1.out"
 
   run_cmd "$WORK/sys2.out" "$WORK/sys2.err" \
     env HOME="$WORK/home-sys" RUNNER_ARCH= FAKE_SUDO_SYSROOT="$SYSROOT" \
@@ -858,7 +858,7 @@ if [ "$FIXTURE_OK" -eq 1 ] && posix_nonroot; then
   t "privileged install writes the system binary" has_file "$SYSROOT/bin/rclone"
   t "privileged install writes the system manpage" gzip_is_man "$SYSROOT/share/man/man1/rclone.1.gz"
   # The fake-sudo write shim restored 0555 already; keep the sysroot
-  # read-only so the dry-runs below still plan escalation.
+  # read-only so the dry-runs below still plan elevation.
 
   # sudo before run0 when both work passwordlessly (systemd patched in).
   FAKE_SYSTEMD="$WORK/fake-systemd"
@@ -873,7 +873,7 @@ if [ "$FIXTURE_OK" -eq 1 ] && posix_nonroot; then
     env HOME="$WORK/home-sys" RUNNER_ARCH= PATH="$FAKE_BOTH:$PATH" \
     sh "$PATCHED_SYS_RUN0" --dry-run --version 9.9.9 --install-dir "$SYSROOT/bin" --no-man --no-completions
   t "sudo and run0 both usable exits 0" rc_is "$RC" 0
-  t "auto prefers sudo over run0" has_line 'escalation=sudo' "$WORK/sys3.out"
+  t "auto prefers sudo over run0" has_line 'elevation=sudo' "$WORK/sys3.out"
 
   # run0 remains the fallback when sudo cannot be used.
   FAKE_RUN0_ONLY="$WORK/fake-run0-only"
@@ -883,7 +883,7 @@ if [ "$FIXTURE_OK" -eq 1 ] && posix_nonroot; then
     env HOME="$WORK/home-sys" RUNNER_ARCH= PATH="$FAKE_RUN0_ONLY:$PATH" \
     sh "$PATCHED_SYS_RUN0" --dry-run --version 9.9.9 --install-dir "$SYSROOT/bin" --no-man --no-completions
   t "sudo unusable exits 0 via run0" rc_is "$RC" 0
-  t "run0 is the fallback when sudo cannot be used" has_line 'escalation=run0' "$WORK/sys4.out"
+  t "run0 is the fallback when sudo cannot be used" has_line 'elevation=run0' "$WORK/sys4.out"
   t "run0 fallback probe never prompts" has_no_file "$FAKE_RUN0_ONLY/prompted"
 
   # Explicit run0 without systemd is an explicit error.
@@ -893,9 +893,9 @@ if [ "$FIXTURE_OK" -eq 1 ] && posix_nonroot; then
   run_cmd "$WORK/sys5.out" "$WORK/sys5.err" \
     env HOME="$WORK/home-sys" RUNNER_ARCH= PATH="$FAKE_BOTH:$PATH" \
     sh "$PATCHED_NOSYS" --dry-run --version 9.9.9 --install-dir "$SYSROOT/bin" \
-    --escalation-tool=run0 --no-man --no-completions
+    --elevation-tool=run0 --no-man --no-completions
   t "explicit run0 requires systemd" rc_is "$RC" 1
-  t "explicit run0 without systemd is explained" has_text "escalation tool 'run0' requires systemd" "$WORK/sys5.err"
+  t "explicit run0 without systemd is explained" has_text "elevation tool 'run0' requires systemd" "$WORK/sys5.err"
 
   # Piped terminal dry-run plans the prompting tool (sudo) like a real run.
   if pty_supported; then
@@ -907,7 +907,7 @@ if [ "$FIXTURE_OK" -eq 1 ] && posix_nonroot; then
       --dry-run --system --version 9.9.9 --install-dir "$SYSROOT/bin" \
       --no-man --no-completions
     t "piped terminal dry-run accepts --system" rc_is "$PIPE_PTY_RC" 0
-    t "piped terminal dry-run plans sudo" has_text 'escalation=sudo' "$WORK/sys6.out"
+    t "piped terminal dry-run plans sudo" has_text 'elevation=sudo' "$WORK/sys6.out"
     t "piped terminal dry-run announces the prompt" has_text 'sudo will ask for authentication' "$WORK/sys6.out"
 
     run_pty "$WORK/sys7.out" "$WORK/sys7.err" \
@@ -915,14 +915,14 @@ if [ "$FIXTURE_OK" -eq 1 ] && posix_nonroot; then
       --dry-run --system --version 9.9.9 --install-dir "$SYSROOT/bin" \
       --no-man --no-completions
     t "terminal dry-run accepts --system" rc_is "$PTY_RC" 0
-    t "terminal dry-run plans sudo" has_text 'escalation=sudo' "$WORK/sys7.out"
+    t "terminal dry-run plans sudo" has_text 'elevation=sudo' "$WORK/sys7.out"
   else
-    skip "PTY piped escalation planning (script(1) unavailable)"
+    skip "PTY piped elevation planning (script(1) unavailable)"
   fi
 elif [ "$FIXTURE_OK" -eq 1 ]; then
-  skip "escalation sysroot cases (needs a non-root POSIX host)"
+  skip "elevation sysroot cases (needs a non-root POSIX host)"
 else
-  skip "escalation sysroot cases (fixture unavailable)"
+  skip "elevation sysroot cases (fixture unavailable)"
 fi
 
 # ---------------------------------------------------------------------------

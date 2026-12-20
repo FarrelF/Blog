@@ -311,10 +311,10 @@ try {
     Assert-Contains $result.Output 'cannot combine -User with -InstallDir'
   }
 
-  Case 'rejects -System with -NoEscalate' {
+  Case 'rejects -System with -NoElevate' {
     $result = Invoke-Hugo @('-System', '-NoEscalate', '-DryRun')
     Assert-ExitCode $result 1
-    Assert-Contains $result.Output 'cannot combine -System with -NoEscalate'
+    Assert-Contains $result.Output 'cannot combine -System with -NoElevate'
   }
 
   Case 'rejects the Termux package method on Windows' {
@@ -394,7 +394,7 @@ try {
     $result = Invoke-Hugo @('-Version', '0.152.2', '-User', '-DryRun', '-NoCompletions')
     Assert-ExitCode $result
     Assert-Contains $result.Output 'edition=standard'
-    Assert-Contains $result.Output 'escalation=none'
+    Assert-Contains $result.Output 'elevation=none'
   }
 
   Case 'resolves the extended edition' {

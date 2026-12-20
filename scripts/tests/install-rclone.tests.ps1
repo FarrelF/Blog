@@ -322,10 +322,10 @@ try {
     Assert-Contains $result.Output 'cannot combine -User with -InstallDir'
   }
 
-  Case 'rejects -System with -NoEscalate' {
+  Case 'rejects -System with -NoElevate (canonical and deprecated alias)' {
     $result = Invoke-Rclone @('-System', '-NoEscalate', '-DryRun')
     Assert-ExitCode $result 1
-    Assert-Contains $result.Output 'cannot combine -System with -NoEscalate'
+    Assert-Contains $result.Output 'cannot combine -System with -NoElevate'
   }
 
   Case 'rejects the deb, rpm, and pkg methods on Windows' {
@@ -336,18 +336,18 @@ try {
     }
   }
 
-  Case 'rejects POSIX escalation tools on Windows' {
+  Case 'rejects POSIX elevation tools on Windows' {
     foreach ($tool in @('sudo', 'run0', 'doas', 'pfexec')) {
-      $result = Invoke-Rclone @('-EscalationTool', $tool, '-DryRun')
+      $result = Invoke-Rclone @('-ElevationTool', $tool, '-DryRun')
       Assert-ExitCode $result 1
       Assert-Contains $result.Output 'is not available on Windows'
     }
   }
 
-  Case 'rejects -EscalationTool with -NoEscalate' {
-    $result = Invoke-Rclone @('-EscalationTool', 'uac', '-NoEscalate', '-DryRun')
+  Case 'rejects -ElevationTool with -NoElevate' {
+    $result = Invoke-Rclone @('-ElevationTool', 'uac', '-NoElevate', '-DryRun')
     Assert-ExitCode $result 1
-    Assert-Contains $result.Output 'cannot combine -EscalationTool with -NoEscalate'
+    Assert-Contains $result.Output 'cannot combine -ElevationTool with -NoElevate'
   }
 
   Case 'rejects -Beta with a pinned version' {

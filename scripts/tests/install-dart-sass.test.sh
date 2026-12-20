@@ -490,7 +490,7 @@ run_cmd "$WORK/user.out" "$WORK/user.err" \
 t "--user dry-run exits 0" rc_is "$RC" 0
 t "--user targets the per-user bin directory" \
   has_line "install_dir=$WORK/user-home/.local/bin" "$WORK/user.out"
-t "--user disables escalation" has_line 'escalation=none' "$WORK/user.out"
+t "--user disables elevation" has_line 'elevation=none' "$WORK/user.out"
 
 run_sass "$WORK/user-system.out" "$WORK/user-system.err" \
   --dry-run --user --system --version 1.108.2
@@ -504,14 +504,14 @@ t "--user refuses --install-dir" rc_is "$RS_RC" 1
 t "--user/--install-dir conflict is explained" \
   has_text 'cannot combine --user' "$WORK/user-dir.err"
 
-run_sass "$WORK/user-escalate.out" "$WORK/user-escalate.err" \
-  --dry-run --user --escalate --version 1.108.2
-t "--user refuses --escalate" rc_is "$RS_RC" 1
-t "--user/--escalate conflict is explained" \
-  has_text 'cannot combine --user' "$WORK/user-escalate.err"
+run_sass "$WORK/user-elevate.out" "$WORK/user-elevate.err" \
+  --dry-run --user --elevate --version 1.108.2
+t "--user refuses --elevate" rc_is "$RS_RC" 1
+t "--user/--elevate conflict is explained" \
+  has_text 'cannot combine --user' "$WORK/user-elevate.err"
 
 # ---------------------------------------------------------------------------
-# BSD/Solaris gaps and privilege escalation
+# BSD/Solaris gaps and privilege elevation
 # ---------------------------------------------------------------------------
 
 FAKE_BSD="$WORK/platform/uname-bsd"
@@ -519,7 +519,7 @@ make_uname "$FAKE_BSD" FreeBSD amd64
 run_cmd "$WORK/bsd-help.out" "$WORK/bsd-help.err" \
   env RUNNER_ARCH= PATH="$FAKE_BSD:$PATH" sh "$SASS_SCRIPT" --help
 t "BSD --help still works without an official binary" rc_is "$RC" 0
-t "BSD --help documents --no-escalate" contains_text '--no-escalate' "$WORK/bsd-help.out"
+t "BSD --help documents --no-elevate" contains_text '--no-elevate' "$WORK/bsd-help.out"
 
 run_cmd "$WORK/bsd.out" "$WORK/bsd.err" \
   env RUNNER_ARCH= PATH="$FAKE_BSD:$PATH" sh "$SASS_SCRIPT" \
@@ -537,51 +537,51 @@ t "Solaris install is rejected" rc_is "$RC" 1
 t "Solaris rejection recommends the OS package manager" \
   contains_text "OS package manager" "$WORK/solaris.err"
 
-DART_SASS_ESCALATE='sometimes' sh "$SASS_SCRIPT" --dry-run --version 1.108.2 \
-  --install-dir "$WORK/escalate-bin" >"$WORK/escalate-bad.out" 2>"$WORK/escalate-bad.err"
+DART_SASS_ELEVATE='sometimes' sh "$SASS_SCRIPT" --dry-run --version 1.108.2 \
+  --install-dir "$WORK/elevate-bin" >"$WORK/elevate-bad.out" 2>"$WORK/elevate-bad.err"
 RS_RC=$?
-t "invalid DART_SASS_ESCALATE is rejected" rc_is "$RS_RC" 1
-t "invalid DART_SASS_ESCALATE explains the choices" \
-  has_text 'invalid DART_SASS_ESCALATE' "$WORK/escalate-bad.err"
+t "invalid DART_SASS_ELEVATE is rejected" rc_is "$RS_RC" 1
+t "invalid DART_SASS_ELEVATE explains the choices" \
+  has_text 'invalid DART_SASS_ELEVATE' "$WORK/elevate-bad.err"
 
-DART_SASS_ESCALATE='never' sh "$SASS_SCRIPT" --dry-run --system --version 1.108.2 \
-  --install-dir "$WORK/escalate-bin" >"$WORK/system-never.out" 2>"$WORK/system-never.err"
+DART_SASS_ELEVATE='never' sh "$SASS_SCRIPT" --dry-run --system --version 1.108.2 \
+  --install-dir "$WORK/elevate-bin" >"$WORK/system-never.out" 2>"$WORK/system-never.err"
 RS_RC=$?
-t "--system refuses no-escalate mode" rc_is "$RS_RC" 1
-t "--system/--no-escalate conflict is explained" \
+t "--system refuses no-elevate mode" rc_is "$RS_RC" 1
+t "--system/--no-elevate conflict is explained" \
   has_text 'cannot combine --system' "$WORK/system-never.err"
 
-DART_SASS_ESCALATION_TOOL='ksu' sh "$SASS_SCRIPT" --dry-run --version 1.108.2 \
-  --install-dir "$WORK/escalate-bin" \
+DART_SASS_ELEVATION_TOOL='ksu' sh "$SASS_SCRIPT" --dry-run --version 1.108.2 \
+  --install-dir "$WORK/elevate-bin" \
   >"$WORK/tool-bad.out" 2>"$WORK/tool-bad.err"
 RS_RC=$?
-t "invalid DART_SASS_ESCALATION_TOOL is rejected" rc_is "$RS_RC" 1
-t "invalid DART_SASS_ESCALATION_TOOL explains the choices" \
-  has_text 'invalid DART_SASS_ESCALATION_TOOL' "$WORK/tool-bad.err"
+t "invalid DART_SASS_ELEVATION_TOOL is rejected" rc_is "$RS_RC" 1
+t "invalid DART_SASS_ELEVATION_TOOL explains the choices" \
+  has_text 'invalid DART_SASS_ELEVATION_TOOL' "$WORK/tool-bad.err"
 
 sh "$SASS_SCRIPT" --dry-run --version 1.108.2 \
-  --install-dir "$WORK/escalate-bin" --escalation-tool=ksu \
+  --install-dir "$WORK/elevate-bin" --elevation-tool=ksu \
   >"$WORK/tool-bad-flag.out" 2>"$WORK/tool-bad-flag.err"
 RS_RC=$?
-t "invalid --escalation-tool is rejected" rc_is "$RS_RC" 1
-t "invalid --escalation-tool explains the choices" \
-  has_text 'invalid DART_SASS_ESCALATION_TOOL' "$WORK/tool-bad-flag.err"
+t "invalid --elevation-tool is rejected" rc_is "$RS_RC" 1
+t "invalid --elevation-tool explains the choices" \
+  has_text 'invalid DART_SASS_ELEVATION_TOOL' "$WORK/tool-bad-flag.err"
 
 sh "$SASS_SCRIPT" --dry-run --version 1.108.2 \
-  --install-dir "$WORK/escalate-bin" --escalation-tool=sudo --no-escalate \
-  >"$WORK/tool-noesc.out" 2>"$WORK/tool-noesc.err"
+  --install-dir "$WORK/elevate-bin" --elevation-tool=sudo --no-elevate \
+  >"$WORK/tool-noelv.out" 2>"$WORK/tool-noelv.err"
 RS_RC=$?
-t "--escalation-tool refuses --no-escalate" rc_is "$RS_RC" 1
-t "--escalation-tool/--no-escalate conflict is explained" \
-  has_text 'cannot combine --escalation-tool' "$WORK/tool-noesc.err"
+t "--elevation-tool refuses --no-elevate" rc_is "$RS_RC" 1
+t "--elevation-tool/--no-elevate conflict is explained" \
+  has_text 'cannot combine --elevation-tool' "$WORK/tool-noelv.err"
 
 env HOME="$WORK/home" sh "$SASS_SCRIPT" --dry-run --version 1.108.2 \
-  --user --escalation-tool=sudo \
+  --user --elevation-tool=sudo \
   >"$WORK/tool-user.out" 2>"$WORK/tool-user.err"
 RS_RC=$?
-t "--escalation-tool refuses --user" rc_is "$RS_RC" 1
-t "--escalation-tool/--user conflict is explained" \
-  has_text 'cannot combine --escalation-tool' "$WORK/tool-user.err"
+t "--elevation-tool refuses --user" rc_is "$RS_RC" 1
+t "--elevation-tool/--user conflict is explained" \
+  has_text 'cannot combine --elevation-tool' "$WORK/tool-user.err"
 
 if posix_nonroot; then
   ROOT_DIR="$WORK/ro-root"
@@ -594,7 +594,7 @@ if posix_nonroot; then
     env RUNNER_ARCH= PATH="$FAKE_SUDO_OK:$PATH" sh "$SASS_SCRIPT" \
     --dry-run --version 1.108.2 --install-dir "$ROOT_DIR/bin"
   t "non-writable directory plans passwordless sudo" rc_is "$RC" 0
-  t "sudo is reported in dry-run" has_line 'escalation=sudo' "$WORK/sudo-dry.out"
+  t "sudo is reported in dry-run" has_line 'elevation=sudo' "$WORK/sudo-dry.out"
 
   # systemd hosts prefer sudo over run0 when both can work passwordlessly.
   FAKE_SYSTEMD="$WORK/fake-systemd"
@@ -609,7 +609,7 @@ if posix_nonroot; then
     env RUNNER_ARCH= PATH="$FAKE_RUN0:$PATH" sh "$RUN0_PATCHED" \
     --dry-run --version 1.108.2 --install-dir "$ROOT_DIR/bin"
   t "systemd prefers sudo over run0" rc_is "$RC" 0
-  t "sudo is reported in dry-run" has_line 'escalation=sudo' "$WORK/run0-dry.out"
+  t "sudo is reported in dry-run" has_line 'elevation=sudo' "$WORK/run0-dry.out"
   t "the preferred probe never asks for a password" has_no_file "$FAKE_RUN0/prompted"
 
   # Without systemd, run0 is ignored even when it is installed and usable.
@@ -620,7 +620,7 @@ if posix_nonroot; then
     env RUNNER_ARCH= PATH="$FAKE_RUN0:$PATH" sh "$RUN0_OFF_PATCHED" \
     --dry-run --version 1.108.2 --install-dir "$ROOT_DIR/bin"
   t "non-systemd hosts ignore run0" rc_is "$RC" 0
-  t "non-systemd hosts fall back to sudo" has_line 'escalation=sudo' "$WORK/run0-off.out"
+  t "non-systemd hosts fall back to sudo" has_line 'elevation=sudo' "$WORK/run0-off.out"
 
   # run0 authorizes transient units through polkit. A minimal systemd install
   # without polkit (Arch WSL) fails with "Access denied", so it must not be
@@ -633,7 +633,7 @@ if posix_nonroot; then
     env RUNNER_ARCH= PATH="$FAKE_NO_POLKIT:$PATH" sh "$RUN0_PATCHED" \
     --dry-run --version 1.108.2 --install-dir "$ROOT_DIR/bin"
   t "systemd without polkit exits 0" rc_is "$RC" 0
-  t "systemd without polkit skips run0" has_line 'escalation=sudo' "$WORK/no-polkit.out"
+  t "systemd without polkit skips run0" has_line 'elevation=sudo' "$WORK/no-polkit.out"
 
   # polkit that is installed but idle is D-Bus-activatable, so run0 remains
   # the fallback there when sudo cannot be used.
@@ -656,7 +656,7 @@ EOF
     env RUNNER_ARCH= PATH="$FAKE_IDLE_POLKIT:$PATH" sh "$RUN0_PATCHED" \
     --dry-run --version 1.108.2 --install-dir "$ROOT_DIR/bin"
   t "activatable polkit keeps run0" rc_is "$RC" 0
-  t "activatable polkit reports run0" has_line 'escalation=run0' "$WORK/idle-polkit.out"
+  t "activatable polkit reports run0" has_line 'elevation=run0' "$WORK/idle-polkit.out"
 
   # Shadow sudo with a failing shim: on a runner with passwordless sudo the
   # real tool would otherwise win before doas is considered.
@@ -668,7 +668,7 @@ EOF
     env RUNNER_ARCH= PATH="$FAKE_DOAS:$PATH" sh "$SASS_SCRIPT" \
     --dry-run --version 1.108.2 --install-dir "$ROOT_DIR/bin"
   t "passwordless doas is used when sudo fails" rc_is "$RC" 0
-  t "doas is reported in dry-run" has_line 'escalation=doas' "$WORK/doas-dry.out"
+  t "doas is reported in dry-run" has_line 'elevation=doas' "$WORK/doas-dry.out"
 
   FAKE_PFEXEC="$WORK/fake-pfexec"
   make_fake_sudo "$FAKE_PFEXEC" fail
@@ -679,10 +679,10 @@ EOF
   run_cmd "$WORK/pfexec-dry.out" "$WORK/pfexec-dry.err" \
     env RUNNER_ARCH= PATH="$FAKE_PFEXEC:$PATH" sh "$SASS_SCRIPT" \
     --dry-run --version 1.108.2 --install-dir "$ROOT_DIR/bin"
-  t "passwordless pfexec is the last escalation resort" rc_is "$RC" 0
-  t "pfexec is reported in dry-run" has_line 'escalation=pfexec' "$WORK/pfexec-dry.out"
+  t "passwordless pfexec is the last elevation resort" rc_is "$RC" 0
+  t "pfexec is reported in dry-run" has_line 'elevation=pfexec' "$WORK/pfexec-dry.out"
 
-  # An explicit --escalation-tool is exclusive: doas wins even when sudo is
+  # An explicit --elevation-tool is exclusive: doas wins even when sudo is
   # also usable, and an unavailable tool is an error instead of a silent
   # fallback to another tool.
   FAKE_BOTH="$WORK/fake-both"
@@ -693,22 +693,22 @@ EOF
   run_cmd "$WORK/tool-doas.out" "$WORK/tool-doas.err" \
     env RUNNER_ARCH= PATH="$FAKE_BOTH:$PATH" sh "$SASS_SCRIPT" \
     --dry-run --version 1.108.2 --install-dir "$ROOT_DIR/bin" \
-    --escalation-tool=doas
+    --elevation-tool=doas
   t "explicit doas overrides the auto order" rc_is "$RC" 0
-  t "explicit doas is reported in dry-run" has_line 'escalation=doas' "$WORK/tool-doas.out"
+  t "explicit doas is reported in dry-run" has_line 'elevation=doas' "$WORK/tool-doas.out"
 
   run_cmd "$WORK/tool-auto.out" "$WORK/tool-auto.err" \
     env RUNNER_ARCH= PATH="$FAKE_BOTH:$PATH" sh "$SASS_SCRIPT" \
     --dry-run --version 1.108.2 --install-dir "$ROOT_DIR/bin"
   t "auto still prefers sudo when both are usable" \
-    has_line 'escalation=sudo' "$WORK/tool-auto.out"
+    has_line 'elevation=sudo' "$WORK/tool-auto.out"
 
   run_cmd "$WORK/tool-env.out" "$WORK/tool-env.err" \
-    env RUNNER_ARCH= DART_SASS_ESCALATION_TOOL=pfexec PATH="$FAKE_BOTH:$PATH" \
+    env RUNNER_ARCH= DART_SASS_ELEVATION_TOOL=pfexec PATH="$FAKE_BOTH:$PATH" \
     sh "$SASS_SCRIPT" --dry-run --version 1.108.2 --install-dir "$ROOT_DIR/bin"
-  t "DART_SASS_ESCALATION_TOOL is honoured" rc_is "$RC" 0
-  t "DART_SASS_ESCALATION_TOOL selects the tool" \
-    has_line 'escalation=pfexec' "$WORK/tool-env.out"
+  t "DART_SASS_ELEVATION_TOOL is honoured" rc_is "$RC" 0
+  t "DART_SASS_ELEVATION_TOOL selects the tool" \
+    has_line 'elevation=pfexec' "$WORK/tool-env.out"
 
   # Pick a tool that this host does not provide so the missing-tool check is
   # portable across Linux, BSD, and Solaris.
@@ -723,10 +723,10 @@ EOF
     run_cmd "$WORK/tool-missing.out" "$WORK/tool-missing.err" \
       env RUNNER_ARCH= PATH="$FAKE_SUDO_OK:$PATH" sh "$SASS_SCRIPT" \
       --dry-run --version 1.108.2 --install-dir "$ROOT_DIR/bin" \
-      --escalation-tool="$MISSING_TOOL"
+      --elevation-tool="$MISSING_TOOL"
     t "an unavailable explicit tool is rejected" rc_is "$RC" 1
     t "an unavailable explicit tool is named" \
-      has_text "escalation tool '$MISSING_TOOL' is not installed" "$WORK/tool-missing.err"
+      has_text "elevation tool '$MISSING_TOOL' is not installed" "$WORK/tool-missing.err"
   else
     printf 'SKIP  unavailable explicit tool test (doas and pfexec are installed)\n'
   fi
@@ -734,47 +734,47 @@ EOF
   run_cmd "$WORK/tool-run0-off.out" "$WORK/tool-run0-off.err" \
     env RUNNER_ARCH= PATH="$FAKE_RUN0:$PATH" sh "$RUN0_OFF_PATCHED" \
     --dry-run --version 1.108.2 --install-dir "$ROOT_DIR/bin" \
-    --escalation-tool=run0
+    --elevation-tool=run0
   t "explicit run0 requires systemd" rc_is "$RC" 1
   t "explicit run0 without systemd is explained" \
-    has_text "escalation tool 'run0' requires systemd" "$WORK/tool-run0-off.err"
+    has_text "elevation tool 'run0' requires systemd" "$WORK/tool-run0-off.err"
 
   run_cmd "$WORK/tool-run0-nopolkit.out" "$WORK/tool-run0-nopolkit.err" \
     env RUNNER_ARCH= PATH="$FAKE_NO_POLKIT:$PATH" sh "$RUN0_PATCHED" \
     --dry-run --version 1.108.2 --install-dir "$ROOT_DIR/bin" \
-    --escalation-tool=run0
+    --elevation-tool=run0
   t "explicit run0 requires polkit" rc_is "$RC" 1
   t "explicit run0 without polkit is explained" \
-    has_text "escalation tool 'run0' requires polkit" "$WORK/tool-run0-nopolkit.err"
+    has_text "elevation tool 'run0' requires polkit" "$WORK/tool-run0-nopolkit.err"
 
   run_cmd "$WORK/tool-run0.out" "$WORK/tool-run0.err" \
     env RUNNER_ARCH= PATH="$FAKE_RUN0:$PATH" sh "$RUN0_PATCHED" \
     --dry-run --version 1.108.2 --install-dir "$ROOT_DIR/bin" \
-    --escalation-tool=run0
+    --elevation-tool=run0
   t "explicit run0 is used on systemd with polkit" rc_is "$RC" 0
-  t "explicit run0 is reported in dry-run" has_line 'escalation=run0' "$WORK/tool-run0.out"
+  t "explicit run0 is reported in dry-run" has_line 'elevation=run0' "$WORK/tool-run0.out"
 
-  run_cmd "$WORK/noesc-dry.out" "$WORK/noesc-dry.err" \
+  run_cmd "$WORK/noelv-dry.out" "$WORK/noelv-dry.err" \
     env RUNNER_ARCH= PATH="$FAKE_SUDO_OK:$PATH" sh "$SASS_SCRIPT" \
-    --dry-run --version 1.108.2 --install-dir "$WORK/noesc-bin" --no-escalate
-  t "--no-escalate exits 0 in dry-run" rc_is "$RC" 0
-  t "--no-escalate reports no escalation" has_line 'escalation=none' "$WORK/noesc-dry.out"
+    --dry-run --version 1.108.2 --install-dir "$WORK/noelv-bin" --no-elevate
+  t "--no-elevate exits 0 in dry-run" rc_is "$RC" 0
+  t "--no-elevate reports no elevation" has_line 'elevation=none' "$WORK/noelv-dry.out"
 
-  run_cmd "$WORK/noesc-ro.out" "$WORK/noesc-ro.err" \
+  run_cmd "$WORK/noelv-ro.out" "$WORK/noelv-ro.err" \
     env RUNNER_ARCH= PATH="$FAKE_SUDO_OK:$PATH" sh "$SASS_SCRIPT" \
-    --dry-run --version 1.108.2 --install-dir "$ROOT_DIR/bin" --no-escalate
-  t "a read-only explicit directory fails in dry-run without escalation" rc_is "$RC" 1
+    --dry-run --version 1.108.2 --install-dir "$ROOT_DIR/bin" --no-elevate
+  t "a read-only explicit directory fails in dry-run without elevation" rc_is "$RC" 1
   t "the read-only explicit directory is named" \
-    has_text 'cannot write to .*explicit --install-dir' "$WORK/noesc-ro.err"
-  t "the disabled escalation is explained" \
-    has_text 'escalation is disabled by --no-escalate' "$WORK/noesc-ro.err"
+    has_text 'cannot write to .*explicit --install-dir' "$WORK/noelv-ro.err"
+  t "the disabled elevation is explained" \
+    has_text 'elevation is disabled by --no-elevate' "$WORK/noelv-ro.err"
 
   FAKE_SUDO_FAIL="$WORK/fake-sudo-fail"
   make_fake_sudo "$FAKE_SUDO_FAIL" fail
   run_cmd "$WORK/system-fail.out" "$WORK/system-fail.err" \
     env RUNNER_ARCH= PATH="$FAKE_SUDO_FAIL:$PATH" sh "$SASS_SCRIPT" \
     --system --version 1.108.2 --install-dir "$ROOT_DIR/bin" --no-verify
-  t "--system fails without a usable escalation tool" rc_is "$RC" 1
+  t "--system fails without a usable elevation tool" rc_is "$RC" 1
   t "--system failure explains the missing authentication" \
     has_text 'authentication is required for sudo' "$WORK/system-fail.err"
   t "--system failure explains the options" \
@@ -794,18 +794,18 @@ EOF
     t "a terminal dry-run accepts --system without passwordless sudo" \
       rc_is "$PTY_RC" 0
     t "a terminal dry-run plans sudo when only sudo can prompt" \
-      has_text 'escalation=sudo' "$WORK/pty-system.out"
+      has_text 'elevation=sudo' "$WORK/pty-system.out"
     t "a terminal dry-run says the tool will ask for authentication" \
       has_text 'sudo will ask for authentication' "$WORK/pty-system.out"
 
     run_pty "$WORK/pty-tool.out" "$WORK/pty-tool.err" "$PTY_LINK" \
       "$FAKE_SUDO_FAIL:$PATH" "$WORK/pty-home" \
       --dry-run --version 1.108.2 --install-dir "$ROOT_DIR/bin" \
-      --escalation-tool=sudo
+      --elevation-tool=sudo
     t "a terminal dry-run honours an explicit tool that must prompt" \
       rc_is "$PTY_RC" 0
     t "an explicit tool that must prompt is reported" \
-      has_text 'escalation=sudo' "$WORK/pty-tool.out"
+      has_text 'elevation=sudo' "$WORK/pty-tool.out"
 
     run_pipe_pty "$WORK/pipe-pty-system.out" "$WORK/pipe-pty-system.err" \
       "$PTY_LINK" "$FAKE_SUDO_FAIL:$PATH" "$WORK/pty-home" \
@@ -813,14 +813,14 @@ EOF
     t "a piped terminal dry-run accepts --system without passwordless sudo" \
       rc_is "$PIPE_PTY_RC" 0
     t "a piped terminal dry-run plans sudo when only sudo can prompt" \
-      has_text 'escalation=sudo' "$WORK/pipe-pty-system.out"
+      has_text 'elevation=sudo' "$WORK/pipe-pty-system.out"
     t "a piped terminal dry-run says the tool will ask for authentication" \
       has_text 'sudo will ask for authentication' "$WORK/pipe-pty-system.out"
 
     run_cmd "$WORK/notty-tool.out" "$WORK/notty-tool.err" \
       env RUNNER_ARCH= PATH="$FAKE_SUDO_FAIL:$PATH" sh "$SASS_SCRIPT" \
       --dry-run --version 1.108.2 --install-dir "$ROOT_DIR/bin" \
-      --escalation-tool=sudo
+      --elevation-tool=sudo
     t "a non-interactive dry-run rejects an explicit tool that needs a password" \
       rc_is "$RC" 1
     t "the rejected explicit tool is named" \
@@ -849,7 +849,7 @@ EOF
       PATH="$FAKE_MKDIR:$FAKE_SUDO_FAIL:$PATH" sh "$SASS_SCRIPT" \
       --dry-run --version 1.108.2
     t "a non-interactive dry-run keeps the auto fallback" \
-      has_line 'escalation=none' "$WORK/notty-auto.out"
+      has_line 'elevation=none' "$WORK/notty-auto.out"
     t "a non-interactive dry-run falls back to the user directory" \
       has_line "install_dir=$WORK/notty-home/.local/bin" "$WORK/notty-auto.out"
   else
@@ -897,7 +897,7 @@ EOF
     has_no_file "$FAKE_AUTH/prompted"
   t "fallback sass runs" \
     version_is "$WORK/fallback-home/.local/bin/sass" '1.108.2'
-  t "failed escalation does not attempt an unprivileged write" \
+  t "failed elevation does not attempt an unprivileged write" \
     lacks_text 'Permission denied' "$WORK/fallback.err"
 
   # A legitimate privileged write must still be accepted after verification.
@@ -962,16 +962,16 @@ EOF
   run_cmd "$WORK/noop.out" "$WORK/noop.err" \
     env RUNNER_ARCH= HOME="$WORK/noop-home" PATH="$FAKE_NOOP:$PATH" \
     sh "$PATCHED" --version 1.108.2 --no-verify
-  t "silent successful escalation is verified" rc_is "$RC" 0
-  t "silent escalation falls back to the user directory" \
+  t "silent successful elevation is verified" rc_is "$RC" 0
+  t "silent elevation falls back to the user directory" \
     has_file "$WORK/noop-home/.local/bin/sass"
-  t "silent escalation fallback sass runs" \
+  t "silent elevation fallback sass runs" \
     version_is "$WORK/noop-home/.local/bin/sass" '1.108.2'
-  t "silent escalation warns about the fallback" \
+  t "silent elevation warns about the fallback" \
     contains_text 'falling back to' "$WORK/noop.err"
-  t "silent escalation explains the missing payload" \
+  t "silent elevation explains the missing payload" \
     contains_text 'reported success but did not produce' "$WORK/noop.err"
-  t "silent escalation does not claim a system payload" \
+  t "silent elevation does not claim a system payload" \
     lacks_text "payload installed in ${SYSROOT}" "$WORK/noop.err"
 
   # An old payload can make the smoke test succeed even when the privileged
@@ -992,7 +992,7 @@ EOF
   run_cmd "$WORK/stale.out" "$WORK/stale.err" \
     env RUNNER_ARCH= HOME="$WORK/stale-home" PATH="$FAKE_NOOP:$PATH" \
     sh "$STALE_PATCHED" --version 1.108.2 --no-verify
-  t "an old payload does not mask a silent escalation" rc_is "$RC" 0
+  t "an old payload does not mask a silent elevation" rc_is "$RC" 0
   t "old payload install falls back to the user directory" \
     has_file "$WORK/stale-home/.local/bin/sass"
   t "old payload install leaves the old system payload usable" \
@@ -1010,13 +1010,13 @@ EOF
     env RUNNER_ARCH= HOME="$WORK/explicit-home" PATH="$FAKE_NOOP:$PATH" \
     sh "$SASS_SCRIPT" --version 1.108.2 --no-verify \
     --install-dir "$EXPLICIT_ROOT/bin"
-  t "silent escalation cannot fake an explicit install" rc_is "$RC" 1
-  t "silent escalation explicit install explains the failure" \
+  t "silent elevation cannot fake an explicit install" rc_is "$RC" 1
+  t "silent elevation explicit install explains the failure" \
     contains_text 'cannot write to' "$WORK/explicit.err"
-  t "silent escalation explicit install writes nothing" \
+  t "silent elevation explicit install writes nothing" \
     has_no_file "$EXPLICIT_ROOT/bin/sass"
 else
-  printf 'SKIP  escalation permission tests (needs POSIX and a non-root user)\n'
+  printf 'SKIP  elevation permission tests (needs POSIX and a non-root user)\n'
 fi
 
 # ---------------------------------------------------------------------------

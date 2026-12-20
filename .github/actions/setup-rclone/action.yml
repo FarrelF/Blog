@@ -30,7 +30,7 @@ inputs:
     required: false
     default: 'none'
   share-dir:
-    description: 'Directory that receives the manpage and completion data. Defaults to <prefix>/share when that directory is writable or the binary was installed through an escalation tool (sudo, run0, doas, or pfexec; for example /usr/local/share for /usr/local/bin); the extras reuse that escalation in one privileged batch. Otherwise it uses ~/.local/share. A failed privileged extras write falls back to ~/.local/share without failing the install, but an explicit share-dir never falls back silently. User-local installs print the MANPATH, fpath, or PowerShell $PROFILE line to add.'
+    description: 'Directory that receives the manpage and completion data. Defaults to <prefix>/share when that directory is writable or the binary was installed through an elevation tool (sudo, run0, doas, or pfexec; for example /usr/local/share for /usr/local/bin); the extras reuse that elevation in one privileged batch. Otherwise it uses ~/.local/share. A failed privileged extras write falls back to ~/.local/share without failing the install, but an explicit share-dir never falls back silently. User-local installs print the MANPATH, fpath, or PowerShell $PROFILE line to add.'
     required: false
     default: ''
   downloader:

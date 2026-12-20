@@ -247,10 +247,10 @@ try {
     Assert-Contains $result.Output 'cannot combine -User with -InstallDir'
   }
 
-  Case 'rejects -System with -NoEscalate' {
+  Case 'rejects -System with -NoElevate (canonical and deprecated alias)' {
     $result = Invoke-Sass @('-System', '-NoEscalate', '-DryRun')
     Assert-ExitCode $result 1
-    Assert-Contains $result.Output 'cannot combine -System with -NoEscalate'
+    Assert-Contains $result.Output 'cannot combine -System with -NoElevate'
   }
 
   Case 'rejects a non-native libc' {
@@ -320,13 +320,13 @@ try {
     Assert-Contains $result.Output 'version=1.108.2'
   }
 
-  Case 'dry-run reports the native layout and escalation' {
+  Case 'dry-run reports the native layout and elevation' {
     $result = Invoke-Sass @('-Version', '1.108.2', '-User', '-DryRun')
     Assert-ExitCode $result
     Assert-Contains $result.Output 'method=binary'
     Assert-Contains $result.Output 'os=windows'
     Assert-Contains $result.Output 'libc=native'
-    Assert-Contains $result.Output 'escalation=none'
+    Assert-Contains $result.Output 'elevation=none'
     Assert-Contains $result.Output 'bin='
   }
 

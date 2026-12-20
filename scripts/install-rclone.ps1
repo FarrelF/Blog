@@ -5,11 +5,16 @@ param(
 
   [string]$InstallDir = '',
 
-  [switch]$NoEscalate,
+  [switch]$NoElevate,
   [switch]$System,
   [switch]$User,
-  [switch]$Escalate,
-  [string]$EscalationTool = '',
+  [switch]$Elevate,
+  [string]$ElevationTool = '',
+
+  # Deprecated aliases (kept for compatibility; removed in a future major).
+  [Parameter(DontShow = $true)][switch]$NoEscalate,
+  [Parameter(DontShow = $true)][switch]$Escalate,
+  [Parameter(DontShow = $true)][string]$EscalationTool = '',
 
   [string]$Method = '',
 
@@ -91,16 +96,16 @@ $script:PrintPathMode = $false
 $script:NoPathMode = $false
 $script:PathScopeOverride = ''
 $script:DryRunMode = $false
-$script:NoEscalateMode = $false
+$script:NoElevateMode = $false
 $script:InstallDirArg = ''
 $script:ShareDirArg = ''
-$script:EscalateMode = 'auto'
+$script:ElevateMode = 'auto'
 $script:MethodArg = 'auto'
 $script:DownloaderName = 'auto'
 $script:InstallDirExplicit = $false
 $script:ShareDirExplicit = $false
 $script:VersionExplicit = $false
-$script:EscalationToolArg = 'auto'
+$script:ElevationToolArg = 'auto'
 $script:CompletionsArg = 'auto'
 $script:CompletionsSet = $false
 $script:CompletionsOff = $false
@@ -110,7 +115,7 @@ $script:AllowUnsupported = $AllowUnsupported.IsPresent
 $script:LegacyWindows = $false
 $script:LegacyWindowsLastSupported = '1.65.0'
 $script:LegacyWindowsFirstUnsupported = '1.65.1'
-$script:EscalationLabel = 'none'
+$script:ElevationLabel = 'none'
 
 $script:Usage = @'
 install-rclone.ps1 installs the Rclone CLI on Windows. It works with Windows
@@ -128,17 +133,17 @@ Options:
                          otherwise %LOCALAPPDATA%\Programs\Rclone. An explicit
                          path is never replaced if it cannot be written.
                          Env: $env:RCLONE_INSTALL_DIR.
-  -NoEscalate            Never request UAC. Use a writable user directory.
+  -NoElevate            Never request UAC. Use a writable user directory.
   -System                Require a system-wide install. Fail when Program Files
                          cannot be written and UAC is unavailable or declined.
   -User                  Install into %LOCALAPPDATA%\Programs\Rclone and never
                          request UAC. Cannot be combined with -System,
-                         -InstallDir, or -Escalate.
-  -Escalate              Require a system-wide install through UAC and fail
-                         instead of falling back. Env: $env:RCLONE_ESCALATE.
-  -EscalationTool TOOL   Only "auto" and "uac" work on Windows. POSIX tool
+                         -InstallDir, or -Elevate.
+  -Elevate              Require a system-wide install through UAC and fail
+                         instead of falling back. Env: $env:RCLONE_ELEVATE.
+  -ElevationTool TOOL   Only "auto" and "uac" work on Windows. POSIX tool
                          names (sudo, run0, doas, pfexec) are rejected.
-                         Env: $env:RCLONE_ESCALATION_TOOL.
+                         Env: $env:RCLONE_ELEVATION_TOOL.
   -Method METHOD         Only "auto" and "binary" work on Windows. "deb",
                          "rpm", and "pkg" are rejected with an explanation.
                          Env: $env:RCLONE_METHOD.
@@ -213,7 +218,7 @@ Options:
   service name may also be given as an https:// base URL.
 
 Environment:
-  RCLONE_ESCALATE (auto|never|always), RCLONE_ESCALATION_TOOL (auto|uac),
+  RCLONE_ELEVATE (auto|never|always), RCLONE_ELEVATION_TOOL (auto|uac),
   RCLONE_VERSION, RCLONE_INSTALL_DIR, RCLONE_METHOD, RCLONE_BETA,
   RCLONE_VERIFY, RCLONE_FORCE, RCLONE_YES,
   RCLONE_COMPLETIONS, RCLONE_SHARE_DIR, RCLONE_NO_PATH, GITHUB_TOKEN,
@@ -232,7 +237,7 @@ Notes:
   When Program Files is used, one UAC prompt elevates only the file copy
   (binary, completions, and PATH in one batch). Downloading, verification,
   and extraction stay in the parent process. Declining UAC falls back to
-  the user directory unless -System or -Escalate was requested.
+  the user directory unless -System or -Elevate was requested.
   The script also works when piped to Invoke-Expression (irm ... | iex). The
   elevated helper is generated in the temp directory and launched through
   -EncodedCommand, so it does not need $PSCommandPath. The script avoids exit
@@ -441,7 +446,15 @@ function Initialize-Options {
   $script:PathScopeOverride = $PathScope
   $script:InstallDirArg = if ($InstallDir) { $InstallDir } else { Get-EnvValue 'RCLONE_INSTALL_DIR' '' }
   $script:ShareDirArg = if ($ShareDir) { $ShareDir } else { Get-EnvValue 'RCLONE_SHARE_DIR' '' }
-  $script:EscalateMode = Get-EnvValue 'RCLONE_ESCALATE' 'auto'
+  # Canonical *_ELEVATE wins; deprecated *_ESCALATE is honored as a fallback.
+  $script:ElevateMode = Get-EnvValue 'RCLONE_ELEVATE' ''
+  if ([string]::IsNullOrEmpty($script:ElevateMode)) {
+    $script:ElevateMode = Get-EnvValue 'RCLONE_ESCALATE' ''
+    if (-not [string]::IsNullOrEmpty($script:ElevateMode)) {
+      Write-Warn 'RCLONE_ESCALATE is deprecated; use RCLONE_ELEVATE instead.'
+    }
+  }
+  if ([string]::IsNullOrEmpty($script:ElevateMode)) { $script:ElevateMode = 'auto' }
   $script:MethodArg = if ($Method) { $Method } else { Get-EnvValue 'RCLONE_METHOD' 'auto' }
   $script:DownloaderName = if ($Downloader) { $Downloader } else { Get-EnvValue 'DOWNLOADER' 'auto' }
   $script:GitHubToken = if ($GitHubToken) { $GitHubToken } else { Get-EnvValue 'GITHUB_TOKEN' '' }
@@ -467,7 +480,21 @@ function Initialize-Options {
 
   $script:BetaRequested = $Beta.IsPresent -or (Test-Truthy (Get-EnvValue 'RCLONE_BETA' '0'))
 
-  $script:EscalationToolArg = if (-not [string]::IsNullOrEmpty($EscalationTool)) { $EscalationTool } else { Get-EnvValue 'RCLONE_ESCALATION_TOOL' 'auto' }
+  # Canonical -ElevationTool / RCLONE_ELEVATION_TOOL win; the deprecated
+  # -EscalationTool / RCLONE_ESCALATION_TOOL are honored as fallbacks.
+  $script:ElevationToolArg = ''
+  if (-not [string]::IsNullOrEmpty($ElevationTool)) { $script:ElevationToolArg = $ElevationTool }
+  elseif (-not [string]::IsNullOrEmpty($EscalationTool)) { $script:ElevationToolArg = $EscalationTool; Write-Warn '-EscalationTool is deprecated; use -ElevationTool instead.' }
+  else {
+    $script:ElevationToolArg = Get-EnvValue 'RCLONE_ELEVATION_TOOL' ''
+    if ([string]::IsNullOrEmpty($script:ElevationToolArg)) {
+      $script:ElevationToolArg = Get-EnvValue 'RCLONE_ESCALATION_TOOL' ''
+      if (-not [string]::IsNullOrEmpty($script:ElevationToolArg)) {
+        Write-Warn 'RCLONE_ESCALATION_TOOL is deprecated; use RCLONE_ELEVATION_TOOL instead.'
+      }
+    }
+    if ([string]::IsNullOrEmpty($script:ElevationToolArg)) { $script:ElevationToolArg = 'auto' }
+  }
 
   if ($NoCompletions.IsPresent) {
     $script:CompletionsArg = ''
@@ -716,8 +743,8 @@ function Get-UserProgramsDir {
 }
 
 function Test-CanElevate {
-  if ($script:NoEscalateMode) { return $false }
-  if ($script:EscalateMode -eq 'never') { return $false }
+  if ($script:NoElevateMode) { return $false }
+  if ($script:ElevateMode -eq 'never') { return $false }
   if (Test-IsAdmin) { return $true }
   if (Test-IsCi) { return $false }
   if (-not [Environment]::UserInteractive) { return $false }
@@ -756,7 +783,7 @@ function Get-InstallDirPlan {
     return $result
   }
 
-  if ($script:SystemOnly -or $script:EscalateMode -eq 'always') {
+  if ($script:SystemOnly -or $script:ElevateMode -eq 'always') {
     if ($script:DryRunMode) {
       $result.Path = $system
       if (Test-CanElevate) {
@@ -2411,7 +2438,7 @@ function Invoke-RcloneUninstall {
     Write-DryLine 'method=binary'
     Write-DryLine "install_dir=$script:InstallDir"
     Write-DryLine "share_dir=$shareDir"
-    Write-DryLine "escalation=$script:EscalationLabel"
+    Write-DryLine "elevation=$script:ElevationLabel"
     foreach ($target in $targets) { Write-DryLine "remove=$target" }
     foreach ($directory in $directories) {
       if (Test-Path -LiteralPath $directory -PathType Container) { Write-DryLine "remove_empty=$directory" }
@@ -2544,7 +2571,7 @@ function Resolve-RcloneInstallDir {
   $plan = Get-InstallDirPlan $Arch
   $script:InstallDir = $plan.Path
   $script:NeedsElevation = [bool]$plan.NeedsElevation
-  $script:EscalationLabel = [string]$plan.Label
+  $script:ElevationLabel = [string]$plan.Label
   return $plan
 }
 
@@ -2617,7 +2644,7 @@ function Invoke-RcloneInstall {
     Write-DryLine "arch=$arch"
     Write-DryLine "beta=$([int]$script:IsBeta)"
     Write-DryLine "install_dir=$script:InstallDir"
-    Write-DryLine "escalation=$($plan.Label)"
+    Write-DryLine "elevation=$($plan.Label)"
     Write-DryLine "bin=$(Join-Path $script:InstallDir 'rclone.exe')"
     if (Test-PathUpdateDisabled) {
       Write-DryLine 'path_update=disabled'
@@ -2777,12 +2804,12 @@ function Invoke-RcloneInstall {
   }
 
   $result = Invoke-WriteManifest $manifest
-  if (-not $result.Success -and -not $script:InstallDirExplicit -and -not $script:SystemOnly -and $script:EscalateMode -ne 'always') {
+  if (-not $result.Success -and -not $script:InstallDirExplicit -and -not $script:SystemOnly -and $script:ElevateMode -ne 'always') {
     $reason = 'the privileged write failed'
     if ($result.Cancelled) { $reason = 'UAC was cancelled' }
     $script:InstallDir = Join-Path (Get-UserProgramsDir) 'Rclone'
     $script:NeedsElevation = $false
-    $script:EscalationLabel = 'none'
+    $script:ElevationLabel = 'none'
     $pathExistedBefore = $false
     if (-not (Test-PathUpdateDisabled)) {
       try { $pathExistedBefore = Test-PathEntry $script:InstallDir 'User' } catch { }
@@ -2880,7 +2907,7 @@ function Invoke-Main {
   $script:PrintEnvMode = $PrintEnv.IsPresent
   $script:PrintPathMode = $PrintPath.IsPresent
   $script:DryRunMode = $DryRun.IsPresent
-  $script:NoEscalateMode = $NoEscalate.IsPresent
+  $script:NoElevateMode = $NoElevate.IsPresent -or $NoEscalate.IsPresent
   $script:TestElevationMode = $TestElevation.IsPresent
   $script:AllowUnsupported = $AllowUnsupported.IsPresent
   if ($TestOs -eq 'legacy') {
@@ -2920,36 +2947,36 @@ function Invoke-Main {
     throw "invalid -PathScope value: '$script:PathScopeOverride' (use Machine, User, or Process)"
   }
 
-  if ($script:EscalateMode) { $script:EscalateMode = $script:EscalateMode.ToLowerInvariant() }
-  if (@('auto', 'never', 'always') -notcontains $script:EscalateMode) {
-    throw "invalid RCLONE_ESCALATE value: '$script:EscalateMode' (use auto, never, or always)"
+  if ($script:ElevateMode) { $script:ElevateMode = $script:ElevateMode.ToLowerInvariant() }
+  if (@('auto', 'never', 'always') -notcontains $script:ElevateMode) {
+    throw "invalid RCLONE_ELEVATE value: '$script:ElevateMode' (use auto, never, or always)"
   }
 
   if ($System.IsPresent) {
-    if ($script:NoEscalateMode -or $script:EscalateMode -eq 'never') {
-      throw 'cannot combine -System with -NoEscalate (or RCLONE_ESCALATE=never).'
+    if ($script:NoElevateMode -or $script:ElevateMode -eq 'never') {
+      throw 'cannot combine -System with -NoElevate (or RCLONE_ELEVATE=never).'
     }
-    $script:EscalateMode = 'always'
+    $script:ElevateMode = 'always'
   }
   if ($User.IsPresent) {
     if ($System.IsPresent) { throw 'cannot combine -User with -System.' }
     if ($script:InstallDirExplicit) { throw 'cannot combine -User with -InstallDir (or RCLONE_INSTALL_DIR).' }
-    if ($Escalate.IsPresent -or $script:EscalateMode -eq 'always') { throw 'cannot combine -User with -Escalate (or RCLONE_ESCALATE=always).' }
-    $script:EscalateMode = 'never'
+    if ($Elevate.IsPresent -or $Escalate.IsPresent -or $script:ElevateMode -eq 'always') { throw 'cannot combine -User with -Elevate (or RCLONE_ELEVATE=always).' }
+    $script:ElevateMode = 'never'
   }
-  if ($Escalate.IsPresent) { $script:EscalateMode = 'always' }
-  if ($script:NoEscalateMode) { $script:EscalateMode = 'never' }
+  if ($Elevate.IsPresent -or $Escalate.IsPresent) { $script:ElevateMode = 'always' }
+  if ($script:NoElevateMode) { $script:ElevateMode = 'never' }
 
-  if ([string]::IsNullOrEmpty($script:EscalationToolArg)) { $script:EscalationToolArg = 'auto' }
-  $script:EscalationToolArg = $script:EscalationToolArg.ToLowerInvariant()
-  if (@('sudo', 'run0', 'doas', 'pfexec') -contains $script:EscalationToolArg) {
-    throw "-EscalationTool $($script:EscalationToolArg) is not available on Windows: elevation uses UAC. Use -EscalationTool auto (or uac)."
+  if ([string]::IsNullOrEmpty($script:ElevationToolArg)) { $script:ElevationToolArg = 'auto' }
+  $script:ElevationToolArg = $script:ElevationToolArg.ToLowerInvariant()
+  if (@('sudo', 'run0', 'doas', 'pfexec') -contains $script:ElevationToolArg) {
+    throw "-ElevationTool $($script:ElevationToolArg) is not available on Windows: elevation uses UAC. Use -ElevationTool auto (or uac)."
   }
-  if (@('auto', 'uac') -notcontains $script:EscalationToolArg) {
-    throw "invalid escalation tool '$script:EscalationToolArg' (use auto or uac on Windows)"
+  if (@('auto', 'uac') -notcontains $script:ElevationToolArg) {
+    throw "invalid elevation tool '$script:ElevationToolArg' (use auto or uac on Windows)"
   }
-  if ($script:EscalationToolArg -ne 'auto' -and ($script:NoEscalateMode -or $script:EscalateMode -eq 'never')) {
-    throw 'cannot combine -EscalationTool with -NoEscalate (or RCLONE_ESCALATE=never).'
+  if ($script:ElevationToolArg -ne 'auto' -and ($script:NoElevateMode -or $script:ElevateMode -eq 'never')) {
+    throw 'cannot combine -ElevationTool with -NoElevate (or RCLONE_ELEVATE=never).'
   }
 
   if ($script:BetaRequested) {
@@ -3026,7 +3053,7 @@ function Invoke-Main {
       if (-not (Test-Path -LiteralPath $plannedBin) -and (Test-Path -LiteralPath $userBin)) {
         $script:InstallDir = $userDir
         $script:NeedsElevation = $false
-        $script:EscalationLabel = 'none'
+        $script:ElevationLabel = 'none'
       }
     }
     return (Invoke-RcloneUninstall)
