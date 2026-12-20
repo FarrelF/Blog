@@ -287,18 +287,14 @@ jobs:
             /usr/sbin/pkg_add -u python313 || true
           run: |
             rc=0
-            # Watchdog (scripts/tests/suite-watchdog.sh): if the suite wedges
-            # (NetBSD PTY/input stalls seen in CI), dump diagnostics within
-            # minutes instead of hanging to the 90-minute job timeout. Its
-            # output is detached to a side file so the background sleeper
-            # can never hold the step pipe open after the suite exits.
-            sh scripts/tests/suite-watchdog.sh 420 > "$HOME/vm-watchdog.out" 2>&1 &
-            watchdog_pid=$!
-            KEEP=1 sh scripts/tests/install-rclone.test.sh "$GITHUB_WORKSPACE/scripts/install-rclone.sh" "$HOME/vm-suite-work" || rc=$?
-            kill "$watchdog_pid" 2>/dev/null || true
+            # Bound the whole suite at workflow level: use the suite's own
+            # run_with_timeout helper via a tiny driver so a wedged NetBSD
+            # run fails in ~7 minutes (rc 124) with the standard diagnostics
+            # below instead of hanging to the 90-minute job timeout.
+            KEEP=1 sh -c '. scripts/tests/test-helpers.sh; run_with_timeout 420 sh scripts/tests/install-rclone.test.sh "$1" "$2"' sh "$GITHUB_WORKSPACE/scripts/install-rclone.sh" "$HOME/vm-suite-work" || rc=$?
             if [ "$rc" -ne 0 ]; then
-              cat "$HOME/vm-watchdog.out" 2>/dev/null || true
               echo '--- suite failure diagnostics ---'
+              ps aux 2>/dev/null || ps -ef 2>/dev/null || true
               ls "$HOME/vm-suite-work" || true
               for f in "$HOME/vm-suite-work"/*.err "$HOME/vm-suite-work"/*.out; do [ -f "$f" ] && { echo "== $f"; cat "$f"; }; done || true
             fi
