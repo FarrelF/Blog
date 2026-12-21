@@ -193,8 +193,7 @@ Options:
                          $env:RCLONE_SHARE_DIR.
   -Quiet                 Hide progress notes. Warnings still print.
   -Downloader NAME       auto, httpclient, curl, aria2, wget, axel, or mwget.
-  -DownloaderArgs ARGS
-                         Extra arguments for an external downloader. Prefer an
+  -DownloaderArgs ARGS   Extra arguments for an external downloader. Prefer an
                          array; $env:DOWNLOADER_ARGS is split on whitespace.
   -GitHubToken TOKEN     GitHub API token for latest and digest lookups. Prefer
                          $env:GITHUB_TOKEN so the token stays out of the command
@@ -205,8 +204,7 @@ Options:
                          first. If GitHub cannot serve the asset,
                          downloads.rclone.org is tried last. Env:
                          $env:RCLONE_GITHUB_PROXY.
-  -GitHubApiProxy VALUE
-                         GitHub API proxy: auto (default), off, an API-capable
+  -GitHubApiProxy VALUE  GitHub API proxy: auto (default), off, an API-capable
                          service name, or an https:// base URL. The official API
                          is always tried first. With GITHUB_TOKEN set, auto
                          skips the API proxy; a named proxy is tried after a
