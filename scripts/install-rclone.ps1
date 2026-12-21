@@ -131,53 +131,53 @@ Options:
   -InstallDir DIR        Where to put rclone.exe. Default: Program Files\Rclone
                          when writable or reachable through one UAC prompt;
                          otherwise %LOCALAPPDATA%\Programs\Rclone. An explicit
-                         path is never replaced if it cannot be written.
-                         Env: $env:RCLONE_INSTALL_DIR.
-  -NoElevate            Never request UAC. Use a writable user directory.
+                         path is never replaced if it cannot be written. Env:
+                         $env:RCLONE_INSTALL_DIR.
+  -NoElevate             Never request UAC. Use a writable user directory.
   -System                Require a system-wide install. Fail when Program Files
                          cannot be written and UAC is unavailable or declined.
   -User                  Install into %LOCALAPPDATA%\Programs\Rclone and never
                          request UAC. Cannot be combined with -System,
                          -InstallDir, or -Elevate.
-  -Elevate              Require a system-wide install through UAC and fail
+  -Elevate               Require a system-wide install through UAC and fail
                          instead of falling back. Env: $env:RCLONE_ELEVATE.
-  -ElevationTool TOOL   Only "auto" and "uac" work on Windows. POSIX tool
-                         names (sudo, run0, doas, pfexec) are rejected.
-                         Env: $env:RCLONE_ELEVATION_TOOL.
-  -Method METHOD         Only "auto" and "binary" work on Windows. "deb",
-                         "rpm", and "pkg" are rejected with an explanation.
-                         Env: $env:RCLONE_METHOD.
+  -ElevationTool TOOL    Only "auto" and "uac" work on Windows. POSIX tool names
+                         (sudo, run0, doas, pfexec) are rejected. Env:
+                         $env:RCLONE_ELEVATION_TOOL.
+  -Method METHOD         Only "auto" and "binary" work on Windows. "deb", "rpm",
+                         and "pkg" are rejected with an explanation. Env:
+                         $env:RCLONE_METHOD.
   -Beta                  Install the rolling beta build from beta.rclone.org
-                         instead of a stable release. The beta channel has
-                         no pinned versions and publishes no checksum file,
-                         so verification is skipped with a warning. Cannot be
-                         combined with a pinned -Version. On Windows 7 the
-                         beta is rejected unless -AllowUnsupported is given.
-                         Env: $env:RCLONE_BETA.
+                         instead of a stable release. The beta channel has no
+                         pinned versions and publishes no checksum file, so
+                         verification is skipped with a warning. Cannot be
+                         combined with a pinned -Version. On Windows 7 the beta
+                         is rejected unless -AllowUnsupported is given. Env:
+                         $env:RCLONE_BETA.
   -Verify                Verify the download (the default). See -NoVerify.
   -NoVerify              Skip checksum verification. The smoke test still runs.
                          Env: $env:RCLONE_VERIFY.
   -AllowUnsupported      On Windows 7 and older, allow a version newer than
-                         v1.65.0, the newest release tested there (v1.65.1
-                         and newer crash on launch). Without this switch,
-                         "latest" is pinned to v1.65.0.
+                         v1.65.0, the newest release tested there (v1.65.1 and
+                         newer crash on launch). Without this switch, "latest"
+                         is pinned to v1.65.0.
   -Force                 Reinstall even when the version matches.
-  -NoForce               Cancel a force request from the environment.
-                         Env: $env:RCLONE_FORCE.
-  -Yes                   Replace or remove an installed version without
-                         asking. Env: $env:RCLONE_YES.
-  -Uninstall             Remove the completions installed by this script,
-                         then rclone.exe, and finally any empty installer
+  -NoForce               Cancel a force request from the environment. Env:
+                         $env:RCLONE_FORCE.
+  -Yes                   Replace or remove an installed version without asking.
+                         Env: $env:RCLONE_YES.
+  -Uninstall             Remove the completions installed by this script, then
+                         rclone.exe, and finally any empty installer
                          directories. A legacy rclone.1[.gz] from another
                          install is removed when present. Use -InstallDir or
-                         -User to select the binary location, and -ShareDir
-                         when the completions do not live under
-                         <InstallDir>\share. -DryRun lists the files without
-                         removing them and never prompts for UAC.
+                         -User to select the binary location, and -ShareDir when
+                         the completions do not live under <InstallDir>\share.
+                         -DryRun lists the files without removing them and never
+                         prompts for UAC.
   -DryRun                Print what would be installed without downloading,
                          writing, requesting UAC, or writing GitHub outputs.
-                         Combined with -PrintEnv/-PrintPath, the dry-run
-                         detail goes to stderr and the env/path still prints.
+                         Combined with -PrintEnv/-PrintPath, the dry-run detail
+                         goes to stderr and the env/path still prints.
   -PrintEnv              Install normally, then print RCLONE_VERSION,
                          RCLONE_BIN, and RCLONE_DIR. GitHub outputs are still
                          written; only the persistent PATH update is skipped.
@@ -189,27 +189,29 @@ Options:
                          Default: auto (the supported shells installed here;
                          powershell is always available).
   -NoCompletions         Do not install shell completions.
-  -ShareDir DIR          Where completions go. Default: <InstallDir>\share.
-                         Env: $env:RCLONE_SHARE_DIR.
+  -ShareDir DIR          Where completions go. Default: <InstallDir>\share. Env:
+                         $env:RCLONE_SHARE_DIR.
   -Quiet                 Hide progress notes. Warnings still print.
   -Downloader NAME       auto, httpclient, curl, aria2, wget, axel, or mwget.
-  -DownloaderArgs ARGS   Extra arguments for an external downloader. Prefer an
+  -DownloaderArgs ARGS
+                         Extra arguments for an external downloader. Prefer an
                          array; $env:DOWNLOADER_ARGS is split on whitespace.
-  -GitHubToken TOKEN     GitHub API token for latest and digest lookups.
-                         Prefer $env:GITHUB_TOKEN so the token stays out of the
-                         command line. The token is never sent to a proxy.
-  -GitHubProxy VALUE     Download proxy: auto (default), off, a service name,
-                         or an https:// base URL. auto tries GitHub directly
-                         first, then the built-in list. A named service or URL
-                         is tried first. If GitHub cannot serve the asset,
-                         downloads.rclone.org is tried last.
-                         Env: $env:RCLONE_GITHUB_PROXY.
-  -GitHubApiProxy VALUE  GitHub API proxy: auto (default), off, an API-capable
-                         service name, or an https:// base URL. The official
-                         API is always tried first. With GITHUB_TOKEN set,
-                         auto skips the API proxy; a named proxy is tried after
-                         a failed direct request.
-                         Env: $env:RCLONE_GITHUB_API_PROXY.
+  -GitHubToken TOKEN     GitHub API token for latest and digest lookups. Prefer
+                         $env:GITHUB_TOKEN so the token stays out of the command
+                         line. The token is never sent to a proxy.
+  -GitHubProxy VALUE     Download proxy: auto (default), off, a service name, or
+                         an https:// base URL. auto tries GitHub directly first,
+                         then the built-in list. A named service or URL is tried
+                         first. If GitHub cannot serve the asset,
+                         downloads.rclone.org is tried last. Env:
+                         $env:RCLONE_GITHUB_PROXY.
+  -GitHubApiProxy VALUE
+                         GitHub API proxy: auto (default), off, an API-capable
+                         service name, or an https:// base URL. The official API
+                         is always tried first. With GITHUB_TOKEN set, auto
+                         skips the API proxy; a named proxy is tried after a
+                         failed direct request. Env:
+                         $env:RCLONE_GITHUB_API_PROXY.
   -Help                  Show this help.
 
   API-capable proxies: gh-proxy, gh-proxy-org, gh-proxy-cc, nxnow, cnxiaobai,
@@ -219,34 +221,32 @@ Options:
 
 Environment:
   RCLONE_ELEVATE (auto|never|always), RCLONE_ELEVATION_TOOL (auto|uac),
-  RCLONE_VERSION, RCLONE_INSTALL_DIR, RCLONE_METHOD, RCLONE_BETA,
-  RCLONE_VERIFY, RCLONE_FORCE, RCLONE_YES,
-  RCLONE_COMPLETIONS, RCLONE_SHARE_DIR, RCLONE_NO_PATH, GITHUB_TOKEN,
-  RCLONE_GITHUB_PROXY, RCLONE_GITHUB_API_PROXY, DOWNLOADER, DOWNLOADER_ARGS.
+  RCLONE_VERSION, RCLONE_INSTALL_DIR, RCLONE_METHOD, RCLONE_BETA, RCLONE_VERIFY,
+  RCLONE_FORCE, RCLONE_YES, RCLONE_COMPLETIONS, RCLONE_SHARE_DIR,
+  RCLONE_NO_PATH, GITHUB_TOKEN, RCLONE_GITHUB_PROXY, RCLONE_GITHUB_API_PROXY,
+  DOWNLOADER, DOWNLOADER_ARGS.
 
 Notes:
-  Downloads come from GitHub Releases, then the configured GitHub proxy,
-  then downloads.rclone.org. The zip is verified against SHA256SUMS when
-  the release publishes it (v1.40 and newer), falling back to the SHA-256
-  digest published in the GitHub release; a mismatch always fails. Older
-  releases and the beta channel install with a verification warning.
-  The install directory is appended to the persistent machine PATH for a
-  system-wide install, or to the user PATH otherwise. The update is idempotent.
-  In GitHub Actions the script writes to $env:GITHUB_PATH and
-  $env:GITHUB_OUTPUT instead. -NoPath prints a snippet you can add yourself.
-  When Program Files is used, one UAC prompt elevates only the file copy
-  (binary, completions, and PATH in one batch). Downloading, verification,
-  and extraction stay in the parent process. Declining UAC falls back to
-  the user directory unless -System or -Elevate was requested.
-  The script also works when piped to Invoke-Expression (irm ... | iex). The
+  Downloads come from GitHub Releases, then the configured GitHub proxy, then
+  downloads.rclone.org. The zip is verified against SHA256SUMS when the release
+  publishes it (v1.40 and newer), falling back to the SHA-256 digest published
+  in the GitHub release; a mismatch always fails. Older releases and the beta
+  channel install with a verification warning. The install directory is appended
+  to the persistent machine PATH for a system-wide install, or to the user PATH
+  otherwise. The update is idempotent. In GitHub Actions the script writes to
+  $env:GITHUB_PATH and $env:GITHUB_OUTPUT instead. -NoPath prints a snippet you
+  can add yourself. When Program Files is used, one UAC prompt elevates only the
+  file copy (binary, completions, and PATH in one batch). Downloading,
+  verification, and extraction stay in the parent process. Declining UAC falls
+  back to the user directory unless -System or -Elevate was requested. The
+  script also works when piped to Invoke-Expression (irm ... | iex). The
   elevated helper is generated in the temp directory and launched through
-  -EncodedCommand, so it does not need $PSCommandPath. The script avoids exit
-  in that mode, so the PowerShell window stays open.
-  Windows 7 is best effort. The installer pins "latest" to v1.65.0 there
-  (the newest release tested on Windows 7 SP1; v1.65.1 and newer crash on
-  launch) and rejects newer explicit versions and -Beta unless
-  -AllowUnsupported is passed; the staged binary is always smoke tested
-  first, and a binary that fails there never replaces the existing
+  -EncodedCommand, so it does not need $PSCommandPath. The script avoids exit in
+  that mode, so the PowerShell window stays open. Windows 7 is best effort. The
+  installer pins "latest" to v1.65.0 there (the newest release tested on Windows
+  7 SP1; v1.65.1 and newer crash on launch) and rejects newer explicit versions
+  and -Beta unless -AllowUnsupported is passed; the staged binary is always
+  smoke tested first, and a binary that fails there never replaces the existing
   installation. Failures after the files are written are reported without
   rolling back, matching install-hugo.ps1.
 

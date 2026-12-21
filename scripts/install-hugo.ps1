@@ -127,19 +127,20 @@ Usage:
 Options:
   -Version VERSION       Hugo version, with or without "v". Default: latest.
                          Env: $env:HUGO_VERSION.
-  -InstallDir DIR        Where to put hugo.exe. Default: Program Files\Hugo
-                         when writable or reachable through one UAC prompt;
-                         otherwise %LOCALAPPDATA%\Programs\Hugo. An explicit
-                         path is never replaced if it cannot be written.
-                         Env: $env:HUGO_INSTALL_DIR.
-  -NoElevate            Never request UAC. Use a writable user directory.
+  -InstallDir DIR        Where to put hugo.exe. Default: Program Files\Hugo when
+                         writable or reachable through one UAC prompt; otherwise
+                         %LOCALAPPDATA%\Programs\Hugo. An explicit path is never
+                         replaced if it cannot be written. Env:
+                         $env:HUGO_INSTALL_DIR.
+  -NoElevate             Never request UAC. Use a writable user directory.
   -System                Require a system-wide install. Fail when Program Files
                          cannot be written and UAC is unavailable or declined.
   -User                  Install into %LOCALAPPDATA%\Programs\Hugo and never
                          request UAC. Cannot be combined with -System,
                          -InstallDir, or -Elevate.
-  -Elevate              Require a system-wide install through UAC and fail
-                         instead of falling back. Env: $env:HUGO_ELEVATE (HUGO_ESCALATE is a deprecated alias).
+  -Elevate               Require a system-wide install through UAC and fail
+                         instead of falling back. Env: $env:HUGO_ELEVATE
+                         (HUGO_ESCALATE is a deprecated alias).
   -Extended              Ask for the Extended edition (v0.43.0 to v0.169.x).
                          From v0.170.0 this is a no-op.
   -NoExtended            Ask for the standard edition.
@@ -151,18 +152,18 @@ Options:
                          "deb" are rejected with an explanation.
   -NoVerify              Skip checksum verification. The smoke test still runs.
   -AllowUnsupported      On Windows 7 and older, allow a version newer than
-                         v0.121.0, the newest release tested there. Without
-                         this switch, "latest" is pinned to v0.121.0.
+                         v0.121.0, the newest release tested there. Without this
+                         switch, "latest" is pinned to v0.121.0.
   -Force                 Reinstall even when the version matches.
   -NoForce               Cancel a force request from the environment.
-  -Yes                   Replace or remove an installed version without
-                         asking. Env: $env:HUGO_YES.
-  -Uninstall             Remove the completions installed by this
-                         script, then hugo.exe, and finally any empty installer
-                         directories. Use -InstallDir or -User to select the
-                         binary location, and -ShareDir when the extras do not
-                         live under <InstallDir>\share. -DryRun lists the files
-                         without removing them.
+  -Yes                   Replace or remove an installed version without asking.
+                         Env: $env:HUGO_YES.
+  -Uninstall             Remove the completions installed by this script, then
+                         hugo.exe, and finally any empty installer directories.
+                         Use -InstallDir or -User to select the binary location,
+                         and -ShareDir when the extras do not live under
+                         <InstallDir>\share. -DryRun lists the files without
+                         removing them.
   -DryRun                Print what would be installed without downloading,
                          writing, or requesting UAC.
   -PrintEnv              Print HUGO_VERSION, HUGO_BIN, and HUGO_DIR.
@@ -172,25 +173,26 @@ Options:
   -Completions SHELLS    bash, fish, zsh, powershell, all, or none. Default:
                          auto (the supported shells installed here).
   -NoCompletions         Do not install shell completions.
-  -ShareDir DIR          Where completions go. Default:
-                         <InstallDir>\share. Env: $env:HUGO_SHARE_DIR.
+  -ShareDir DIR          Where completions go. Default: <InstallDir>\share. Env:
+                         $env:HUGO_SHARE_DIR.
   -Quiet                 Hide progress notes. Warnings still print.
   -Downloader NAME       auto, httpclient, curl, aria2, wget, axel, or mwget.
-  -DownloaderArgs ARGS   Extra arguments for an external downloader. Prefer an
+  -DownloaderArgs ARGS
+                         Extra arguments for an external downloader. Prefer an
                          array; $env:DOWNLOADER_ARGS is split on whitespace.
-  -GitHubToken TOKEN     GitHub API token for latest and digest lookups.
-                         Prefer $env:GITHUB_TOKEN so the token stays out of the
-                         command line. The token is never sent to a proxy.
-  -GitHubProxy VALUE     Download proxy: auto (default), off, a service name,
-                         or an https:// base URL. auto tries GitHub directly
-                         first, then the built-in list. A named service or URL
-                         is tried first. Env: $env:HUGO_GITHUB_PROXY.
-  -GitHubApiProxy VALUE  GitHub API proxy: auto (default), off, an API-capable
-                         service name, or an https:// base URL. The official
-                         API is always tried first. With GITHUB_TOKEN set,
-                         auto skips the API proxy; a named proxy is tried after
-                         a failed direct request.
-                         Env: $env:HUGO_GITHUB_API_PROXY.
+  -GitHubToken TOKEN     GitHub API token for latest and digest lookups. Prefer
+                         $env:GITHUB_TOKEN so the token stays out of the command
+                         line. The token is never sent to a proxy.
+  -GitHubProxy VALUE     Download proxy: auto (default), off, a service name, or
+                         an https:// base URL. auto tries GitHub directly first,
+                         then the built-in list. A named service or URL is tried
+                         first. Env: $env:HUGO_GITHUB_PROXY.
+  -GitHubApiProxy VALUE
+                         GitHub API proxy: auto (default), off, an API-capable
+                         service name, or an https:// base URL. The official API
+                         is always tried first. With GITHUB_TOKEN set, auto
+                         skips the API proxy; a named proxy is tried after a
+                         failed direct request. Env: $env:HUGO_GITHUB_API_PROXY.
   -Help                  Show this help.
 
   API-capable proxies: gh-proxy, gh-proxy-org, gh-proxy-cc, nxnow, cnxiaobai,
@@ -199,29 +201,28 @@ Options:
   service name may also be given as an https:// base URL.
 
 Environment:
-  HUGO_ELEVATE (auto|never|always) (HUGO_ESCALATE is a deprecated alias), HUGO_VERSION, HUGO_INSTALL_DIR,
-  HUGO_EXTENDED, HUGO_WITHDEPLOY, HUGO_VERIFY, HUGO_FORCE, HUGO_YES,
-  HUGO_COMPLETIONS, HUGO_SHARE_DIR, HUGO_NO_PATH, GITHUB_TOKEN,
-  HUGO_GITHUB_PROXY, HUGO_GITHUB_API_PROXY, DOWNLOADER, DOWNLOADER_ARGS.
+  HUGO_ELEVATE (auto|never|always) (HUGO_ESCALATE is a deprecated alias),
+  HUGO_VERSION, HUGO_INSTALL_DIR, HUGO_EXTENDED, HUGO_WITHDEPLOY, HUGO_VERIFY,
+  HUGO_FORCE, HUGO_YES, HUGO_COMPLETIONS, HUGO_SHARE_DIR, HUGO_NO_PATH,
+  GITHUB_TOKEN, HUGO_GITHUB_PROXY, HUGO_GITHUB_API_PROXY, DOWNLOADER,
+  DOWNLOADER_ARGS.
 
 Notes:
   The install directory is appended to the persistent machine PATH for a
   system-wide install, or to the user PATH otherwise. The update is idempotent.
-  In GitHub Actions the script writes to $env:GITHUB_PATH and
-  $env:GITHUB_OUTPUT instead. -NoPath prints a snippet you can add yourself.
-  When Program Files is used, one UAC prompt elevates only the file copy.
-  Downloading, verification, and extraction stay in the parent process.
-  Declining UAC falls back to the user directory unless -System or -Elevate
-  was requested.
-  The script also works when piped to Invoke-Expression (irm ... | iex). The
-  elevated helper is generated in the temp directory and launched through
-  -EncodedCommand, so it does not need $PSCommandPath. The script avoids exit
-  in that mode, so the PowerShell window stays open.
-  Windows 7 is best effort. Hugo v0.121.0 is the newest release tested there;
-  v0.121.1 and newer fail to start because the Go 1.21.5 runtime requires
-  Windows 10. On older systems the installer pins "latest" to v0.121.0.
-  Pass -AllowUnsupported to try a newer explicit version; the staged binary is
-  smoke tested first.
+  In GitHub Actions the script writes to $env:GITHUB_PATH and $env:GITHUB_OUTPUT
+  instead. -NoPath prints a snippet you can add yourself. When Program Files is
+  used, one UAC prompt elevates only the file copy. Downloading, verification,
+  and extraction stay in the parent process. Declining UAC falls back to the
+  user directory unless -System or -Elevate was requested. The script also works
+  when piped to Invoke-Expression (irm ... | iex). The elevated helper is
+  generated in the temp directory and launched through -EncodedCommand, so it
+  does not need $PSCommandPath. The script avoids exit in that mode, so the
+  PowerShell window stays open. Windows 7 is best effort. Hugo v0.121.0 is the
+  newest release tested there; v0.121.1 and newer fail to start because the Go
+  1.21.5 runtime requires Windows 10. On older systems the installer pins
+  "latest" to v0.121.0. Pass -AllowUnsupported to try a newer explicit version;
+  the staged binary is smoke tested first.
 
 Exit status: 0 on success, 1 on error. A declined UAC prompt or a cancelled
 update exits 0 when a usable user directory remains.

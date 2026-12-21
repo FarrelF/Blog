@@ -121,28 +121,29 @@ Usage:
 Options:
   --version VERSION       Hugo version, with or without "v". Default: latest.
                           Env: $HUGO_VERSION.
-  --install-dir DIR       Where hugo goes. Default: /usr/local/bin when
-                          writable or reachable through root, sudo, run0, doas,
-                          or pfexec; else $HOME/.local/bin. Solaris uses
+  --install-dir DIR       Where hugo goes. Default: /usr/local/bin when writable
+                          or reachable through root, sudo, run0, doas, or
+                          pfexec; else $HOME/.local/bin. Solaris uses
                           /usr/local/bin or /opt/local/bin when present; Termux
                           uses $PREFIX/bin when safe; Windows uses Program Files
                           or %LOCALAPPDATA%. An explicit path is never replaced
                           if it cannot be written. Env: $HUGO_INSTALL_DIR.
-  --no-elevate           Never use sudo, run0, doas, or pfexec. Use a writable
+  --no-elevate            Never use sudo, run0, doas, or pfexec. Use a writable
                           user directory instead.
-  --system                Require a system-wide install. Fail when the target
-                          is not writable and no elevation tool is available.
+  --system                Require a system-wide install. Fail when the target is
+                          not writable and no elevation tool is available.
   --user                  Install into $HOME/.local/bin (or
                           %LOCALAPPDATA%\Programs\Hugo on Windows) and never
                           elevate. Cannot be combined with --system,
                           --install-dir, or --elevate.
-  --elevate               Elevate when a system directory is not writable;
-                          fail instead of falling back. Env: $HUGO_ELEVATE.
-  --elevation-tool TOOL  Use only TOOL: auto, sudo, run0, doas, or pfexec.
-                          auto prefers sudo, then run0 on systemd hosts with
-                          polkit, then doas or pfexec. A named tool must be
-                          installed and usable; it cannot be combined with
-                          --no-elevate or --user. Env: $HUGO_ELEVATION_TOOL.
+  --elevate               Elevate when a system directory is not writable; fail
+                          instead of falling back. Env: $HUGO_ELEVATE.
+  --elevation-tool TOOL
+                          Use only TOOL: auto, sudo, run0, doas, or pfexec. auto
+                          prefers sudo, then run0 on systemd hosts with polkit,
+                          then doas or pfexec. A named tool must be installed
+                          and usable; it cannot be combined with --no-elevate or
+                          --user. Env: $HUGO_ELEVATION_TOOL.
   --method METHOD         auto, binary, pkg, or deb (dpkg is an alias for deb).
                           auto uses the Termux package for "latest" and the
                           official binary elsewhere. On Termux, --user or
@@ -154,26 +155,25 @@ Options:
   --with-deploy           Ask for the Deploy build (withdeploy).
   --no-verify             Skip checksum and digest verification.
   --force                 Reinstall even when the version matches.
-  --yes, -y               Replace or remove a version without asking.
-                          Env: $HUGO_YES.
-  --uninstall             Remove hugo, manpages, and completions, then exit.
-                          Use --install-dir, --user, --system, or
-                          --share-dir to choose the location; --dry-run lists
-                          the files without removing them. --no-man,
-                          --completions, and --no-completions narrow what is
-                          removed. With --method pkg on Termux, the package is
-                          removed.
-  --dry-run               Print what would be installed, using the same plan
-                          as a real run.
+  --yes, -y               Replace or remove a version without asking. Env:
+                          $HUGO_YES.
+  --uninstall             Remove hugo, manpages, and completions, then exit. Use
+                          --install-dir, --user, --system, or --share-dir to
+                          choose the location; --dry-run lists the files without
+                          removing them. --no-man, --completions, and
+                          --no-completions narrow what is removed. With --method
+                          pkg on Termux, the package is removed.
+  --dry-run               Print what would be installed, using the same plan as
+                          a real run.
   --print-env             Print HUGO_VERSION, HUGO_BIN, and HUGO_DIR.
   --print-path            Print only the bin directory, for PATH.
   --man                   Generate and install Hugo's manpages (gzipped). This
                           is the default; use --no-man to skip it.
   --no-man                Do not install manpages.
-  --completions LIST      Install bash, fish, zsh, or PowerShell completions,
-                          as a list or "all". Default "auto" installs only the
-                          shells present; "none" disables them.
-                          Env: $HUGO_COMPLETIONS.
+  --completions LIST      Install bash, fish, zsh, or PowerShell completions, as
+                          a list or "all". Default "auto" installs only the
+                          shells present; "none" disables them. Env:
+                          $HUGO_COMPLETIONS.
   --no-completions        Do not install completions.
   --share-dir DIR         Where manpages and completions go. Default:
                           <prefix>/share when writable or the binary was
@@ -184,7 +184,8 @@ Options:
                           outside $PREFIX. Env: $HUGO_SHARE_DIR.
   --quiet                 Hide progress notes. Warnings still print.
   --downloader NAME       auto (default), aria2/2c, curl, wget, axel, mwget.
-  --downloader-args ARGS  Arguments for the downloader, split on whitespace.
+  --downloader-args ARGS
+                          Arguments for the downloader, split on whitespace.
   --github-token TOKEN    GitHub API token for latest and digest lookups. The
                           token is never sent to a proxy.
   --github-proxy VALUE    Download proxy: auto (default), off, a service name,
@@ -212,17 +213,16 @@ Environment:
   HUGO_GITHUB_PROXY, HUGO_GITHUB_API_PROXY, DOWNLOADER, DOWNLOADER_ARGS.
 
 Notes:
-  Manpages and completions are installed by default. If extras cannot be
-  written after a system-wide install, they go to $HOME/.local/share. The
-  script prints the MANPATH, fpath, or $PROFILE line you need to add.
-  Termux: "auto" uses the pkg build because it reads Android's timezone data.
-  The official Linux binary does not. Debian: --method deb extracts the .deb
-  with dpkg-deb -x and does not register it with dpkg. BSD and Solaris:
-  native builds start at v0.103.0 and v0.120.0. They are amd64 only, with no
-  Extended or Deploy build. Privileges: sudo, then run0 on systemd with
-  polkit, doas, or pfexec. CI only gets passwordless elevation; an interactive
-  terminal may prompt once. Defaults fall back to $HOME/.local/bin; explicit
-  paths do not.
+  Manpages and completions are installed by default. If extras cannot be written
+  after a system-wide install, they go to $HOME/.local/share. The script prints
+  the MANPATH, fpath, or $PROFILE line you need to add. Termux: "auto" uses the
+  pkg build because it reads Android's timezone data. The official Linux binary
+  does not. Debian: --method deb extracts the .deb with dpkg-deb -x and does not
+  register it with dpkg. BSD and Solaris: native builds start at v0.103.0 and
+  v0.120.0. They are amd64 only, with no Extended or Deploy build. Privileges:
+  sudo, then run0 on systemd with polkit, doas, or pfexec. CI only gets
+  passwordless elevation; an interactive terminal may prompt once. Defaults fall
+  back to $HOME/.local/bin; explicit paths do not.
 
 Exit status: 0 on success, 1 on error.
 EOF
