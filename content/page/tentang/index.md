@@ -140,11 +140,10 @@ Anda dapat mengunduh ataupun melihat kunci-kunci publik tersebut melalui [Akun G
 
 Atau, selain melalui GitHub, Anda juga dapat mengunduhnya secara manual melalui tautan di bawah ini dengan jenis kunci yang berbeda-beda:
 
-- [Ed25519](/ssh/id_ed25519.pub) (disarankan)
-- [ECDSA P-256](/ssh/id_ecdsa.pub)
+- [ML-DSA44 Ed25519](/ssh/id_mldsa44_ed25519.pub) (Menggunakan kriptografi pasca-kuantum, hanya bisa untuk OpenSSH 10.6 atau lebih baru)
+- [ECDSA P-384](/ssh/id_ecdsa.pub) (Disarankan)
+- [Ed25519](/ssh/id_ed25519.pub)
 - [RSA 4096-bit](/ssh/id_rsa.pub)
-
-Kalau bisa, saya sarankan agar Anda menggunakan Ed25519 sebagai jenis kunci publiknya, selain karena paling kecil ukurannya ketimbang jenis kunci lainnya, kunci tersebut lebih cepat dalam memproses autentikasi SSH dan diklaim lebih aman juga.
 
 Lalu, masukkan isi kunci-kunci tersebut ke dalam berkas `.ssh/authorized_keys` di perangkat Anda.
 
