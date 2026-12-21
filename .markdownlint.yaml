@@ -20,10 +20,16 @@ MD033:
     - sub
     - summary
     - sup
+    - table
+    - caption
+    - td
+    - tr
+    - thead
+    - tbody
 
 # Keep emphasis and strong markers consistent: *italic* and **bold**.
 MD049:
-  style: asterisk
+  style: consistent
 
 MD050:
-  style: asterisk
+  style: consistent

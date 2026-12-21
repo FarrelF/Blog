@@ -301,7 +301,7 @@ See `config/_default/module.toml` for default module configuration and `config/d
 1. NEVER put Hugo-processed assets in `static/` -- Use page bundles (alongside `index.md`) for post images, or `assets/` for Hugo-processed files like favicon
 2. All content must be in Indonesian -- titles, descriptions, body text, categories, tags
 3. Follow the front matter pattern shown above -- include every field marked Yes; fields marked Optional may be omitted
-4. Italicize English technical terms with `*asterisks*` -- this is the established writing style, and MD049/MD050 enforce asterisk markers
+4. Italicize English technical terms with consistent `*asterisks*` or `_underscores_` in one markdown file -- this is the established writing style, and MD049/MD050 enforce consistent markers
 5. Use page bundles for posts -- create `YYYY/MM/DD-slug/index.md` with images in the same directory
 6. Use .webp format for images when possible -- it is the preferred format in existing posts
 7. README.md files are ignored by Hugo -- they serve as directory documentation only
