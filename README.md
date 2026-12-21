@@ -11,15 +11,14 @@ Sebelumnya saya menggunakan Pelican yang berbasiskan Python sebagai basis saya u
 
 ## Persyaratan
 
-Agar dapat menggunakan kode sumber ini, silakan penuhi persyaratannya terlebih dahulu, yakni terinstalnya:
+Agar dapat menggunakan kode sumber ini, silakan penuhi persyaratannya terlebih dahulu, yakni pastikan di dalam sistem operasi Anda terinstal perangkat lunak berikut:
 
 - Git (disarankan versi terbaru): [https://git-scm.com/downloads](https://git-scm.com/downloads) (Untuk mengetahui cara instalnya, silakan baca [artikel ini](https://farrelf.blog/cara-install-git))
-- Hugo (versi minimum: 0.167.0, tidak perlu edisi "Extended", disarankan terbaru): Edisi "Extended" sudah dihapus mulai Hugo 0.170.0. Untuk mengetahui cara instalnya, silakan baca [artikel ini](https://farrelf.blog/cara-install-hugo) atau kunjungi [dokumentasi resminya](https://gohugo.io/installation/)
-- Go (versi minimum: 1.12, disarankan: 1.17 atau terbaru): [https://golang.org/](https://golang.org/)
+- Hugo (versi minimum: 0.167.0 standar, disarankan terbaru): [https://gohugo.io/installation/](https://gohugo.io/installation/) (Untuk mengetahui cara instalnya, silakan baca [artikel ini](https://farrelf.blog/cara-install-hugo))
+- Dart Sass (opsional, hanya diperlukan jika ingin menggunakan kustom SCSS di *page bundle/front matter*): [https://sass-lang.com/install/](https://sass-lang.com/install/) (Untuk mengetahui cara instalnya, Anda bisa membaca artikel cara instal Hugo di atas yang menyediakan tutorial instal Dart Sass juga untuk masing-masing *platform*)
+- Go (versi minimum: 1.12, disarankan terbaru sekalian): [https://golang.org/](https://golang.org/)
 
-Opsional: Dart Sass hanya diperlukan jika ada kustom SCSS di *page bundle* (front matter `custom.scss`). Tema blog ini sudah berupa CSS biasa, jadi tanpa kustom SCSS tersebut Dart Sass tidak perlu dipasang. Untuk mengetahui cara instalnya, silakan kunjungi [dokumentasi resminya](https://sass-lang.com/install/).
-
-Di dalam sistem operasi Anda. Jika Anda ingin memakai fitur "Codespaces", maka Anda tidak perlu memenuhi persyaratan tersebut di perangkat Anda.
+Jika Anda ingin memakai fitur "Codespaces", maka Anda tidak perlu memenuhi persyaratan tersebut di perangkat Anda.
 
 ## Cara Memperolehnya
 

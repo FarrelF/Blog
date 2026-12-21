@@ -153,8 +153,9 @@ Tapi harusnya tidak masalah, karena saya yakin tidak ada kode yang membahayakan 
 Kedua skrip tersebut mendukung mulai dari Windows 7 SP1 sampai Windows 11 (saat ini), tapi skripnya juga berbasiskan PowerShell 5.1, jadi persiapan untuk Windows 7 adalah sebagai berikut:
 
 - Windows 7 SP1 (tentu saja)
-- Menginstal [.NET Framework 4.8 Runtime](https://dotnet.microsoft.com/en-us/download/dotnet-framework/net48)
+- Menginstal [.NET Framework 4.5.2](https://www.microsoft.com/en-us/download/details.aspx?id=42642) atau sekalian [.NET Framework 4.8 Runtime](https://dotnet.microsoft.com/en-us/download/dotnet-framework/net48)
 - Menginstal [Windows Management Framework 5.1](https://www.microsoft.com/en-us/download/details.aspx?id=54616)
+- Sebelumnya pernah melakukan pembaruan Windows atau sekalian gunakan [UpdatePack7R2](https://blog-simplix-info.translate.goog/updatepack7r2/?_x_tr_sl=ru&_x_tr_tl=en&_x_tr_hl=en&_x_tr_pto=sc) agar menginstal pembaruan Windows sampai mentok, cocok juga buat yang baru instal Windows 7 SP1 atau Windows-nya ketinggalan pembaruan
 
 Sayangnya kalau di Windows 7 SP1, Hugo hanya bisa mentok di versi 0.121.0 dan Dart Sass hanya bisa mentok sampai versi 1.77.1 saja, sudah tidak bisa menggunakan versi yang lebih baru lagi dan kedua skrip akan otomatis menggunakan versi tersebut. Kalau mau benar-benar versi terbaru, minimal pakai Windows 10.
 
@@ -667,9 +668,9 @@ curl -fsSL https://scripts.farrelf.blog/install-hugo.sh | sh -s -- 0.169.0 --ext
 curl -fsSL https://scripts.farrelf.blog/install-hugo.sh | sh -s -- 0.169.0 --with-deploy
 
 # Secara baku, skrip akan menggunakan `sudo` sebagai alat elevasi
-# Tambahkan `--escalation-tool <NAMA_ALAT>` untuk menggunakan alat lain
+# Tambahkan `--elevation-tool <NAMA_ALAT>` untuk menggunakan alat lain
 # Contoh berikut adalah untuk menginstal Hugo terbaru dengan menggunakan run0
-curl -fsSL https://scripts.farrelf.blog/install-hugo.sh | sh -s -- --escalation-tool run0
+curl -fsSL https://scripts.farrelf.blog/install-hugo.sh | sh -s -- --elevation-tool run0
 
 # Atau, kamu bisa mengawali perintah `sh` di atas dengan 'sudo' jika ingin menggunakan 'sudo' dari awal
 # Contohnya sebagai berikut
@@ -743,9 +744,9 @@ Perintah di atas akan menginstal Hugo versi terbaru. Contoh perintah-perintah la
 ./install-hugo.sh 0.169.0 --with-deploy
 
 # Secara baku, skrip akan menggunakan `sudo` sebagai alat elevasi
-# Tambahkan `--escalation-tool <NAMA_ALAT>` untuk menggunakan alat lain
+# Tambahkan `--elevation-tool <NAMA_ALAT>` untuk menggunakan alat lain
 # Contoh berikut adalah untuk menginstal Hugo terbaru dengan menggunakan run0
-./install-hugo.sh --escalation-tool run0
+./install-hugo.sh --elevation-tool run0
 
 # Atau, kamu bisa mengawali perintah di atas dengan 'sudo'
 # Contohnya sebagai berikut
