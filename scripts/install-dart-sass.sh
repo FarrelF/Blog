@@ -85,7 +85,7 @@ warn() {
 
 usage() {
   cat <<'EOF'
-install-dart-sass.sh installs the Dart Sass CLI on Linux, macOS, Windows
+install-dart-sass.sh installs Dart Sass on Linux, macOS, Windows
 (Git Bash/MSYS/Cygwin), and Termux. It runs on plain sh.
 
 Usage:
@@ -93,73 +93,87 @@ Usage:
   curl -fsSL https://scripts.farrelf.blog/install-dart-sass.sh | sh -s -- [options] [version]
 
 Options:
-  --version VERSION         Dart Sass version, with or without "v". Default:
-                            latest. Env: $DART_SASS_VERSION.
-  --install-dir DIR         Where sass goes. Default: /usr/local/bin when
-                            writable or reachable through root, sudo, run0,
-                            doas, or pfexec; otherwise $HOME/.local/bin. Termux
-                            uses $PREFIX/bin when safe; Windows uses Program
-                            Files or %LOCALAPPDATA%. An explicit path is never
-                            replaced if it cannot be written. Env:
-                            $DART_SASS_INSTALL_DIR.
+  --version VERSION         Dart Sass version, with or without "v". By
+                            default you get the latest release. Env:
+                            $DART_SASS_VERSION.
+  --install-dir DIR         Where sass goes. By default that is
+                            /usr/local/bin when you can write there (or
+                            reach it as root, or through sudo, run0, doas,
+                            or pfexec); otherwise $HOME/.local/bin. Termux
+                            uses $PREFIX/bin when it is safe to do so;
+                            Windows uses Program Files or %LOCALAPPDATA%.
+                            A path you name yourself is never swapped for
+                            another one just because it cannot be written.
+                            Env: $DART_SASS_INSTALL_DIR.
   --no-elevate              Never use sudo, run0, doas, or pfexec. Use a
                             writable user directory instead.
-  --system                  Require a system-wide install. Fail when the target
-                            is not writable and no elevation tool is available.
+  --system                  Install system-wide, and fail rather than fall
+                            back if the target is not writable and no
+                            elevation tool is available.
   --user                    Install into $HOME/.local/bin (or
                             %LOCALAPPDATA%\Programs\Dart Sass on Windows) and
                             never elevate. Cannot be combined with --system,
                             --install-dir, or --elevate.
-  --elevate                 Elevate when a system directory is not writable;
-                            fail instead of falling back. Env:
+  --elevate                 Elevate instead of falling back when a system
+                            directory is not writable. Env:
                             $DART_SASS_ELEVATE. (DART_SASS_ESCALATE is a
                             deprecated alias.)
-  --elevation-tool TOOL     Use only TOOL: auto, sudo, run0, doas, or pfexec.
-                            auto prefers sudo, then run0 on systemd hosts with
-                            polkit, then doas or pfexec. A named tool must be
-                            installed and usable; it cannot be combined with
-                            --no-elevate or --user. Env:
-                            $DART_SASS_ELEVATION_TOOL.
-  --libc LIBC               auto (default), glibc, musl, or android. Termux uses
-                            the native Android build when one exists. On Linux,
-                            auto detects musl through ldd, /etc/alpine-release,
-                            or /lib/ld-musl-*. Env: $DART_SASS_LIBC.
+  --elevation-tool TOOL     Elevate with TOOL only: auto, sudo, run0, doas,
+                            or pfexec. With auto we try sudo first, then
+                            run0 on systemd hosts with polkit, then doas or
+                            pfexec. A tool you name must be installed and
+                            usable; it cannot be combined with --no-elevate
+                            or --user. Env: $DART_SASS_ELEVATION_TOOL.
+  --libc LIBC               Which libc to build for: auto (default), glibc,
+                            musl, or android. Termux uses the native Android
+                            build when one exists. On Linux, auto works it
+                            out from ldd, /etc/alpine-release, or
+                            /lib/ld-musl-*. Env: $DART_SASS_LIBC.
   --no-verify               Skip SHA-256 digest verification.
   --force                   Reinstall even when the version matches.
   --yes, -y                 Replace or remove a version without asking. Env:
                             $DART_SASS_YES.
   --uninstall               Remove the entry-point links, the .dart-sass
-                            payload, and the package-manager marker, then exit.
-                            Use --install-dir or --user to choose the location;
-                            --dry-run lists the files without removing them. The
-                            JavaScript package installed by bun, pnpm, or npm on
-                            Termux is left in place.
-  --dry-run                 Print what would be installed, using the same plan
-                            as a real run.
+                            payload, and the package-manager marker, then
+                            exit. --install-dir or --user chooses where to
+                            look; --dry-run only lists the files. A "sass"
+                            package you installed yourself with bun, pnpm,
+                            or npm on Termux is left alone.
+  --dry-run                 Show the plan a real run would use, without
+                            downloading or writing anything.
   --print-env               Print DART_SASS_VERSION, DART_SASS_BIN, and
                             DART_SASS_DIR.
   --print-path              Print only the bin directory, for PATH.
-  --quiet                   Hide progress notes. Warnings still print.
-  --downloader NAME         auto, aria2/2c, curl, wget, axel, or mwget.
+  --quiet                   Stay quiet about progress. Warnings still show.
+  --downloader NAME         Download with NAME: auto (default), aria2/2c,
+                            curl, wget, axel, or mwget. Something else works
+                            too if it takes the same arguments, but then you
+                            have to pass --downloader-args yourself.
   --downloader-args ARGS    Arguments for the downloader, split on whitespace.
-  --github-token TOKEN      GitHub API token for latest and digest lookups. The
-                            token is never sent to a proxy.
-  --github-proxy VALUE      Download proxy: auto (default), off, a service name,
-                            or an https:// base URL. auto tries GitHub directly
-                            first, then the built-in list. A named proxy is
-                            tried first. Env: $DART_SASS_GITHUB_PROXY.
-  --github-api-proxy VALUE  GitHub API proxy: auto (default), off, an
-                            API-capable name, or an https:// base URL. The
-                            official API is always tried first. With
-                            GITHUB_TOKEN set, auto skips the API proxy; a named
-                            proxy is tried after a failed direct request. Env:
-                            $DART_SASS_GITHUB_API_PROXY.
+  --github-token TOKEN      GitHub API token, for resolving "latest" and
+                            release digests. Your token is never sent to a
+                            proxy.
+  --github-proxy VALUE      Where downloads come from: auto (default), off, a
+                            service name, or an https:// base URL. With auto
+                            we try GitHub directly first, then the built-in
+                            list. A name or URL you give is tried first. Env:
+                            $DART_SASS_GITHUB_PROXY.
+  --github-api-proxy VALUE  Where API calls go: auto (default), off, an
+                            API-capable name, or an https:// base URL. We
+                            always try the official API first. If you set
+                            GITHUB_TOKEN, auto never uses a proxy; a proxy
+                            you name yourself is tried after a direct request
+                            fails. Env: $DART_SASS_GITHUB_API_PROXY.
   -h, --help                Show this help.
 
+GitHub Proxy Note:
   API-capable proxies: gh-proxy, gh-proxy-org, gh-proxy-cc, nxnow, cnxiaobai,
-  yylx, jiashu, dpik, and geekertao-file. Download-only proxies: ghfast,
-  chjina, monlor, fastgit, ghproxy-net, xzhouqd, mlmle, and boringhex. A
-  service name may also be an https:// base URL.
+  yylx, jiashu, dpik, and geekertao-file.
+
+  Download-only proxies: ghfast, chjina, monlor, fastgit, ghproxy-net,
+  xzhouqd, mlmle, and boringhex.
+
+  Either kind can also be given as an https:// base URL.
 
 Environment:
   DART_SASS_ELEVATE (auto|never|always), DART_SASS_ELEVATION_TOOL
@@ -170,22 +184,32 @@ Environment:
   DOWNLOADER_ARGS.
 
 Notes:
-  Dart Sass publishes no checksum file. The archive is checked against the
-  SHA-256 digest GitHub publishes (1.89.1 and newer), and the extracted binary
-  gets a smoke test. Older releases, or an unreachable GitHub API, install with
-  a warning; only a digest mismatch aborts. Termux: native Android builds start
-  at 1.69.7, with 1.70.0 as the supported floor. For older versions or a release
-  without an Android build, the script installs the JavaScript package with bun,
-  pnpm, or npm (in that order) and links sass and dart-sass into the install
-  directory. Install one with "pkg install bun", "pkg install pnpm", or "pkg
-  install nodejs". BSD and Solaris: Dart Sass publishes no native binary there.
-  Install the JavaScript package with npm, bun, or pnpm, or use the OS package
-  manager. This installer exits with a clear error. Windows: the archive is
-  extracted as is (sass.bat and src), and a POSIX sass wrapper is written beside
-  it for Git Bash/MSYS. Hugo finds sass.bat through PATHEXT. Privileges: sudo,
-  then run0 on systemd with polkit, doas, or pfexec, for a single staged write.
-  CI only gets passwordless elevation; an interactive terminal may prompt once.
-  Defaults fall back to $HOME/.local/bin; paths you name do not.
+  Dart Sass itself publishes no checksum file, so the archive is checked
+  against the SHA-256 digest GitHub publishes for it (1.89.1 and newer),
+  and the extracted binary gets a smoke test. An older release, or a
+  GitHub API you cannot reach, installs with a warning; only a digest
+  mismatch stops it.
+
+  On Termux, native Android builds start at 1.69.7, with 1.70.0 as the
+  supported floor. Below that, or when a release ships no Android build
+  at all, this script installs the JavaScript package with bun, pnpm,
+  or npm (in that order) and links sass and dart-sass into the install
+  directory. Get one of them first with "pkg install bun", "pkg install
+  pnpm", or "pkg install nodejs".
+
+  BSD and Solaris have no native Dart Sass binary at all: install the
+  JavaScript package with npm, bun, or pnpm, or use your OS package
+  manager, because this installer will only refuse and say so.
+
+  On Windows the archive is extracted as is (sass.bat and src), with a
+  small POSIX sass wrapper written beside it for Git Bash/MSYS; Hugo
+  finds sass.bat through PATHEXT.
+
+  When elevation is needed we try sudo first, then run0 on systemd with
+  polkit, then doas or pfexec, in a single staged write. CI runs only
+  ever get passwordless elevation; an interactive terminal may be asked
+  once. The default directory falls back to $HOME/.local/bin when it
+  has to; a path you name yourself does not.
 
 Exit status: 0 on success, 1 on error.
 EOF

@@ -119,96 +119,114 @@ dry_line() {
 usage() {
   cat <<'EOF'
 install-rclone.sh installs an official Rclone release on Linux, macOS, the
-BSDs, and Solaris/illumos. It runs on plain sh. Windows is not supported.
+BSDs, and Solaris/illumos. It runs on plain sh. Windows is not supported
+here; use the Windows build instead.
 
 Usage:
   sh install-rclone.sh [options] [version]
   curl -fsSL https://scripts.farrelf.blog/install-rclone.sh | sh -s -- [options] [version]
 
 Options:
-  --version VERSION         Rclone version, with or without "v". Default:
-                            latest. Env: $RCLONE_VERSION.
-  --install-dir DIR         Where rclone goes. Default: /usr/local/bin when
-                            writable or reachable through root, sudo, run0,
-                            doas, or pfexec; else $HOME/.local/bin. Solaris uses
-                            /usr/local/bin or /opt/local/bin when present. An
-                            explicit path is never replaced if it cannot be
-                            written. Env: $RCLONE_INSTALL_DIR.
+  --version VERSION         Rclone version, with or without "v". By default
+                            you get the latest release. Env: $RCLONE_VERSION.
+  --install-dir DIR         Where rclone goes. By default that is
+                            /usr/local/bin when you can write there (or
+                            reach it as root, or through sudo, run0, doas,
+                            or pfexec); otherwise $HOME/.local/bin. Solaris
+                            uses /usr/local/bin or /opt/local/bin when
+                            present. A path you name yourself is never
+                            swapped for another one just because it cannot
+                            be written. Env: $RCLONE_INSTALL_DIR.
   --no-elevate              Never use sudo, run0, doas, or pfexec. Use a
                             writable user directory instead.
-  --system                  Require a system-wide install. Fail when the target
-                            is not writable and no elevation tool is available.
+  --system                  Install system-wide, and fail rather than fall
+                            back if the target is not writable and no
+                            elevation tool is available.
   --user                    Install into $HOME/.local/bin and never elevate.
                             Cannot be combined with --system, --install-dir, or
                             --elevate.
-  --elevate                 Elevate when a system directory is not writable;
-                            fail instead of falling back. Env: $RCLONE_ELEVATE.
+  --elevate                 Elevate instead of falling back when a system
+                            directory is not writable. Env: $RCLONE_ELEVATE.
                             (RCLONE_ESCALATE is a deprecated alias.)
-  --elevation-tool TOOL     Use only TOOL: auto, sudo, run0, doas, or pfexec.
-                            auto prefers sudo, then run0 on systemd hosts with
-                            polkit, then doas or pfexec. A named tool must be
-                            installed and usable; it cannot be combined with
-                            --no-elevate or --user. Env: $RCLONE_ELEVATION_TOOL.
+  --elevation-tool TOOL     Elevate with TOOL only: auto, sudo, run0, doas,
+                            or pfexec. With auto, sudo comes first (note:
+                            auto prefers sudo), then run0 on systemd hosts
+                            with polkit, then doas or pfexec. A tool you
+                            name must be installed and usable; it cannot be
+                            combined with --no-elevate or --user. Env:
+                            $RCLONE_ELEVATION_TOOL.
   --method METHOD           Only "binary" (the official zip) is supported. Env:
                             $RCLONE_METHOD.
-  --beta                    Install the rolling beta build from beta.rclone.org
-                            instead of a stable release. The beta channel has no
-                            pinned versions and publishes no checksum file, so
-                            verification is skipped with a warning. Cannot be
-                            combined with a pinned version. Env: $RCLONE_BETA.
+  --beta                    Install the rolling beta build from
+                            beta.rclone.org instead of a stable release.
+                            That channel has no pinned versions and no
+                            checksum file, so verification is skipped with
+                            a warning. You cannot combine it with a pinned
+                            version. Env: $RCLONE_BETA.
   --no-verify               Skip checksum verification.
   --force                   Reinstall even when the version matches.
   --yes, -y                 Replace or remove a version without asking. Env:
                             $RCLONE_YES.
-  --uninstall               Remove rclone, the manpage, and completions, then
-                            exit. Use --install-dir, --user, --system, or
-                            --share-dir to choose the location; --dry-run lists
-                            the files without removing them.
-  --dry-run                 Print what would be installed, using the same plan
-                            as a real run.
+  --uninstall               Remove rclone, its manpage, and its
+                            completions, then exit. --install-dir, --user,
+                            --system, and --share-dir choose where to look;
+                            --dry-run only lists the files.
+  --dry-run                 Show the plan a real run would use, without
+                            downloading or writing anything.
   --print-env               Print RCLONE_VERSION, RCLONE_BIN, and RCLONE_DIR.
   --print-path              Print only the bin directory, for PATH.
-  --man                     Install the bundled rclone manpage. This is the
-                            default; use --no-man to skip it. Env:
-                            $RCLONE_MANPAGES.
+  --man                     Also install the rclone manpage bundled in the
+                            release zip. This is on by default; --no-man
+                            turns it off. Env: $RCLONE_MANPAGES.
   --no-man                  Do not install the manpage.
-  --mandb                   After installing manpages, rebuild only that
-                            directory's index (mandb on Linux, makewhatis on
-                            BSD). Off by default: a full mandb run reindexes
-                            every manpage on the system and takes seconds to
-                            minutes in CI. Env: $RCLONE_MANDB.
-  --completions LIST        Install bash, fish, zsh, or PowerShell completions,
-                            as a list or "all". Default "auto" installs only the
-                            shells present; "none" disables them. Env:
-                            $RCLONE_COMPLETIONS.
+  --mandb                   After installing, rebuild only that directory's
+                            manpage index (mandb on Linux, makewhatis on
+                            BSD). Off by default: a full mandb run would
+                            reindex every manpage on your system and take
+                            seconds to minutes in CI, just to add rclone.1.
+                            Env: $RCLONE_MANDB.
+  --completions LIST        Install completions for bash, fish, zsh, or
+                            PowerShell, given as a comma-separated list or
+                            "all". The default, "auto", installs only the
+                            shells you actually have; "none" turns them off.
+                            Env: $RCLONE_COMPLETIONS.
   --no-completions          Do not install completions.
-  --share-dir DIR           Where the manpage and completions go. Default:
-                            <prefix>/share when writable or the binary was
-                            installed through an elevation tool; otherwise
-                            $HOME/.local/share. A path you give is used as is.
-                            Env: $RCLONE_SHARE_DIR.
-  --quiet                   Hide progress notes. Warnings still print.
-  --downloader NAME         auto (default), aria2/2c, curl, wget, axel, mwget.
+  --share-dir DIR           Where the manpage and completions go. By default
+                            that is <prefix>/share when it is writable, or
+                            when the binary was installed through an elevation
+                            tool; otherwise $HOME/.local/share. A path you
+                            give is used exactly as given. Env:
+                            $RCLONE_SHARE_DIR.
+  --quiet                   Stay quiet about progress. Warnings still show.
+  --downloader NAME         Download with NAME: auto (default), aria2/2c,
+                            curl, wget, axel, or mwget. Something else works
+                            too if it takes the same arguments, but then you
+                            have to pass --downloader-args yourself.
   --downloader-args ARGS    Arguments for the downloader, split on whitespace.
-  --github-token TOKEN      GitHub API token for latest and digest lookups. The
-                            token is never sent to a proxy.
-  --github-proxy VALUE      Download proxy: auto (default), off, a service name,
-                            or an https:// base URL. auto tries GitHub directly
-                            first, then the built-in list, then
-                            downloads.rclone.org. A named proxy is tried first.
-                            Env: $RCLONE_GITHUB_PROXY.
-  --github-api-proxy VALUE  GitHub API proxy: auto (default), off, an
-                            API-capable name, or an https:// base URL. The
-                            official API is always tried first. With
-                            GITHUB_TOKEN set, auto skips the API proxy; a named
-                            proxy is tried after a failed direct request. Env:
-                            $RCLONE_GITHUB_API_PROXY.
+  --github-token TOKEN      GitHub API token, for resolving "latest" and
+                            release digests. Your token is never sent to a
+                            proxy.
+  --github-proxy VALUE      Where downloads come from: auto (default), off, a
+                            service name, or an https:// base URL. With auto
+                            we try GitHub directly first, then the built-in
+                            list, then downloads.rclone.org. A name or URL
+                            you give is tried first. Env: $RCLONE_GITHUB_PROXY.
+  --github-api-proxy VALUE  Where API calls go: auto (default), off, an
+                            API-capable name, or an https:// base URL. We
+                            always try the official API first. If you set
+                            GITHUB_TOKEN, auto never uses a proxy; a proxy
+                            you name yourself is tried after a direct request
+                            fails. Env: $RCLONE_GITHUB_API_PROXY.
   -h, --help                Show this help.
 
+GitHub Proxy Note:
   API-capable proxies: gh-proxy, gh-proxy-org, gh-proxy-cc, nxnow, cnxiaobai,
-  yylx, jiashu, dpik, and geekertao-file. Download-only proxies: ghfast,
-  chjina, monlor, fastgit, ghproxy-net, xzhouqd, mlmle, and boringhex. A
-  service name may also be an https:// base URL.
+  yylx, jiashu, dpik, and geekertao-file.
+
+  Download-only proxies: ghfast, chjina, monlor, fastgit, ghproxy-net,
+  xzhouqd, mlmle, and boringhex.
+
+  Either kind can also be given as an https:// base URL.
 
 Environment:
   RCLONE_ELEVATE (auto|never|always), RCLONE_ELEVATION_TOOL
@@ -220,20 +238,31 @@ Environment:
   DOWNLOADER_ARGS.
 
 Notes:
-  Downloads come from GitHub first (directly, then through the configured
-  proxy), then from downloads.rclone.org, which mirrors every release.
-  SHA256SUMS is published from v1.40; older releases install with a verification
-  warning. The beta channel publishes no checksum file. The manpage shipped in
-  the release zip is installed (gzipped when gzip is available); no manpage is
-  generated from the binary, and no full mandb rebuild runs unless --mandb is
-  given. Termux/Android, DragonFly BSD, AIX, Plan 9, and Windows are not
-  supported; see the error message for guidance. Privileges: sudo, then run0 on
-  systemd with polkit, doas, or pfexec. CI only gets passwordless elevation; an
-  interactive terminal may prompt once. Defaults fall back to $HOME/.local/bin;
-  explicit paths do not. RCLONE_VERSION is also read by rclone itself as its
-  --version flag, so the installer unsets it when running rclone for its own
-  version and completion checks; a value like 1.76.1 or latest would otherwise
-  make rclone refuse to start.
+  Downloads come from GitHub first (directly, then through the proxy you
+  configured), and from downloads.rclone.org last, which mirrors every
+  release.
+
+  SHA256SUMS has been published since v1.40; older releases install with
+  a verification warning, and so does the beta channel, which publishes
+  no checksum file at all.
+
+  The manpage in the release zip is installed as it ships (gzipped when
+  gzip is around); nothing is generated from the binary, and no full
+  mandb rebuild runs unless you ask for --mandb.
+
+  Termux/Android, DragonFly BSD, AIX, Plan 9, and Windows are not
+  supported here; the error message tells you where to go instead.
+
+  When elevation is needed we try sudo first, then run0 on systemd with
+  polkit, then doas or pfexec. CI runs only ever get passwordless
+  elevation; an interactive terminal may be asked once. The default
+  directory falls back to $HOME/.local/bin when it has to; a path you
+  name yourself does not.
+
+  One quirk worth knowing: RCLONE_VERSION is also read by rclone itself
+  as its --version flag, so this installer unsets it whenever it runs
+  rclone for its own version and completion checks. A value like 1.76.1
+  or latest would otherwise make rclone refuse to start.
 
 Exit status: 0 on success, 1 on error.
 EOF
